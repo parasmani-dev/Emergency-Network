@@ -120,6 +120,23 @@ class PeerActivity:AppCompatActivity() {
         val location=field(body,t("Location / landmark (manual, unverified)","स्थान / पहचान (खुद लिखा, अप्रमाणित)"),256)
         val urgency=Spinner(this);val levels=arrayOf("LOW","MEDIUM","HIGH","CRITICAL")
         urgency.adapter=ArrayAdapter(this,android.R.layout.simple_spinner_dropdown_item,levels);urgency.setSelection(2);body.addView(urgency)
+        val previewLabel=label(body,"",12f)
+        button(body,t("Preview semantic understanding","ऑफ़लाइन समझ की समीक्षा")){
+            val raw=text.text.toString()
+            if(raw.isNotBlank()){
+                try {
+                    val analysis=NativeCore.analyze(raw,filesDir)
+                    val claims=analysis.optJSONArray("extracted_claims")?:org.json.JSONArray()
+                    val req=analysis.optBoolean("requires_human_confirmation",false)
+                    val lang=analysis.optString("language","en")
+                    val items=(0 until claims.length()).joinToString(", "){
+                        val c=claims.getJSONObject(it)
+                        "${c.getString("tag")} (${c.getString("negation_status")})"
+                    }
+                    previewLabel.text=t("Parsed ($lang): ","पहचाना गया ($lang): ")+(items.ifBlank{t("No specific claim recognized","कोई विशिष्ट दावा नहीं")})+(if(req) t(" ⚠️ Human confirmation recommended"," ⚠️ मानव पुष्टि अनुशंसित") else "")
+                }catch(e:Exception){previewLabel.text=e.message?:""}
+            }
+        }
         label(body,t("You select urgency. The app does not diagnose or verify the emergency. Approved connected group members receive the report.","गंभीरता आप चुनते हैं। ऐप निदान या घटना की पुष्टि नहीं करता। अनुमति दिए समूह को रिपोर्ट मिलेगी।"),14f)
         AlertDialog.Builder(this).setTitle(t("Report a need","मदद की रिपोर्ट" )).setView(body)
             .setPositiveButton(t("Save and share","सहेजें और साझा करें")){_,_->
@@ -212,11 +229,28 @@ class PeerActivity:AppCompatActivity() {
     }
     private fun details(view:IncidentView) {
         action(announce=false) {
-            val claims=NativeCore.analyze(view.report.text,filesDir).getJSONArray("extracted_claims")
-            val parsed=(0 until claims.length()).joinToString("\n"){val c=claims.getJSONObject(it);"• ${c.getString("tag")}: ${c.getString("negation_status")} — matched ‘${c.getString("matched_fragment")}’"}
+            val analysis=NativeCore.analyze(view.report.text,filesDir)
+            val claims=analysis.optJSONArray("extracted_claims")?:org.json.JSONArray()
+            val parsed=(0 until claims.length()).joinToString("\n"){
+                val c=claims.getJSONObject(it)
+                val role=c.optString("role","Unknown")
+                val rule=c.optString("rule_path","pattern")
+                val isUncertain=c.optBoolean("is_uncertain",false)
+                val span=c.optJSONArray("char_span")?.let { s -> "[${s.optInt(0)}..${s.optInt(1)}]" } ?: ""
+                "• ${c.optString("tag")}: ${c.optString("negation_status")} (Role: $role${if(isUncertain) ", UNCERTAIN" else ""})\n  Matched $span: ‘${c.optString("matched_fragment")}’\n  Rule: $rule"
+            }
+            val reqConfirm=analysis.optBoolean("requires_human_confirmation",false)
+            val lang=analysis.optString("language","unknown")
+            val explanation=view.explanation()+(if(reqConfirm) "\n⚠️ "+t("Human confirmation recommended: unmodeled phrases or uncertainty detected.","मानव पुष्टि अनुशंसित: अप्रमाणित वाक्यांश या अनिश्चितता पाई गई।") else "")
             val history=view.events.joinToString("\n"){"${it.kind} · device ${it.actor.take(12)} · event ${it.id.take(8)}\n${it.text} ${it.detail}"}
             runOnUiThread {if(!isDestroyed)AlertDialog.Builder(this).setTitle(t("Evidence and explanation","प्रमाण और व्याख्या"))
-                .setMessage(view.explanation()+"\n\n"+t("Rule-based parsing; no medical diagnosis. Negated claims are not capabilities. No recognized word means unknown, not safe.","नियम आधारित पार्सिंग; चिकित्सा निदान नहीं। नकारा दावा क्षमता नहीं है। शब्द न मिलना अज्ञात है, सुरक्षित नहीं।")+"\n"+parsed.ifBlank{"No known claims found / कोई ज्ञात दावा नहीं"}+"\n\nSigned device history (not verified human identities):\n"+history).setPositiveButton("OK",null).show()}
+                .setMessage(explanation+"\n\n"+t("Rule-based parsing; no medical diagnosis. Negated claims are not capabilities. No recognized word means unknown, not safe.","नियम आधारित पार्सिंग; चिकित्सा निदान नहीं। नकारा दावा क्षमता नहीं है। शब्द न मिलना अज्ञात है, सुरक्षित नहीं।")+"\n(Detected language: $lang)\n\n"+parsed.ifBlank{"No known claims found / कोई ज्ञात दावा नहीं"}+"\n\nSigned device history (not verified human identities):\n"+history)
+                .setPositiveButton("OK",null)
+                .setNeutralButton(t("Submit human clarification","मानव सुधार / स्पष्टीकरण")){_,_->
+                    prompt(t("Human clarification / correction","मानव स्पष्टीकरण / सुधार"),t("Clarify actual need or role (recorded as signed witness)","वास्तविक ज़रूरत या सुधार स्पष्ट करें (साक्षी के रूप में दर्ज)")){
+                        session?.publish("WITNESS",view.report.id,view.report.id,it)
+                    }
+                }.show()}
         }
     }
     override fun onDestroy(){HazardBridge.detach(session);peers?.close();peers=null;session?.changed=null;session?.outgoing=null;session?.meshOutgoing=null;worker.shutdown();super.onDestroy()}
