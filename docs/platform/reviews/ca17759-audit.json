@@ -1,0 +1,120 @@
+{
+  "source_commit": "ca177592bcecbde099be4dd365449f5ac5da75b4",
+  "schema_dialect": "http://json-schema.org/draft-07/schema#",
+  "declared_max_review_envelope_bytes": 1024,
+  "valid_vector_sizes": [
+    {
+      "file": "valid_accept.json",
+      "compact_utf8_json_bytes": 924,
+      "schema_valid": true,
+      "within_declared_envelope_bytes": true
+    },
+    {
+      "file": "valid_arrived.json",
+      "compact_utf8_json_bytes": 947,
+      "schema_valid": true,
+      "within_declared_envelope_bytes": true
+    },
+    {
+      "file": "valid_canceled.json",
+      "compact_utf8_json_bytes": 852,
+      "schema_valid": true,
+      "within_declared_envelope_bytes": true
+    },
+    {
+      "file": "valid_confirm.json",
+      "compact_utf8_json_bytes": 959,
+      "schema_valid": true,
+      "within_declared_envelope_bytes": true
+    },
+    {
+      "file": "valid_declined.json",
+      "compact_utf8_json_bytes": 727,
+      "schema_valid": true,
+      "within_declared_envelope_bytes": true
+    },
+    {
+      "file": "valid_disputed.json",
+      "compact_utf8_json_bytes": 890,
+      "schema_valid": true,
+      "within_declared_envelope_bytes": true
+    },
+    {
+      "file": "valid_en_route.json",
+      "compact_utf8_json_bytes": 891,
+      "schema_valid": true,
+      "within_declared_envelope_bytes": true
+    },
+    {
+      "file": "valid_engaged.json",
+      "compact_utf8_json_bytes": 839,
+      "schema_valid": true,
+      "within_declared_envelope_bytes": true
+    },
+    {
+      "file": "valid_expired.json",
+      "compact_utf8_json_bytes": 831,
+      "schema_valid": true,
+      "within_declared_envelope_bytes": true
+    },
+    {
+      "file": "valid_handover.json",
+      "compact_utf8_json_bytes": 1128,
+      "schema_valid": true,
+      "within_declared_envelope_bytes": false
+    },
+    {
+      "file": "valid_incident_report.json",
+      "compact_utf8_json_bytes": 1051,
+      "schema_valid": true,
+      "within_declared_envelope_bytes": false
+    },
+    {
+      "file": "valid_offer.json",
+      "compact_utf8_json_bytes": 889,
+      "schema_valid": true,
+      "within_declared_envelope_bytes": true
+    },
+    {
+      "file": "valid_resolved.json",
+      "compact_utf8_json_bytes": 872,
+      "schema_valid": true,
+      "within_declared_envelope_bytes": true
+    },
+    {
+      "file": "valid_stand_down_ack.json",
+      "compact_utf8_json_bytes": 848,
+      "schema_valid": true,
+      "within_declared_envelope_bytes": true
+    },
+    {
+      "file": "valid_stand_down_req.json",
+      "compact_utf8_json_bytes": 983,
+      "schema_valid": true,
+      "within_declared_envelope_bytes": true
+    },
+    {
+      "file": "valid_unreachable.json",
+      "compact_utf8_json_bytes": 775,
+      "schema_valid": true,
+      "within_declared_envelope_bytes": true
+    }
+  ],
+  "documented_full_event_examples": [
+    {
+      "event_type": "incident_report",
+      "schema_valid": true
+    },
+    {
+      "event_type": "accept",
+      "schema_valid": true
+    },
+    {
+      "event_type": "arrived",
+      "schema_valid": true
+    }
+  ],
+  "schema_accepts_unknown_protocol_version_9_9_9": true,
+  "schema_accepts_sequence_2_to_64": true,
+  "scope": "Shape/size probes only. JSON compaction here is not a signing canonicalization standard. No runtime lifecycle, signatures or Android compatibility is verified."
+}

@@ -1,5 +1,7 @@
 # Initial domain draft review — not contract approval
 
+Update: the exact published ca17759 checkpoint has now been compiled and audited. See reviews/ca17759.md and reviews/ca17759-audit.json. The Rust build fails E0433; the draft is not integration-approved. Existing schema checks pass, with byte/numeric parity gaps recorded.
+
 Source observed locally in the contributor checkout on 25 October 2026. This is a limited source review, not an approved/compiled/integrated Phase 1 sign-off. Contributor-owned files are not modified by this review.
 
 ## Useful boundary agreement

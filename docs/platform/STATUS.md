@@ -34,3 +34,7 @@ Current milestone: Phase 2 opaque-storage/byte-network foundation; Phase 0 upstr
 User role: see OWNER-TASKS.md for device inventory, fictional stories and demo choices. Published progress can be read with scripts/team_status.py; unpushed work is not inferred from remote branch inactivity.
 
 Draft review: https://github.com/parasmani-dev/Emergency-Network/pull/2 . Not merged; not a Phase 0/2 completion claim.
+
+## Domain checkpoint ca17759
+
+Reviewed in an isolated detached checkout. Existing schema runner: 31/31 shape checks pass; the three documented event examples pass the schema. Actual domain Rust build: exit 101, E0433 at validation.rs:11 from the no_std/error-derive mismatch. Two schema-valid compact JSON fixtures exceed the declared 1,024-byte review ceiling; schema also accepts a sequence beyond u64. Integration is not approved. Detailed findings and next slices are in reviews/ca17759.md; contributor Phase 5 can proceed independently.
