@@ -1,3 +1,5 @@
+> Ownership update: [Current ownership](CURRENT-OWNERSHIP.md) supersedes the older phase/path assignments below. Technical acceptance criteria remain applicable.
+
 # Team plan v2 — five phases each
 
 This plan replaces the earlier arrangement in which the contributor only owned Phase 1. Phase 0 remains the foundation/build setup led by Codex; it is not counted among the ten product phases. Phases 1–10 are split five each. Equal phase count is not a promise of equal hours or complexity.

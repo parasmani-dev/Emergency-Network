@@ -1,3 +1,5 @@
+> Ownership update: [Current ownership](docs/CURRENT-OWNERSHIP.md) supersedes the older phase/path assignments below. Technical acceptance criteria remain applicable.
+
 # Emergency Network
 
 Android-first research prototype for decentralized victim/responder coordination over peer radio. No operational server/account/internet requirement.

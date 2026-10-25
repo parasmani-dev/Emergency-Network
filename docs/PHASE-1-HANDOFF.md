@@ -1,3 +1,5 @@
+> Ownership update: [Current ownership](CURRENT-OWNERSHIP.md) supersedes the older phase/path assignments below. Technical acceptance criteria remain applicable.
+
 # Handoff moved: contributor now owns five phases
 
 The earlier Phase-1-only assignment is superseded.

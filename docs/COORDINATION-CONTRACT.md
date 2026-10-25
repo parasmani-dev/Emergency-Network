@@ -1,3 +1,5 @@
+> Ownership update: [Current ownership](CURRENT-OWNERSHIP.md) supersedes the older phase/path assignments below. Technical acceptance criteria remain applicable.
+
 # Coordination contract v0 — platform/domain boundary
 
 Status: provisional logical boundary. TEAM-SPLIT.md supersedes earlier ownership. Contributor owns Phases 1,5,7,8,9; Codex owns Phases 2,3,4,6,10 plus Phase 0.
