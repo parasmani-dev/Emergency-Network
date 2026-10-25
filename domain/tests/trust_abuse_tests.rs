@@ -28,7 +28,7 @@ fn test_signature_does_not_prove_nurse_credential() {
 #[test]
 fn test_token_bucket_drops_excess_burst() {
     let mut tracker = IngressBudgetTracker::default();
-    let sender_key = String::from("1111111111111111111111111111111111111111111111111111111111111111");
+    let sender_key = "1111111111111111111111111111111111111111111111111111111111111111".to_string();
 
     let mut allowed_count = 0;
     let mut dropped_count = 0;

@@ -7,9 +7,9 @@ description = "Pure domain logic, event types, structural validation, and protoc
 license = "MIT OR Apache-2.0"
 
 [dependencies]
-serde = { version = "1.0", default-features = false, features = ["derive", "alloc"] }
-serde_json = { version = "1.0", default-features = false, features = ["alloc"] }
-thiserror = { version = "2.0", default-features = false }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = { version = "1.0" }
+thiserror = { version = "1.0" }
 
 [dev-dependencies]
 serde_json = { version = "1.0" }

@@ -1,10 +1,10 @@
 # Codex blocker fix handoff
 
-The user authorized this production fix despite the normal independent-QA ownership split. Base: 90728824caa6965bf3862e6409e84f716d096e09. Work is isolated on fix/domain-build; Antigravity's working folder is untouched. This is implementation plus regression testing by Codex, not a separate independent approval of Codex's own fixes.
+The user authorized this production fix despite the normal independent-QA ownership split. Reconciled bases: Codex 28561f7aa1935024d31f561e079a1a4401c37aef and Antigravity e66410d966e01acc48dbe2ae00ab0e384d25d5c8. Work is isolated on fix/domain-build; Antigravity's working folder is untouched. This is implementation plus regression testing by Codex, not a separate independent approval of Codex's own fixes.
 
 ## Changes
 
-- Use thiserror 2 with default features disabled; it supports the existing no_std contract. Commit the resolved domain lockfile. Rust 1.96.0 host compilation now succeeds.
+- Preserve Antigravity's explicit std runtime for desktop/Android, serde/serde_json defaults and thiserror 1 with its lockfile. Both standalone cargo check and cargo test now succeed; no no_std claim is retained. Preserve the 2048-byte ceiling, numeric/version restrictions and bilateral handover accept reference from e66410d.
 - Clone the shared sender String in the pre-existing burst test instead of moving it on each iteration.
 - Reject exhausted unknown-SOS quota before sender allocation. Retain at most 256 sender buckets with keys at most 64 bytes, expiring buckets idle for 60 seconds. Full-table admission returns RateLimitExceeded. Existing buckets can still operate at capacity. Clock rollback cannot reset refill timestamps backwards.
 - Deduplicate witness keys before applying the two-per-relay correlation cap. First observation determines a key's cluster. Relay identity still requires trustworthy local provenance; these heuristics do not prove human independence or credentials.
@@ -15,11 +15,11 @@ The user authorized this production fix despite the normal independent-QA owners
 
 Rust 1.96.0, Windows GNU host:
 
-`cargo +1.96.0 test --locked --offline --manifest-path domain/Cargo.toml --no-fail-fast`: **37 Rust tests passed** (original 25 plus 12 regressions).
+`cargo +1.96.0 test --locked --offline --manifest-path domain/Cargo.toml --no-fail-fast`: **43 Rust tests passed** (Antigravity's 31 plus 12 regressions).
 
-The five Python fixture runners: **51 checks passed**. These remain parallel Python/schema checks, not shared Rust fixture parity.
+The five Python fixture runners: **60 checks passed**. These remain parallel Python/schema checks, not shared Rust fixture parity.
 
-Warnings remain for an existing unused matching import and ambiguous evaluator glob reexports. The no_std source compiles on the host; bare-metal and Android targets are not established by this result.
+`cargo +1.96.0 check --locked --offline --manifest-path domain/Cargo.toml --lib`: **PASS**. No code warnings were emitted. The earlier no_std f64.round failure is superseded by the explicit std runtime contract. Android target compilation and device behavior remain unverified.
 
 ## Remaining limitations / next Antigravity work
 

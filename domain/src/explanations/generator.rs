@@ -56,10 +56,11 @@ pub fn generate_grounded_explanation(
         "Local heuristic match".into()
     };
 
+    let urgency_str = format!("{:?}", incident.urgency_claim).to_uppercase();
     let one_line_summary = format!(
         "Incident {}: {} urgency (reported). {}{}. Limitation: {}. Action: Accept or Decline.",
         incident.incident_id,
-        format!("{:?}", incident.urgency_claim).to_uppercase(),
+        urgency_str,
         route_summary,
         match_highlight,
         limitation_highlight
