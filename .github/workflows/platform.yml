@@ -37,7 +37,9 @@ jobs:
       - name: Partition/rejoin byte-link demo
         run: cargo run --locked --manifest-path simulator/Cargo.toml
       - name: Monitoring script syntax
-        run: python3 -m py_compile scripts/team_status.py
+        run: |
+          python3 -m py_compile scripts/team_status.py
+          python3 scripts/team_status.py --json
       - name: Evidence scope
         if: always()
         run: |

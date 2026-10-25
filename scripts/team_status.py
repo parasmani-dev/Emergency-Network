@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 import json
 import subprocess
+import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -35,6 +36,10 @@ def snapshot(branch: str, status_paths: list[str]) -> dict:
         return {"branch": branch, "error": str(exc)}
 
 def main() -> None:
+    # Windows redirected consoles may default to cp1252 while status notes
+    # contain Unicode. Emit UTF-8 rather than failing on a teammate's text.
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--refresh", action="store_true", help="Fetch origin using normal Git authentication.")
     parser.add_argument("--json", action="store_true", help="Print machine-readable snapshot.")
