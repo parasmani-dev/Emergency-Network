@@ -1,0 +1,14 @@
+{
+  "version": "0.3.0-bluetooth-evidence",
+  "version_code": 3,
+  "application_id": "org.emergencynetwork.app.integrated",
+  "apk_bytes": 8770843,
+  "apk_sha256": "88b49234c3aa619e561f444506905e2f6d4726aac7c9841a912a03be437f42c0",
+  "android_unit_tests": 28,
+  "android_instrumentation_tests": 8,
+  "physical_bluetooth_verified": false,
+  "scope": "Actual Android Keystore/file/UI/JNI and serialized two-store workflow; no physical radio result",
+  "lint": {
+    "Warning": 34
+  }
+}

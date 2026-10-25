@@ -1,3 +1,7 @@
+# Previous local integration checks
+
+For the current version 0.3.0 Bluetooth workflow, use [the Bluetooth multi-phone guide](BLUETOOTH-TEST.md). The checks below describe version 0.2.0 and its separate local-only screen, retained inside the new app.
+
 # Test the integrated app on your Android phone
 
 ## What this build is

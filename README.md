@@ -4,7 +4,7 @@
 
 An Android-first research project for coordinating victims and volunteer responders over peer-to-peer radio links during disasters. The goal is **human-confirmed assistance** despite uncertain information, hazards, limited batteries and malicious participants.
 
-**Current stage: an integrated local Android prototype, verified on an Android 14 emulator.** The interface now loads real Rust code and persists local incidents. Live phone-to-phone mesh and complete dispatch reconciliation are still unfinished. This is not an operational emergency-response service.
+**Current stage: a Bluetooth group research build.** Version 0.3.0 adds paired Bluetooth Classic RFCOMM sharing and a signed, explainable report → volunteer → reporter assignment → arrival claim → reporter confirmation → helping → outcome timeline. Physical Bluetooth delivery still needs multi-phone verification; complete secure mesh and automatic dispatch are unfinished. [Connect and test multiple phones](docs/BLUETOOTH-TEST.md) · [Bluetooth implementation and verification](docs/qa/BLUETOOTH-CHECKPOINT.md). This is not an operational emergency-response service.
 
 [Status](#what-works-today) · [Request flow](#how-it-should-work) · [Run locally](#run-the-code) · [Roadmap](#what-we-build-next) · [Team progress](https://github.com/parasmani-dev/Emergency-Network/issues/3)
 
@@ -22,7 +22,7 @@ The intended application requires no operational central server, account service
 
 ## What works today
 
-All published component branches are now integrated into this checkout. Current verification:
+All published component branches are integrated. The table below records the version-0.2 integration baseline; [the Bluetooth guide](docs/BLUETOOTH-TEST.md) describes the new version-0.3 flow and limits. Physical radio delivery is not yet verified. Baseline verification:
 
 | Component | What works | Evidence |
 | --- | --- | --- |
@@ -37,7 +37,7 @@ All published component branches are now integrated into this checkout. Current 
 
 [Phone installation and test checklist](docs/PHONE-CHECKLIST.md) · [Integration review and fixes](docs/build/ANDROID-INTEGRATION.md)
 
-Actual emulator screen (synthetic test data only):
+Previous local-only screen (version 0.2.0; synthetic test data only):
 
 <img src="docs/qa/images/android-integrated-incidents.png" alt="Verified local Android incident screen with accept and decline controls" width="320">
 
@@ -95,7 +95,7 @@ flowchart LR
 | Lifecycle engine | Acceptance references, assignments, replays and partition reconciliation | Required; complete reducer not implemented |
 | Persistence/simulation | Local storage, restart recovery and controlled experiments | Rust journal connected to app; simulator remains host-side |
 | Framing | Split and reassemble bounded messages | Rust crate; Android self-check passes, radio adapter pending |
-| Radio/security adapter | BLE, authentication, encryption, retransmission and replay controls | Required integration work |
+| Radio/security adapter | Paired RFCOMM sharing, signed events and reconnect sync | Research adapter implemented; physical Bluetooth acceptance, BLE and end-to-end relay encryption pending |
 
 The upstream candidate is pinned in [upstream-manifest.json](upstream-manifest.json). It remains a candidate until its build and device gates pass; it is not an integrated dependency or completed product.
 
