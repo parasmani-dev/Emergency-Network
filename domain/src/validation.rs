@@ -453,3 +453,25 @@ fn validate_payload(
     }
     Ok(())
 }
+
+/// Shape validation only. A valid shape/signature never grants authority trust.
+/// Android independently verifies ECDSA and the receiver's explicitly approved key set.
+pub fn validate_peer_authority_fields(p: &PeerAuthorityFields) -> Result<(), String> {
+    if !is_valid_uuid(&p.id) || !is_valid_uuid(&p.incident) || !is_valid_uuid(&p.reference) {
+        return Err("Authority event requires canonical UUID identifiers".into());
+    }
+    if p.text.trim().is_empty() || p.text.chars().count()>500 || p.text.chars().any(|c|c.is_control() && c!='\n') {
+        return Err("Invalid authority text".into());
+    }
+    let fields: Vec<&str> = p.level.split('|').collect();
+    if fields.len()!=4 || fields[0]!="A1" || !fields[1].bytes().all(|b|b.is_ascii_digit()) || fields[1].starts_with('0') || !fields[2].bytes().all(|b|b.is_ascii_digit()) || fields[2].starts_with('0') || fields[1].parse::<i64>().map_or(true,|n|n<=0)
+        || fields[2].parse::<i64>().map_or(true,|n|n<=0 || n>253402300799999) || !["LOW","MEDIUM","HIGH","CRITICAL"].contains(&fields[3]) {
+        return Err("Invalid signed authority sequence/timestamp metadata".into());
+    }
+    match p.kind.as_str() {
+        "OFFICIAL_DISPATCH" if p.reference==p.incident && p.id!=p.incident && !p.detail.trim().is_empty()
+            && p.detail.encode_utf16().count()<=80 && !p.detail.chars().any(char::is_control) => Ok(()),
+        "OFFICIAL_ADVISORY" if p.id==p.incident && p.reference==p.id && ["CAMP_LOCATION","EVACUATION_WARNING","SAFE_WATER"].contains(&p.detail.as_str()) => Ok(()),
+        _ => Err("Invalid authority kind, relation or unit/category".into()),
+    }
+}

@@ -1,0 +1,124 @@
+{
+  "raw_text": "paani ki tanki bhar gayi hai mujhe boat chahiye and medical assistance nhi chahiye",
+  "clauses": [
+    {
+      "text": "paani ki tanki bhar gayi hai",
+      "char_span": [
+        0,
+        28
+      ],
+      "claims": [
+        {
+          "tag": "WATER_STORAGE",
+          "negation_status": "AFFIRMED",
+          "confidence": 0.9,
+          "matched_fragment": "tanki bhar",
+          "char_span": [
+            9,
+            19
+          ],
+          "role": "OBSERVATION",
+          "is_uncertain": false,
+          "rule_path": "CONTEXT: full water tank",
+          "explanation": "WATER_STORAGE: Identified need ('tanki bhar')."
+        }
+      ],
+      "needs_clarification": false
+    },
+    {
+      "text": "mujhe boat chahiye",
+      "char_span": [
+        29,
+        47
+      ],
+      "claims": [
+        {
+          "tag": "BOAT_TRANSPORT",
+          "negation_status": "AFFIRMED",
+          "confidence": 0.9,
+          "matched_fragment": "boat",
+          "char_span": [
+            35,
+            39
+          ],
+          "role": "REQUESTED_HELP",
+          "is_uncertain": false,
+          "rule_path": "EXACT_KEYWORD: boat",
+          "explanation": "BOAT_TRANSPORT: Identified need ('boat')."
+        }
+      ],
+      "needs_clarification": false
+    },
+    {
+      "text": "medical assistance nhi chahiye",
+      "char_span": [
+        52,
+        82
+      ],
+      "claims": [
+        {
+          "tag": "MEDICAL_ASSISTANCE",
+          "negation_status": "NEGATED",
+          "confidence": 0.95,
+          "matched_fragment": "medical assistance",
+          "char_span": [
+            52,
+            70
+          ],
+          "role": "REQUESTED_HELP",
+          "is_uncertain": false,
+          "rule_path": "PHRASE: medical assistance",
+          "explanation": "MEDICAL_ASSISTANCE: Explicitly negated in text ('medical assistance'). Not an available capability."
+        }
+      ],
+      "needs_clarification": false
+    }
+  ],
+  "extracted_claims": [
+    {
+      "tag": "WATER_STORAGE",
+      "negation_status": "AFFIRMED",
+      "confidence": 0.9,
+      "matched_fragment": "tanki bhar",
+      "char_span": [
+        9,
+        19
+      ],
+      "role": "OBSERVATION",
+      "is_uncertain": false,
+      "rule_path": "CONTEXT: full water tank",
+      "explanation": "WATER_STORAGE: Identified need ('tanki bhar')."
+    },
+    {
+      "tag": "BOAT_TRANSPORT",
+      "negation_status": "AFFIRMED",
+      "confidence": 0.9,
+      "matched_fragment": "boat",
+      "char_span": [
+        35,
+        39
+      ],
+      "role": "REQUESTED_HELP",
+      "is_uncertain": false,
+      "rule_path": "EXACT_KEYWORD: boat",
+      "explanation": "BOAT_TRANSPORT: Identified need ('boat')."
+    },
+    {
+      "tag": "MEDICAL_ASSISTANCE",
+      "negation_status": "NEGATED",
+      "confidence": 0.95,
+      "matched_fragment": "medical assistance",
+      "char_span": [
+        52,
+        70
+      ],
+      "role": "REQUESTED_HELP",
+      "is_uncertain": false,
+      "rule_path": "PHRASE: medical assistance",
+      "explanation": "MEDICAL_ASSISTANCE: Explicitly negated in text ('medical assistance'). Not an available capability."
+    }
+  ],
+  "requires_human_confirmation": false,
+  "language": "hinglish",
+  "detected_intent": "REQUEST_ASSISTANCE"
+}

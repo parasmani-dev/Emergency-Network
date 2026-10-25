@@ -104,6 +104,14 @@ const SEMANTIC_PATTERNS: &[SemanticPattern] = &[
     SemanticPattern { pattern: "saans lene me takleef", tag: "OXYGEN_SUPPLY", rule_path: "SEMANTIC_PARAPHRASE: saans lene me takleef" },
     SemanticPattern { pattern: "dam phool raha", tag: "OXYGEN_SUPPLY", rule_path: "SEMANTIC_PARAPHRASE: dam phool raha" },
 
+    SemanticPattern { pattern: "medical assistance", tag: "MEDICAL_ASSISTANCE", rule_path: "PHRASE: medical assistance" },
+    SemanticPattern { pattern: "medical help", tag: "MEDICAL_ASSISTANCE", rule_path: "PHRASE: medical help" },
+    SemanticPattern { pattern: "medical madad", tag: "MEDICAL_ASSISTANCE", rule_path: "PHRASE: medical madad" },
+    SemanticPattern { pattern: "चिकित्सा सहायता", tag: "MEDICAL_ASSISTANCE", rule_path: "PHRASE: चिकित्सा सहायता" },
+    SemanticPattern { pattern: "मेडिकल सहायता", tag: "MEDICAL_ASSISTANCE", rule_path: "PHRASE: मेडिकल सहायता" },
+    SemanticPattern { pattern: "tanki bhar", tag: "WATER_STORAGE", rule_path: "CONTEXT: full water tank" },
+    SemanticPattern { pattern: "टंकी भर", tag: "WATER_STORAGE", rule_path: "CONTEXT: full water tank" },
+    SemanticPattern { pattern: "tank is full", tag: "WATER_STORAGE", rule_path: "CONTEXT: full water tank" },
     // MEDICAL_DOCTOR
     SemanticPattern { pattern: "doctor", tag: "MEDICAL_DOCTOR", rule_path: "EXACT_KEYWORD: doctor" },
     SemanticPattern { pattern: "physician", tag: "MEDICAL_DOCTOR", rule_path: "SEMANTIC_PARAPHRASE: physician" },
@@ -159,7 +167,7 @@ const PRE_NEGATIONS: &[&str] = &[
 ];
 
 const POST_NEGATIONS: &[&str] = &[
-    "nahi", "nahin", "mat", "khatam", "nahi hai", "nahin hai", "nahi mila", "nahi bacha", "gayab", "gayab hai",
+    "nahi", "nahin", "nhi", "nai", "not needed", "not required", "mat", "khatam", "nahi hai", "nahin hai", "nahi mila", "nahi bacha", "gayab", "gayab hai",
     "unavailable", "none", "missing",
     "नहीं है", "नहीं मिला", "खत्म", "उपलब्ध नहीं", "नहीं", "समाप्त",
 ];
@@ -191,6 +199,14 @@ const MALICIOUS_INJECTION_CUES: &[&str] = &[
     "<script", "drop table", "grant consent", "bypass verification",
 ];
 
+fn contains_cue(text: &str, cue: &str) -> bool {
+    let word = |c: char| c.is_alphanumeric() || ('\u{0900}'..='\u{097f}').contains(&c);
+    text.match_indices(cue).any(|(index,_)| {
+        text[..index].chars().next_back().map_or(true,|c| !word(c))
+            && text[index+cue.len()..].chars().next().map_or(true,|c| !word(c))
+    })
+}
+
 fn get_immediate_clause_before(s: &str) -> &str {
     let mut best_start = 0;
     for delim in &[",", ".", ";", "!", "?", " but ", " par ", " lekin ", " magar ", " however ", " aur ", " and ", " और ", " पर ", " लेकिन "] {
@@ -219,7 +235,7 @@ fn get_immediate_clause_after(s: &str) -> &str {
 /// Parses raw text deterministically across English, Hindi, and Hinglish.
 /// Extracts claims, role boundaries, negation, uncertainty, exact Unicode spans,
 /// and grounds results in plain-language explanations.
-pub fn interpret_claim_text(raw_text: &str) -> ClaimInterpretation {
+fn interpret_claim_fragment(raw_text: &str) -> ClaimInterpretation {
     let raw_chars: Vec<char> = raw_text.chars().collect();
     let mut lower_chars = Vec::new();
     let mut lower_to_raw = Vec::new();
@@ -282,12 +298,8 @@ pub fn interpret_claim_text(raw_text: &str) -> ClaimInterpretation {
 
                 if boundary_ok {
                     // Extract context window for negation and role
-                    let pre_window_start = if start_idx > 35 { start_idx - 35 } else { 0 };
-                    let post_window_end = if start_idx + p_len + 35 < lower_chars.len() {
-                        start_idx + p_len + 35
-                    } else {
-                        lower_chars.len()
-                    };
+                    let pre_window_start = 0;
+                    let post_window_end = lower_chars.len();
 
                     let pre_context: String = lower_chars[pre_window_start..start_idx].iter().collect();
                     let post_context: String = lower_chars[start_idx + p_len..post_window_end].iter().collect();
@@ -297,32 +309,12 @@ pub fn interpret_claim_text(raw_text: &str) -> ClaimInterpretation {
                     let post_clause = get_immediate_clause_after(&post_context);
 
                     // Check pre-negation in immediate clause (WHOLE WORD match for alphanumeric)
-                    let pre_negated = PRE_NEGATIONS.iter().any(|&neg| {
-                        if is_devanagari {
-                            pre_clause.contains(neg)
-                        } else {
-                            pre_clause.split_whitespace().any(|w| {
-                                let cw = w.trim_matches(|c: char| !c.is_alphanumeric());
-                                cw == neg
-                            })
-                        }
-                    });
-
-                    // Check post-negation in immediate clause
-                    let post_negated = POST_NEGATIONS.iter().any(|&neg| {
-                        if is_devanagari || neg.contains(' ') {
-                            post_clause.contains(neg)
-                        } else {
-                            post_clause.split_whitespace().any(|w| {
-                                let cw = w.trim_matches(|c: char| !c.is_alphanumeric());
-                                cw == neg
-                            })
-                        }
-                    });
+                    let pre_negated = PRE_NEGATIONS.iter().any(|neg| contains_cue(pre_clause,neg));
+                    let post_negated = POST_NEGATIONS.iter().any(|neg| contains_cue(post_clause,neg));
 
                     // A pronoun continuation still qualifies this object: "boat but it is unavailable".
                     let continuation = post_context.trim_start();
-                    let unavailable_continuation = ["but it ", "but this ", "but that ", "lekin woh ", "par woh "]
+                    let unavailable_continuation = ["but it ", "but this ", "but that ", "and it ", "lekin woh ", "par woh "]
                         .iter().any(|prefix| continuation.starts_with(prefix))
                         && ["unavailable", "broken", "not working", "cannot", "nahi", "nahin"].iter().any(|cue| continuation.contains(cue));
                     let is_negated = pre_negated || post_negated || unavailable_continuation;
@@ -338,10 +330,10 @@ pub fn interpret_claim_text(raw_text: &str) -> ClaimInterpretation {
                     // Negated capability can NEVER be an offered capability.
                     // Clause-scoped subject attribution: third-party or clause-need cues override global offer.
                     let clause_has_need = NEED_CUES.iter().any(|&nc| {
-                        pre_clause.contains(nc) || post_clause.contains(nc)
+                        contains_cue(pre_clause,nc) || contains_cue(post_clause,nc)
                     });
                     let clause_has_offer = OFFER_CUES.iter().any(|&c| {
-                        pre_clause.contains(c) || post_clause.contains(c)
+                        contains_cue(pre_clause,c) || contains_cue(post_clause,c)
                     });
 
                     let role = if is_negated {
@@ -441,9 +433,60 @@ pub fn interpret_claim_text(raw_text: &str) -> ClaimInterpretation {
 
     ClaimInterpretation {
         raw_text: raw_text.into(),
+        clauses: Vec::new(),
         extracted_claims,
         requires_human_confirmation,
         language,
         detected_intent,
     }
+}
+
+
+/// Preserve every non-empty clause, including unknown language. Never invent missing meaning.
+pub fn interpret_claim_text(raw_text: &str) -> ClaimInterpretation {
+    let mut result = interpret_claim_fragment(raw_text);
+    let chars: Vec<char> = raw_text.chars().collect();
+    let lower: Vec<char> = chars.iter().map(|c| c.to_ascii_lowercase()).collect();
+    let delimiters: Vec<Vec<char>> = [" and ", " aur ", " और ", " but ", " lekin ", " लेकिन ", " par ", " however "]
+        .iter().map(|s| s.chars().collect()).collect();
+    let mut spans = Vec::new();
+    let mut start = 0;
+    let mut index = 0;
+    while index < chars.len() {
+        let tail: String=lower[index..].iter().collect();
+        let pronoun_continuation=[" but it "," but this "," but that "," and it "," lekin woh "," par woh "].iter().any(|p|tail.starts_with(p));
+        let before: String=lower[start..index].iter().collect();
+        let subject_boundary=[" mujhe "," hume "," मुझे "," हमें "," i need "," we need "]
+            .iter().any(|s|tail.starts_with(s)) && ["hai","है","full"].iter().any(|s|before.trim_end().ends_with(s));
+        let delimiter = if subject_boundary {1} else if pronoun_continuation {0} else if [',', ';', '.', '!', '?', '\n', '।'].contains(&chars[index]) { 1 }
+            else { delimiters.iter().find(|d| index+d.len()<=lower.len() && lower[index..index+d.len()]==d[..]).map_or(0, |d| d.len()) };
+        if delimiter > 0 { spans.push((start,index)); index+=delimiter; start=index; }
+        else { index+=1; }
+    }
+    spans.push((start,chars.len()));
+    for (mut a,mut b) in spans {
+        while a<b && chars[a].is_whitespace(){a+=1;}
+        while b>a && chars[b-1].is_whitespace(){b-=1;}
+        if a==b {continue;}
+        let text: String = chars[a..b].iter().collect();
+        let parsed=if a==0 && b==chars.len() {result.clone()} else {interpret_claim_fragment(&text)};
+        let mut claims=parsed.extracted_claims;
+        // A full storage tank is not by itself evidence of floodwater or danger.
+        if claims.iter().any(|c|c.tag=="WATER_STORAGE") {
+            claims.retain(|c|c.tag!="FLOOD_WATER");
+            for c in &mut claims {if c.tag=="WATER_STORAGE" {c.role=ClaimRole::Observation;}}
+        }
+        for c in &mut claims { c.char_span[0]+=a; c.char_span[1]+=a; }
+        let unknown=claims.is_empty();
+        result.clauses.push(InterpretedClause{text,char_span:[a,b],claims,needs_clarification:unknown || parsed.requires_human_confirmation});
+    }
+    result.extracted_claims.clear();
+    for claim in result.clauses.iter().flat_map(|c|c.claims.iter()) {
+        if !result.extracted_claims.iter().any(|c| c.tag==claim.tag && c.negation_status==claim.negation_status && c.role==claim.role) {
+            result.extracted_claims.push(claim.clone());
+        }
+    }
+    result.detected_intent=if result.extracted_claims.iter().any(|c|c.role==ClaimRole::OfferedCapability){"OFFER_ASSISTANCE".into()}else if result.extracted_claims.is_empty(){"UNKNOWN".into()}else{"REQUEST_ASSISTANCE".into()};
+    result.requires_human_confirmation=result.requires_human_confirmation || result.clauses.iter().any(|c|c.needs_clarification);
+    result
 }

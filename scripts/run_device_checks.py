@@ -10,10 +10,15 @@ parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--serial', required=True)
 parser.add_argument('--adb', default='adb')
 parser.add_argument('--output', type=Path, required=True)
+parser.add_argument('--grant-notifications', action='store_true', help='Explicitly grant POST_NOTIFICATIONS on the selected test device (Android 13+)')
 args = parser.parse_args()
 base = [args.adb, '-s', args.serial]
 for path in ['android/app/build/outputs/apk/debug/app-debug.apk', 'android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk']:
     subprocess.run(base + ['install', '-r', str(root / path)], check=True)
+if args.grant_notifications:
+    sdk = int(subprocess.check_output(base + ['shell', 'getprop', 'ro.build.version.sdk'], text=True).strip())
+    if sdk >= 33:
+        subprocess.run(base + ['shell', 'pm', 'grant', 'org.emergencynetwork.app.integrated', 'android.permission.POST_NOTIFICATIONS'], check=True)
 result = subprocess.run(base + ['shell', 'am', 'instrument', '-w', '-r',
     'org.emergencynetwork.app.integrated.test/androidx.test.runner.AndroidJUnitRunner'],
     capture_output=True, encoding='utf-8', errors='replace')

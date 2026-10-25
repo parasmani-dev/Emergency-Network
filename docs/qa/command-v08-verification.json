@@ -1,0 +1,47 @@
+{
+  "version": "0.8.0-command-relief",
+  "version_code": 8,
+  "apk": {
+    "bytes": 10421629,
+    "sha256": "52c5f557dd9938ad12fd6ac5ae9cd9581b92df2727b919c00c1bfb9396001b5b"
+  },
+  "rust": {
+    "core": 10,
+    "simulator": 9,
+    "domain": 67,
+    "transport": 14,
+    "native_bridge": 6,
+    "total": 106
+  },
+  "jvm": {
+    "tests": 92,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "python_fixture_checks": 60,
+  "actual_clause_schema_check": "PASS",
+  "android": {
+    "serial": "emulator-5556",
+    "tests": 21,
+    "status": "PASS",
+    "seconds": 110.16
+  },
+  "lint": {
+    "Error": 0,
+    "Warning": 63
+  },
+  "packaging": {
+    "arm64": "PASS",
+    "x86_64": "PASS",
+    "elf_16k": "PASS",
+    "zip_alignment": "PASS",
+    "signature": "PASS"
+  },
+  "scope": {
+    "physical_bluetooth_group": "UNVERIFIED",
+    "government_accreditation": "NOT CLAIMED; local explicit key approval only",
+    "formal_cap_ndma_ingestion": "NOT CERTIFIED",
+    "universal_semantic_understanding": "NOT CLAIMED; unknown clauses preserved for clarification"
+  }
+}

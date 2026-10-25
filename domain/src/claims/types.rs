@@ -57,8 +57,18 @@ fn default_intent() -> String {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct InterpretedClause {
+    pub text: String,
+    pub char_span: [usize; 2],
+    pub claims: Vec<ParsedClaim>,
+    pub needs_clarification: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ClaimInterpretation {
     pub raw_text: String,
+    #[serde(default)]
+    pub clauses: Vec<InterpretedClause>,
     pub extracted_claims: Vec<ParsedClaim>,
     pub requires_human_confirmation: bool,
     #[serde(default = "default_language")]

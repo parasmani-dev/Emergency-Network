@@ -4,7 +4,7 @@
 
 An Android-first research project for coordinating victims and volunteer responders over peer-to-peer radio links during disasters. The goal is **human-confirmed assistance** despite uncertain information, hazards, limited batteries and malicious participants.
 
-**Current stage: version 0.7.0 integrated mesh research build.** Paired Bluetooth Classic RFCOMM group sharing now includes a fresh signed connection handshake, per-socket resynchronization and named profiles, device-lock access, reviews, alerts and hazards in one app. **Update every participating phone to 0.7.0 together.** Existing local history and device keys are retained. Three-phone physical radio behavior still requires testing. [Latest fixes and evidence](docs/qa/MESH-V07-CHECKPOINT.md) · [New phone test checklist](docs/MESH-V07-PHONE-TEST.md). This is not an operational emergency-response service.
+**Current stage: version 0.8.0 Command & Relief research build.** New: Command/Authority tab, explicit offline approval of authority keys, signed response/advisory broadcasts, clause-by-clause English/Hindi/Hinglish interpretation, responder withdrawal with request reopening, and a separate resolved-history view. [Setup and phone tests](docs/COMMAND-AND-RELIEF.md) · [Verification evidence](docs/qa/COMMAND-V08-CHECKPOINT.md). **Update every participating phone to 0.8.0 together without uninstalling.** Local key approval is not government accreditation. This is not an operational emergency-response service.
 
 **New in 0.6.0:** local named profiles protected with the phone screen lock, shared signed interaction reviews, and redacted event/sound notifications. [Setup, review rules and phone checks](docs/PROFILES-AND-ALERTS.md). All participating phones must update together.
 
@@ -32,14 +32,14 @@ The latest combined build passed these checks locally:
 
 | Component | Evidence |
 | --- | --- |
-| Kotlin protocol, lifecycle, profiles, alerts, group routing and transport regressions | 82 JVM tests |
-| Android UI, real JNI, Keystore, storage, profiles and notifications | 17 emulator instrumentation tests |
-| Rust domain, core, simulator, transport and native bridge | 99 tests |
+| Kotlin protocol, lifecycle, profiles, alerts, group routing and transport regressions | 92 JVM tests |
+| Android UI, real JNI, Keystore, storage, profiles and notifications | 21 emulator instrumentation tests |
+| Rust domain, core, simulator, transport and native bridge | 106 tests |
 | Shared structural/policy fixtures | 60 Python checks |
 | APK packaging | ARM64 + x86_64, ELF/ZIP 16-KiB alignment and signing passed |
 | Physical multi-phone groups, configured phone PIN/biometrics and audible sound | Still require phone checks |
 
-Tests cover specific cases, not proof of zero bugs. [Exact commands, fixes and limits](docs/qa/MESH-V07-CHECKPOINT.md).
+Tests cover specific cases, not proof of zero bugs. [Exact commands, fixes and limits](docs/qa/COMMAND-V08-CHECKPOINT.md).
 
 [Phone installation and test checklist](docs/PHONE-CHECKLIST.md) · [Integration review and fixes](docs/build/ANDROID-INTEGRATION.md)
 

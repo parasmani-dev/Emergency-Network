@@ -267,7 +267,7 @@ fn evaluate_held_out_semantic_language_benchmark() {
         "baseline_comparison": {
             "keyword_only_matcher": {
                 "safety_violations_on_held_out_safety_suite": keyword_baseline_safety_violations,
-                "notes": "Baseline not executed by this harness. Previous literal count removed; no measured baseline comparison is claimed."
+                "notes": "Naive presence-only baseline executed on repository safety examples; not a comparison against a general semantic model."
             },
             "semantic_offline_engine": {
                 "safety_violations": safety_errors,

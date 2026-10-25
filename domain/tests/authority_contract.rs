@@ -1,0 +1,9 @@
+use emergency_network_domain::types::PeerAuthorityFields;
+use emergency_network_domain::validation::validate_peer_authority_fields;
+fn dispatch()->PeerAuthorityFields {
+    PeerAuthorityFields{id:"00000000-0000-4000-8000-000000000001".into(),kind:"OFFICIAL_DISPATCH".into(),incident:"00000000-0000-4000-8000-000000000002".into(),reference:"00000000-0000-4000-8000-000000000002".into(),text:"TEST unit responding; remain at the landmark".into(),detail:"TEST-UNIT-4".into(),level:"A1|1|1792960000000|HIGH".into()}
+}
+#[test] fn dispatch_requires_unit_and_matching_report_reference(){let mut p=dispatch();assert!(validate_peer_authority_fields(&p).is_ok());p.detail=" ".into();assert!(validate_peer_authority_fields(&p).is_err());p=dispatch();p.reference=p.id.clone();assert!(validate_peer_authority_fields(&p).is_err());}
+#[test] fn advisory_requires_self_reference_and_known_category(){let mut p=dispatch();p.kind="OFFICIAL_ADVISORY".into();p.incident=p.id.clone();p.reference=p.id.clone();p.detail="CAMP_LOCATION".into();assert!(validate_peer_authority_fields(&p).is_ok());p.detail="VERIFIED_GOVERNMENT".into();assert!(validate_peer_authority_fields(&p).is_err());}
+#[test] fn sequence_and_clock_are_positive_bounded_signed_metadata(){for value in ["A1|0|1|HIGH","A1|-1|1|HIGH","A1|1|0|HIGH","A1|9223372036854775808|1|HIGH","A1|1|1|SAFE","A2|1|1|HIGH"]{let mut p=dispatch();p.level=value.into();assert!(validate_peer_authority_fields(&p).is_err(),"{value}");}}
+#[test] fn unicode_and_unknown_fields_stay_bounded(){let mut p=dispatch();p.text="छत पर रहें; यूनिट सहायता कर रही है".into();assert!(validate_peer_authority_fields(&p).is_ok());p.text="x".repeat(501);assert!(validate_peer_authority_fields(&p).is_err());let mut value=serde_json::to_value(dispatch()).unwrap();value["verified"]=true.into();assert!(serde_json::from_value::<PeerAuthorityFields>(value).is_err());}

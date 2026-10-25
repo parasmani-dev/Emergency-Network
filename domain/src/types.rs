@@ -351,3 +351,16 @@ fn deserialize_sequence_number<'de, D: serde::Deserializer<'de>>(
     }
     digits.parse().map_err(D::Error::custom)
 }
+
+/// Fields of the Android EN-PEER-1 authority extension, not the canonical EventEnvelope.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PeerAuthorityFields {
+    pub id: String,
+    pub kind: String,
+    pub incident: String,
+    pub reference: String,
+    pub text: String,
+    pub detail: String,
+    pub level: String,
+}

@@ -1,7 +1,7 @@
 {
   "baseline_comparison": {
     "keyword_only_matcher": {
-      "notes": "Baseline not executed by this harness. Previous literal count removed; no measured baseline comparison is claimed.",
+      "notes": "Naive presence-only baseline executed on repository safety examples; not a comparison against a general semantic model.",
       "safety_violations_on_held_out_safety_suite": 13
     },
     "semantic_offline_engine": {
@@ -16,14 +16,14 @@
   "host_execution_latency_microseconds": {
     "device_measurement_note": "Android/JNI latency is measured separately in target-device / emulator instrumentation tests.",
     "host_environment": "x86_64 host Rust native benchmark",
-    "p50": 186,
-    "p95": 297,
-    "p99": 386,
+    "p50": 431,
+    "p95": 711,
+    "p99": 821,
     "unit": "microseconds"
   },
   "human_confirmation_scoring": {
-    "accuracy": 1.0,
-    "correct_predictions": 96,
+    "accuracy": 0.8645833333333334,
+    "correct_predictions": 83,
     "total_evaluated": 96
   },
   "macro_f1": 0.953481102585962,
@@ -54,8 +54,8 @@
   "safety_capability_violations": 0,
   "safety_examples_count": 30,
   "uncertainty_scoring": {
-    "accuracy": 1.0,
-    "correct_predictions": 102,
+    "accuracy": 0.9901960784313726,
+    "correct_predictions": 101,
     "total_matched_claims": 102
   }
 }

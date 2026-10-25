@@ -31,6 +31,7 @@ class PeerActivity:LocalAccessActivity() {
     private lateinit var identity:TextView
     private var working=false
     private var showingProfile=false
+    private var showResolved=false
     private lateinit var myName:TextView
     private val locked:()->Unit={if(LocalAccess.required(this)){peers?.close();peers=null;if(::connection.isInitialized)connection.text=t("App locked. Unlock and restart sharing to reconnect.","ऐप लॉक है। अनलॉक करके साझाकरण फिर शुरू करें।")}}
     private lateinit var summary:TextView
@@ -60,6 +61,7 @@ class PeerActivity:LocalAccessActivity() {
         identity=label(identityPanel,t("Loading device identity…","डिवाइस पहचान लोड हो रही है…"),12f)
         label(identityPanel,t("Compare the device key in person. Keys do not verify identity or qualifications. No end-to-end relay encryption yet. Use fictional test data only.","डिवाइस कुंजी सामने मिलाएँ। कुंजी पहचान या योग्यता साबित नहीं करती। रिले एन्क्रिप्शन अभी नहीं है। केवल काल्पनिक परीक्षण डेटा इस्तेमाल करें।"),13f)
         label(root,t("Shared reports","साझा रिपोर्ट"),22f)
+        button(root,t("Active / resolved history","सक्रिय / पूरे अनुरोध")){showResolved=!showResolved;render()}
         summary=label(root,t("Loading saved reports…","सहेजी रिपोर्ट लोड हो रही हैं…"),13f)
         list=NetworkUi.column(this);root.addView(list)
         NetworkUi.shell(this,t("Your community, connected","आपका समूह, एक साथ"),t("Offline help • Human decisions • Shared evidence","ऑफलाइन मदद • मानवीय निर्णय • साझा प्रमाण"),0,scroll,
@@ -75,7 +77,7 @@ class PeerActivity:LocalAccessActivity() {
              catch(_:LinkageError){runOnUiThread{connection.text=t("Native library unavailable. Actions disabled.","नेटिव लाइब्रेरी उपलब्ध नहीं। कार्रवाई बंद है।")}}
         }
     }
-    override fun onResume(){super.onResume();ensureProfile()}
+    override fun onResume(){super.onResume();ensureProfile();if(session!=null)render()}
     override fun onLocalUnlock(){ensureProfile()}
     private fun ensureProfile(){if(session!=null && session!!.profile()==null && !showingProfile && (!LocalAccess.required(this) || LocalAccess.unlocked))editProfile()}
     private fun editProfile() {
@@ -184,14 +186,7 @@ class PeerActivity:LocalAccessActivity() {
             if(raw.isNotBlank()){
                 try {
                     val analysis=NativeCore.analyze(raw,filesDir)
-                    val claims=analysis.optJSONArray("extracted_claims")?:org.json.JSONArray()
-                    val req=analysis.optBoolean("requires_human_confirmation",false)
-                    val lang=analysis.optString("language","en")
-                    val items=(0 until claims.length()).joinToString(", "){
-                        val c=claims.getJSONObject(it)
-                        "${c.getString("tag")} (${c.getString("negation_status")})"
-                    }
-                    previewLabel.text=t("Parsed ($lang): ","पहचाना गया ($lang): ")+(items.ifBlank{t("No specific claim recognized","कोई विशिष्ट दावा नहीं")})+(if(req) t(" ⚠️ Human confirmation recommended"," ⚠️ मानव पुष्टि अनुशंसित") else "")
+                    previewLabel.text=org.emergencynetwork.app.nativecore.ClausePresentation.format(analysis,resources.configuration.locales[0].language=="hi")
                 }catch(e:Exception){previewLabel.text=e.message?:""}
             }
         }
@@ -231,13 +226,25 @@ class PeerActivity:LocalAccessActivity() {
     private fun render() {
         val s=session?:return
         renderPeers()
-        val views=s.views()
+        val allViews=s.views()
+        val views=allViews.filter{if(showResolved)it.resolved else !it.resolved}
         myName.text=s.profile()?.let{named(s.signer.actor)}?:t("Set up your local profile","स्थानीय प्रोफ़ाइल बनाएँ")
-        summary.text=t("${views.size} reports · ${views.count{it.outcomes.isEmpty()}} awaiting an outcome","${views.size} रिपोर्ट · ${views.count{it.outcomes.isEmpty()}} का परिणाम लंबित")
+        summary.text=(if(showResolved)t("Resolved history","पूरे अनुरोधों का इतिहास") else t("Active requests","सक्रिय अनुरोध"))+" · ${views.size}"
         list.removeAllViews()
+        val trust=org.emergencynetwork.app.authority.AuthorityStore(this).keys()
+        val events=s.snapshot()
+        val advisories=events.filter{it.kind=="OFFICIAL_ADVISORY"}
+        if(advisories.isNotEmpty()) {
+            val panel=NetworkUi.disclosure(this,list,t("Public advisories (${advisories.size})","सार्वजनिक सलाह (${advisories.size})"))
+            advisories.forEach { e ->
+                val c=NetworkUi.card(this,panel)
+                label(c,if(org.emergencynetwork.app.authority.AuthorityPolicy.verified(e,events,trust)) t("AUTHORITY ADVISORY · locally approved key","अधिकारी की सलाह · स्थानीय अनुमति वाली कुंजी") else t("UNVERIFIED AUTHORITY CLAIM","अप्रमाणित अधिकारी दावा"),13f)
+                label(c,"${e.detail}\n${e.text}")
+            }
+        }
         if(views.isEmpty()) {
             val empty=NetworkUi.card(this,list)
-            label(empty,t("A little help starts here","मदद की शुरुआत यहाँ से"),22f)
+            label(empty,if(showResolved)t("No resolved requests yet","अभी कोई पूरा अनुरोध नहीं") else t("No active requests","कोई सक्रिय अनुरोध नहीं"),22f)
             label(empty,t("Connect a trusted phone, then share a test need. You decide when to volunteer; the app never dispatches you automatically.","भरोसेमंद फ़ोन जोड़ें, फिर परीक्षण ज़रूरत साझा करें। स्वयंसेवा का निर्णय आपका है; ऐप अपने आप नियुक्त नहीं करता।"),15f)
         }
         views.reversed().forEach {view->
@@ -247,6 +254,12 @@ class PeerActivity:LocalAccessActivity() {
             label(card,view.report.text,21f)
             label(card,t("Location (unverified): ","स्थान (अप्रमाणित): ")+view.report.detail.ifBlank{t("Unknown","अज्ञात")})
             label(card,view.status)
+            val official=org.emergencynetwork.app.authority.AuthorityPolicy.dispatches(view,events,trust)
+            view.officialClaims.forEach { e ->
+                NetworkUi.badge(this,card,if(e in official)t("OFFICIAL RESPONSE · locally approved key","अधिकारी सहायता · स्थानीय अनुमति वाली कुंजी") else t("UNVERIFIED AUTHORITY CLAIM","अप्रमाणित अधिकारी दावा"))
+                label(card,"${e.detail}: ${e.text}",14f)
+            }
+            if(official.isNotEmpty())NetworkUi.notice(this,card,t("Coordinate with the responding unit before volunteering. This commitment is not arrival or rescue; existing responders remain assigned.","स्वयंसेवा से पहले सहायता यूनिट से समन्वय करें। सहमति आगमन या बचाव नहीं है; पुराने सहायक नियुक्त रहेंगे।"))
             view.chosen?.let{label(card,t("Selected helper: ","चुना सहायक: ")+named(it.actor),15f)}
             label(card,t("Delivery status: ","वितरण स्थिति: ")+view.deliveryStatus(),13f)
             if(view.unsafe.isNotEmpty())NetworkUi.notice(this,card,t("Concern raised: ","चिंता दर्ज: ")+view.unsafe.last().text)
@@ -268,17 +281,17 @@ class PeerActivity:LocalAccessActivity() {
             val other=if(s.signer.actor==view.report.actor)view.chosen?.actor else view.report.actor
             if(other!=null && SharedProfiles.mayReview(s.snapshot(),view,s.signer.actor,other))button(more,t("Review completed interaction","पूरे सहयोग की समीक्षा करें")){reviewDialog(view,other)}
             val mine=s.signer.actor==view.report.actor
-            if(!mine && view.assignments.isEmpty() && view.unsafe.isEmpty() && view.volunteers.none{it.actor==s.signer.actor}) {
+            if(!view.resolved && !mine && view.assignments.isEmpty() && view.unsafe.isEmpty() && view.volunteers.none{it.actor==s.signer.actor}) {
                 button(card,t("Volunteer — state capability and reason","स्वयंसेवा — क्षमता और कारण बताएँ")){
                     val body=column();val skills=field(body,t("Available capability / equipment (self-declared)","उपलब्ध क्षमता / उपकरण (खुद का दावा)"),500)
                     val reason=field(body,t("Why can you help now? Limits / physical ability?","अभी मदद कैसे करेंगे? सीमाएँ / शारीरिक क्षमता?"),256)
-                    label(body,t("Volunteering is not assignment. Credentials, route and emergency are unverified. Wait for the reporter to select you before moving.","स्वयंसेवा नियुक्ति नहीं है। योग्यता, रास्ता और घटना अप्रमाणित हैं। चलने से पहले रिपोर्टर के चयन का इंतज़ार करें।"),14f)
+                    label(body,(if(official.isNotEmpty())t("An authority response is recorded. Coordinate to avoid duplicate teams.\n","अधिकारी सहायता दर्ज है। दूसरी टीम भेजने से पहले समन्वय करें।\n") else "")+t("Volunteering is not assignment. Credentials, route and emergency are unverified. Wait for the reporter to select you before moving.","स्वयंसेवा नियुक्ति नहीं है। योग्यता, रास्ता और घटना अप्रमाणित हैं। चलने से पहले रिपोर्टर के चयन का इंतज़ार करें।"),14f)
                     AlertDialog.Builder(this).setTitle(t("Explicit volunteer consent","स्वयंसेवा की स्पष्ट सहमति")).setView(body)
                         .setPositiveButton(t("I volunteer","मैं स्वयंसेवा करता हूँ")){_,_->val a=skills.text.toString();val b=reason.text.toString();action{s.volunteer(view.report.id,a,b)}}
                         .setNegativeButton(t("Cancel","रद्द"),null).show()
                 }
             }
-            if(mine && view.assignments.isEmpty() && view.unsafe.isEmpty())view.volunteers.forEach {offer->
+            if(!view.resolved && mine && view.assignments.isEmpty() && view.unsafe.isEmpty())view.volunteers.forEach {offer->
                 button(more,t("Volunteer profile: ","स्वयंसेवक की प्रोफ़ाइल: ")+named(offer.actor)){profileDetails(offer.actor)}
                 button(card,t("Select volunteer ","स्वयंसेवक चुनें ")+named(offer.actor)){
                     AlertDialog.Builder(this).setMessage("${offer.text}\n${offer.detail}\n"+t("These are unverified claims. Have you checked suitability and discussed the risk? Selecting sends an assignment to the group.","ये अप्रमाणित दावे हैं। उपयुक्तता और जोखिम पर बात की? चयन की सूचना समूह को मिलेगी।"))
@@ -300,6 +313,10 @@ class PeerActivity:LocalAccessActivity() {
                 button(card,t("I have started helping — record statement","मैंने मदद शुरू की — बयान दर्ज करें")){
                     AlertDialog.Builder(this).setMessage(t("Record only assistance you actually started. This does not certify treatment or a successful rescue.","केवल वास्तव में शुरू की मदद दर्ज करें। यह उपचार या सफल बचाव का प्रमाण नहीं है।"))
                         .setPositiveButton(t("Record help started","मदद शुरू दर्ज करें")){_,_->action{s.startCare(view.report.id)}}.setNegativeButton(t("Cancel","रद्द"),null).show()
+                }
+            if(!view.resolved && view.assignments.any{a->view.volunteers.any{it.id==a.ref && it.actor==s.signer.actor}})
+                button(card,t("Cannot continue — withdraw and reopen request","मदद जारी नहीं रख सकते — अनुरोध फिर खोलें")){
+                    prompt(t("Withdraw your commitment","अपनी सहमति वापस लें"),t("Why can you no longer help? The request will need a replacement.","मदद क्यों जारी नहीं रख सकते? नए सहायक की ज़रूरत होगी।")) {s.withdraw(view.report.id,it)}
                 }
             if(mine && view.care.isNotEmpty() && view.outcomes.isEmpty())
                 button(card,t("Need resolved — record reporter outcome","ज़रूरत पूरी — रिपोर्टर का परिणाम दर्ज करें")){
@@ -324,7 +341,8 @@ class PeerActivity:LocalAccessActivity() {
             }
             val reqConfirm=analysis.optBoolean("requires_human_confirmation",false)
             val lang=analysis.optString("language","unknown")
-            val explanation=view.explanation()+(if(reqConfirm) "\n⚠️ "+t("Human confirmation recommended: unmodeled phrases or uncertainty detected.","मानव पुष्टि अनुशंसित: अप्रमाणित वाक्यांश या अनिश्चितता पाई गई।") else "")
+            val clauseText=org.emergencynetwork.app.nativecore.ClausePresentation.format(analysis,resources.configuration.locales[0].language=="hi")
+            val explanation=clauseText+"\n\n"+view.explanation()+(if(reqConfirm) "\n⚠️ "+t("Human confirmation recommended: unmodeled phrases or uncertainty detected.","मानव पुष्टि अनुशंसित: अप्रमाणित वाक्यांश या अनिश्चितता पाई गई।") else "")
             val history=view.events.joinToString("\n"){"${it.kind} · ${named(it.actor)} · event ${it.id.take(8)}\n${it.text} ${it.detail}"}
             runOnUiThread {if(!isDestroyed)AlertDialog.Builder(this).setTitle(t("Evidence and explanation","प्रमाण और व्याख्या"))
                 .setMessage(explanation+"\n\n"+t("Rule-based parsing; no medical diagnosis. Negated claims are not capabilities. No recognized word means unknown, not safe.","नियम आधारित पार्सिंग; चिकित्सा निदान नहीं। नकारा दावा क्षमता नहीं है। शब्द न मिलना अज्ञात है, सुरक्षित नहीं।")+"\n(Detected language: $lang)\n\n"+parsed.ifBlank{"No known claims found / कोई ज्ञात दावा नहीं"}+"\n\nSigned device history (not verified human identities):\n"+history)

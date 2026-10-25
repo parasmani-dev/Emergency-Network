@@ -117,6 +117,24 @@ class PeerSession(private val context:Context, keyAlias:String="emergency-peer-v
         require(fingerprint(normalized.toByteArray())==view.assignment!!.text){"Arrival code does not match. Ask the reporter in person."}
         publish("ARRIVAL",id,view.assignment!!.id,normalized)
     }
+    @Synchronized fun officialDispatch(id:String,unit:String,note:String) {
+        val view=views().first{it.report.id==id};require(!view.resolved)
+        val store=org.emergencynetwork.app.authority.AuthorityStore(context)
+        require(org.emergencynetwork.app.authority.AuthorityPolicy.dispatches(view,snapshot(),store.keys()).none{it.actor==signer.actor}){"Your unit has already committed to this request"}
+        publish("OFFICIAL_DISPATCH",id,id,note,unit,store.nextLevel(signer.actor,snapshot(),view.report.level))
+    }
+    @Synchronized fun officialAdvisory(category:String,title:String,directions:String,urgency:String) {
+        require(title.isNotBlank() && directions.isNotBlank() && title.length<=80 && directions.length<=400)
+        val store=org.emergencynetwork.app.authority.AuthorityStore(context)
+        publish("OFFICIAL_ADVISORY",text=title+"\n"+directions,detail=category,level=store.nextLevel(signer.actor,snapshot(),urgency))
+    }
+    @Synchronized fun withdraw(id:String,reason:String) {
+        val view=views().first{it.report.id==id}
+        require(!view.resolved && reason.isNotBlank())
+        val assignment=view.assignments.singleOrNull { a -> view.volunteers.any { it.id==a.ref && it.actor==signer.actor } }
+        require(assignment!=null){"Only the assigned responder can withdraw their own commitment"}
+        publish("WITHDRAW",id,assignment.id,reason)
+    }
     @Synchronized fun confirm(id:String) {
         val view=views().first{it.report.id==id}
         require(view.report.actor==signer.actor && view.arrivals.isNotEmpty() && view.confirmations.isEmpty() && view.assignments.size==1)

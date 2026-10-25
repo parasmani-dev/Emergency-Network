@@ -73,8 +73,8 @@ object NetworkUi {
             button(c,bar,label,true,action);root.addView(bar)
         }
         val nav=LinearLayout(c).apply{orientation=LinearLayout.HORIZONTAL;setPadding(dp(c,8),dp(c,4),dp(c,8),dp(c,6));setBackgroundColor(c.getColor(R.color.card_background))}
-        val labels=listOf(words(c,"Hub","समूह"),words(c,"Hazards","खतरे"),words(c,"Local only","केवल स्थानीय"))
-        val destinations=listOf(PeerActivity::class.java,HazardActivity::class.java,MainActivity::class.java)
+        val labels=listOf(words(c,"Hub","समूह"),words(c,"Hazards","खतरे"),words(c,"Local only","स्थानीय"),words(c,"Command","अधिकारी"))
+        val destinations=listOf(PeerActivity::class.java,HazardActivity::class.java,MainActivity::class.java,org.emergencynetwork.app.authority.AuthorityActivity::class.java)
         labels.forEachIndexed { index,label ->
             val b=MaterialButton(c).apply {
                 text=label;isAllCaps=false;textSize=13f;minHeight=dp(c,52);cornerRadius=dp(c,12)

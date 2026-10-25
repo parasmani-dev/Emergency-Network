@@ -21,7 +21,10 @@ data class PeerEvent(val id: String, val kind: String, val incident: String, val
     fun verified(): Boolean = runCatching {
         require(id == UUID.fromString(id).toString() && incident == UUID.fromString(incident).toString())
         require(kind in KINDS && ref.length <= 36 && text.codePointCount(0,text.length) <= 500 && detail.codePointCount(0,detail.length) <= 256 && level.length <= 128)
-        if(kind in setOf("PROFILE","REVIEW")) {
+        if(kind in setOf("OFFICIAL_DISPATCH","OFFICIAL_ADVISORY")) {
+            require(ref==UUID.fromString(ref).toString())
+            org.emergencynetwork.app.authority.AuthorityPolicy.validate(this)
+        } else if(kind in setOf("PROFILE","REVIEW")) {
             org.emergencynetwork.app.profile.SharedProfiles.validate(this)
         } else if(kind in setOf("HAZARD","HAZARD_UPDATE","HAZARD_CLEAR")) {
             HazardHistory.validateEventFields(kind,id,ref,text,detail,level)
@@ -43,7 +46,7 @@ data class PeerEvent(val id: String, val kind: String, val incident: String, val
     }.getOrDefault(false)
     companion object {
         const val MAX_EVENT = 4096
-        val KINDS = setOf("REPORT", "VOLUNTEER", "ASSIGN", "ARRIVAL", "CONFIRM", "CARE", "OUTCOME", "WITNESS", "RECEIPT", "UNSAFE", "HAZARD", "HAZARD_UPDATE", "HAZARD_CLEAR", "PROFILE", "REVIEW")
+        val KINDS = setOf("REPORT", "VOLUNTEER", "ASSIGN", "ARRIVAL", "CONFIRM", "CARE", "OUTCOME", "WITNESS", "RECEIPT", "UNSAFE", "HAZARD", "HAZARD_UPDATE", "HAZARD_CLEAR", "PROFILE", "REVIEW", "WITHDRAW", "OFFICIAL_DISPATCH", "OFFICIAL_ADVISORY")
         fun decode(bytes: ByteArray): PeerEvent {
             require(bytes.size <= MAX_EVENT)
             return DataInputStream(ByteArrayInputStream(bytes)).use { input ->
@@ -70,23 +73,29 @@ class PeerSigner(private val key: KeyPair) {
     fun signTransport(bytes: ByteArray): ByteArray = Signature.getInstance("SHA256withECDSA").run { initSign(key.private); update(bytes); sign() }
     fun event(kind:String, incident:String?=null, ref:String="", text:String="", detail:String="", level:String=""): PeerEvent {
         val id=UUID.randomUUID().toString()
-        val unsigned=PeerEvent(id,kind,incident?:id,ref,text,detail,level,key.public.encoded,byteArrayOf())
+        val unsigned=PeerEvent(id,kind,incident?:id,if(kind=="OFFICIAL_ADVISORY" && ref.isEmpty())id else ref,text,detail,level,key.public.encoded,byteArrayOf())
         val sig=Signature.getInstance("SHA256withECDSA").run { initSign(key.private);update(unsigned.body());sign() }
         return unsigned.copy(signature=sig).also { require(it.verified());it.encode() }
     }
 }
 
 data class IncidentView(val report:PeerEvent, val events:List<PeerEvent>,val capacityConflict:Boolean=false) {
-    val volunteers get() = events.filter { it.kind=="VOLUNTEER" && it.ref==report.id && it.actor!=report.actor }
-    val assignments get() = events.filter { e -> e.kind=="ASSIGN" && e.actor==report.actor && volunteers.any { it.id==e.ref } }
+    private val allVolunteers get() = events.filter { it.kind=="VOLUNTEER" && it.ref==report.id && it.actor!=report.actor }
+    val allAssignments get() = events.filter { e -> e.kind=="ASSIGN" && e.actor==report.actor && allVolunteers.any { it.id==e.ref } }
+    val withdrawals get() = events.filter { e -> e.kind=="WITHDRAW" && allAssignments.any { a -> a.id==e.ref && allVolunteers.any { it.id==a.ref && it.actor==e.actor } } }
+    val volunteers get() = allVolunteers.filter { offer -> allAssignments.none { a -> a.ref==offer.id && withdrawals.any { it.ref==a.id } } }
+    val assignments get() = allAssignments.filter { a -> withdrawals.none { it.ref==a.id } }
     val assignment get() = assignments.singleOrNull()
     val chosen get() = volunteers.firstOrNull { it.id==assignment?.ref }
-    val arrivals get() = events.filter { arrival -> arrival.kind=="ARRIVAL" && assignments.any { assigned ->
-        assigned.id==arrival.ref && volunteers.any { it.id==assigned.ref && it.actor==arrival.actor } && fingerprint(arrival.text.toByteArray())==assigned.text
+    val recordedArrivals get() = events.filter { arrival -> arrival.kind=="ARRIVAL" && allAssignments.any { assigned ->
+        assigned.id==arrival.ref && allVolunteers.any { it.id==assigned.ref && it.actor==arrival.actor } && fingerprint(arrival.text.toByteArray())==assigned.text
     } }
+    val arrivals get() = recordedArrivals.filter { e -> assignments.any { it.id==e.ref } }
     val confirmations get() = events.filter { e -> e.kind=="CONFIRM" && e.actor==report.actor && arrivals.any { it.id==e.ref } }
     val care get() = events.filter { e -> e.kind=="CARE" && e.actor==chosen?.actor && confirmations.any { it.id==e.ref } }
     val outcomes get() = events.filter { e -> e.kind=="OUTCOME" && e.actor==report.actor && e.text.isNotBlank() && care.any { it.id==e.ref } }
+    val resolved get() = outcomes.isNotEmpty() && assignments.size==1 && !capacityConflict
+    val officialClaims get() = events.filter { it.kind=="OFFICIAL_DISPATCH" && it.ref==report.id }
     val unsafe get() = events.filter { it.kind=="UNSAFE" }
     val witnesses get() = events.filter { it.kind=="WITNESS" && it.ref==report.id && it.actor!=report.actor }.distinctBy { it.actor }
     val receipts get() = events.filter { it.kind=="RECEIPT" && it.ref==report.id && it.actor!=report.actor }.distinctBy { it.actor }
@@ -104,10 +113,11 @@ data class IncidentView(val report:PeerEvent, val events:List<PeerEvent>,val cap
         confirmations.isNotEmpty() -> "ARRIVAL CONFIRMED BY REPORTER — outcome still unknown"
         arrivals.isNotEmpty() -> "ARRIVAL CLAIMED — reporter confirmation pending"
         assignment!=null -> "ASSIGNED — volunteer and reporter agreed"
+        withdrawals.isNotEmpty() -> "NEEDS HELP AGAIN — responder withdrew; ${volunteers.size} available offer(s). Previous arrival history retained."
         volunteers.isNotEmpty() -> "VOLUNTEER OFFER — reporter must choose"
         else -> "OPEN — no responder assigned"
     }
-    fun explanation():String = "Urgency: ${report.level}, selected by the reporter, not a medical diagnosis. " +
+    fun explanation():String = (if(withdrawals.isNotEmpty()) "${withdrawals.size} explicit responder withdrawal(s); arrival records are retained. Assistance is still needed until a new outcome. " else "") + "Urgency: ${report.level}, selected by the reporter, not a medical diagnosis. " +
         "Report authenticity: unverified; ${witnesses.size} distinct device witness claim(s), not verified people. " +
         "${receipts.size} peer device(s) acknowledged storage; receipt is not rescue. " +
         (chosen?.let { "Reporter selected device ${it.actor.take(12)} with self-declared capabilities ‘${it.text}’, because ‘${it.detail}’. Credentials are unverified. " } ?: "No assignment without a volunteer offer and reporter selection. ") +

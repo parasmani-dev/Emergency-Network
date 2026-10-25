@@ -38,7 +38,7 @@ class BluetoothPeers(
     fun start() {
         check(!io.isShutdown) { "Create a new sharing session after stopping" }
         if (!running.compareAndSet(false, true)) return
-        try { server = adapter.listenUsingRfcommWithServiceRecord("EmergencyNetworkPeer2", uuid) }
+        try { server = adapter.listenUsingRfcommWithServiceRecord("EmergencyNetworkPeer3", uuid) }
         catch (e: Exception) { running.set(false); throw e }
         io.execute {
             while (running.get()) {
@@ -60,7 +60,7 @@ class BluetoothPeers(
                 else link.offer(null)
             }
         }, 20, 20, TimeUnit.SECONDS)
-        status("Listening. Pair phones in Android settings. All phones need version 0.7 or newer.")
+        status("Listening. Pair phones in Android settings. All phones need version 0.8 or newer.")
     }
 
     @Synchronized private fun reserve(socket: BluetoothSocket): Boolean {

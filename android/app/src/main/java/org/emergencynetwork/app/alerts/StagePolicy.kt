@@ -11,9 +11,9 @@ object StagePolicy {
     private fun eligible(events:List<PeerEvent>,views:List<IncidentView>):List<StageAlert> {
         val out=mutableListOf<StageAlert>()
         views.forEach { v ->
-            fun add(es:List<PeerEvent>) {es.forEach{out+=StageAlert(it.id,v.report.id,it.kind,it.kind=="UNSAFE" || (it.kind=="REPORT" && v.report.level=="CRITICAL"))}}
+            fun add(es:List<PeerEvent>) {es.forEach{out+=StageAlert(it.id,v.report.id,it.kind,it.kind in setOf("UNSAFE","WITHDRAW") || (it.kind=="REPORT" && v.report.level=="CRITICAL"))}}
             add(listOf(v.report));add(v.volunteers);add(v.assignments);add(v.arrivals);add(v.confirmations);add(v.care);add(v.outcomes)
-            add(v.witnesses);add(v.unsafe)
+            add(v.witnesses);add(v.unsafe);add(v.withdrawals)
             if(v.assignments.size>1 || v.capacityConflict)out+=StageAlert("conflict:${v.report.id}:${v.assignments.map{it.id}.sorted().joinToString("|")}",v.report.id,"CONFLICT",true)
             // A receipt storm is one storage-stage alert, not one sound for each relay.
             if(v.receipts.isNotEmpty())out+=StageAlert("receipt:${v.report.id}",v.report.id,"RECEIPT")
@@ -21,6 +21,7 @@ object StagePolicy {
         HazardHistory.groups(events).forEach { g ->
             (g.observations+g.clearClaims).forEach{out+=StageAlert(it.id,it.incident,it.kind,it.kind!="HAZARD_CLEAR")}
         }
+        events.filter{it.kind in setOf("OFFICIAL_DISPATCH","OFFICIAL_ADVISORY")}.forEach{out+=StageAlert(it.id,it.incident,it.kind,true)}
         events.filter{it.kind=="REVIEW"}.map{it.detail}.distinct().forEach { target ->
             SharedProfiles.reviews(events,views,target).forEach{out+=StageAlert(it.id,it.incident,"REVIEW")}
         }
@@ -39,6 +40,9 @@ object StagePolicy {
             "ARRIVAL" -> "Helper reports arrival" to "सहायक ने पहुँचने का दावा किया"
             "CONFIRM" -> "Reporter confirmed arrival" to "रिपोर्टर ने आगमन की पुष्टि की"
             "CARE" -> "Helper reports assistance started" to "सहायक ने मदद शुरू बताई"
+            "WITHDRAW" -> "Helper withdrew — assistance needed again" to "सहायक हटे — फिर मदद की ज़रूरत"
+            "OFFICIAL_DISPATCH" -> "Authority response claim received" to "अधिकारी की सहायता का दावा मिला"
+            "OFFICIAL_ADVISORY" -> "Public advisory received" to "सार्वजनिक सलाह मिली"
             "OUTCOME" -> "Reporter recorded an outcome" to "रिपोर्टर ने परिणाम दर्ज किया"
             "WITNESS" -> "New firsthand statement" to "नया प्रत्यक्ष अवलोकन"
             "RECEIPT" -> "A peer stored the report" to "दूसरे फ़ोन ने रिपोर्ट सहेजी"

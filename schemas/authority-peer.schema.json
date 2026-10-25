@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:emergency-network:android-peer-authority:A1",
+  "title": "EN-PEER-1 authority signed fields A1 (shape only; not credentials)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "kind",
+    "incident",
+    "reference",
+    "text",
+    "detail",
+    "level"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "kind": {
+      "enum": [
+        "OFFICIAL_DISPATCH",
+        "OFFICIAL_ADVISORY"
+      ]
+    },
+    "incident": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "reference": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "text": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500
+    },
+    "detail": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "level": {
+      "type": "string",
+      "maxLength": 128,
+      "pattern": "^A1\\|[1-9][0-9]{0,18}\\|[1-9][0-9]{0,18}\\|(LOW|MEDIUM|HIGH|CRITICAL)$"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "OFFICIAL_ADVISORY"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "detail": {
+            "enum": [
+              "CAMP_LOCATION",
+              "EVACUATION_WARNING",
+              "SAFE_WATER"
+            ]
+          }
+        }
+      }
+    }
+  ]
+}
