@@ -26,6 +26,8 @@ class PeerActivity:LocalAccessActivity() {
     private val worker=Executors.newSingleThreadExecutor()
     private var session:PeerSession?=null
     private var peers:BluetoothPeers?=null
+    private lateinit var phoneConnections:PhoneConnections
+    private lateinit var rememberedPhones:RememberedPhones
     private lateinit var list:LinearLayout
     private lateinit var connection:TextView
     private lateinit var identity:TextView
@@ -44,6 +46,11 @@ class PeerActivity:LocalAccessActivity() {
     private fun notice(message:String){if(!isDestroyed)Toast.makeText(this,message,Toast.LENGTH_LONG).show()}
     override fun onCreate(state:Bundle?) {
         super.onCreate(state)
+        rememberedPhones=RememberedPhones(this)
+        phoneConnections=PhoneConnections(this,
+            {session?.profile()!=null},{auto->startSharing(auto)},{peers},
+            {peers?.close();peers=null;connection.text=t("Sharing stopped. Saved phone approvals and history are retained.","साझाकरण बंद। फ़ोन की अनुमति और इतिहास सुरक्षित हैं।")},
+            {message->if(::connection.isInitialized)connection.text=message},rememberedPhones)
         val scroll=ScrollView(this);val root=column();scroll.addView(root)
         NetworkUi.notice(this,root,t("Research build · Keep the app open while sharing. Group members can read reports. Receipt ≠ rescue.","परीक्षण ऐप · साझा करते समय ऐप खुला रखें। समूह रिपोर्ट पढ़ सकता है। प्राप्ति ≠ बचाव।"))
         LocalAccess.lockListeners.add(locked)
@@ -72,13 +79,13 @@ class PeerActivity:LocalAccessActivity() {
                 val loaded=PeerSession(applicationContext)
                 loaded.changed={HazardBridge.changed();runOnUiThread{if(!isDestroyed)render()}}
                 loaded.meshOutgoing={event,source->peers?.broadcast(event,source)}
-                runOnUiThread {if(!isDestroyed){session=loaded;HazardBridge.attach(loaded);identity.text=t("This device key (compare in person):\n","इस डिवाइस की कुंजी (सामने मिलाएँ):\n")+loaded.signer.actor;render();ensureProfile()}}
+                runOnUiThread {if(!isDestroyed){session=loaded;HazardBridge.attach(loaded);identity.text=t("This device key (compare in person):\n","इस डिवाइस की कुंजी (सामने मिलाएँ):\n")+loaded.signer.actor;render();ensureProfile();phoneConnections.resume()}}
             }catch(e:Exception){runOnUiThread{connection.text=t("History/identity could not load. Existing data is preserved. ","इतिहास/पहचान लोड नहीं हुई। पुराना डेटा सुरक्षित है। ")+e.message}}
              catch(_:LinkageError){runOnUiThread{connection.text=t("Native library unavailable. Actions disabled.","नेटिव लाइब्रेरी उपलब्ध नहीं। कार्रवाई बंद है।")}}
         }
     }
-    override fun onResume(){super.onResume();ensureProfile();if(session!=null)render()}
-    override fun onLocalUnlock(){ensureProfile()}
+    override fun onResume(){super.onResume();ensureProfile();if(session!=null)render();if(::phoneConnections.isInitialized)phoneConnections.resume()}
+    override fun onLocalUnlock(){ensureProfile();if(::phoneConnections.isInitialized)phoneConnections.resume()}
     private fun ensureProfile(){if(session!=null && session!!.profile()==null && !showingProfile && (!LocalAccess.required(this) || LocalAccess.unlocked))editProfile()}
     private fun editProfile() {
         val s=session?:return
@@ -88,7 +95,7 @@ class PeerActivity:LocalAccessActivity() {
             worker.execute {
                 val result=runCatching{s.saveProfile(name,role)}
                 runOnUiThread{if(!isDestroyed){result.onSuccess{
-                    getSharedPreferences("local_access",MODE_PRIVATE).edit().putString("display_name",name).apply();LocalAccess.configure(this,protect);LocalAccess.unlocked=true;updatePrivacy();showingProfile=false;done();render()
+                    getSharedPreferences("local_access",MODE_PRIVATE).edit().putString("display_name",name).apply();LocalAccess.configure(this,protect);LocalAccess.unlocked=true;updatePrivacy();showingProfile=false;done();render();phoneConnections.resume()
                 }.onFailure{notice(it.message?:"Profile could not be saved")}}}
             }
         }.setOnDismissListener{showingProfile=false}
@@ -113,16 +120,7 @@ class PeerActivity:LocalAccessActivity() {
         AlertDialog.Builder(this).setTitle(t("Review this interaction","इस सहयोग की समीक्षा करें")).setView(ScrollView(this).apply{addView(body)})
             .setPositiveButton(t("Share signed review","हस्ताक्षर समीक्षा साझा करें")){_,_->val text=note.text.toString();action{session!!.review(view.report.id,target,rating.selectedItemPosition+1,text)}}.setNegativeButton(t("Cancel","रद्द"),null).show()
     }
-    private fun connectionDialog() {
-        val body=column()
-        label(body,t("On both phones: pair in Android settings, start sharing, then connect and approve. Keep both apps open.","दोनों फ़ोन पर: एंड्रॉइड सेटिंग्स में पेयर करें, साझाकरण शुरू करें, फिर जुड़ें और अनुमति दें। दोनों ऐप खुले रखें।"),14f)
-        button(body,t("1 · Pair phones in Bluetooth settings","1 · सेटिंग्स में फ़ोन पेयर करें")){startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS))}
-        button(body,t("2 · Start / allow Bluetooth sharing","2 · ब्लूटूथ साझाकरण शुरू करें")){startSharing()}
-        button(body,t("3 · Connect a paired phone","3 · पेयर किए फ़ोन से जुड़ें")){choosePeer()}
-        button(body,t("Stop sharing","साझाकरण बंद करें")){peers?.close();peers=null;connection.text=t("Stopped. History is retained; reconnect to sync.","बंद। इतिहास सुरक्षित है; सिंक करने के लिए फिर जुड़ें।")}
-        val scroll=ScrollView(this);scroll.addView(body)
-        AlertDialog.Builder(this).setTitle(t("Connect nearby phones","पास के फ़ोन जोड़ें")).setView(scroll).setPositiveButton(t("Done","हो गया"),null).show()
-    }
+    private fun connectionDialog(){phoneConnections.show()}
     private fun action(announce:Boolean=true,block:()->Unit) {
         if(session==null || working || session!!.profile()==null || (LocalAccess.required(this) && !LocalAccess.unlocked)){notice(t("Wait for the current action to finish.","वर्तमान कार्रवाई पूरी होने दें।"));return}
         working=true
@@ -131,45 +129,28 @@ class PeerActivity:LocalAccessActivity() {
             runOnUiThread {if(!isDestroyed){working=false;render();if(error!=null)notice(error.message?:"Action failed") else if(announce)notice(t("Saved. Peer receipt stays pending until the other phone acknowledges.","सहेजा गया। दूसरे फ़ोन की पुष्टि तक प्राप्ति लंबित रहेगी।"))}}
         }
     }
-    private fun hasPermission()=Build.VERSION.SDK_INT<31 || checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT)==PackageManager.PERMISSION_GRANTED
-    @SuppressLint("MissingPermission") private fun startSharing() {
-        if(session==null || session!!.profile()==null || (LocalAccess.required(this) && !LocalAccess.unlocked)){notice(t("Unlock and set up your profile first.","पहले अनलॉक करके प्रोफ़ाइल बनाएँ।"));return}
-        if(!hasPermission()){requestPermissions(arrayOf(Manifest.permission.BLUETOOTH_CONNECT),81);return}
-        if(peers!=null){notice(t("Already listening.","पहले से सुन रहा है।"));return}
+    private fun hasPermission()=Build.VERSION.SDK_INT<31 || listOf(Manifest.permission.BLUETOOTH_CONNECT,Manifest.permission.BLUETOOTH_SCAN,Manifest.permission.BLUETOOTH_ADVERTISE).all{checkSelfPermission(it)==PackageManager.PERMISSION_GRANTED}
+    @SuppressLint("MissingPermission") private fun startSharing(autoReconnect:Boolean=true):Boolean {
+        if(session==null || session!!.profile()==null || (LocalAccess.required(this) && !LocalAccess.unlocked)){notice(t("Unlock and set up your profile first.","पहले अनलॉक करके प्रोफ़ाइल बनाएँ।"));return false}
+        if(!hasPermission()){notice(t("Allow Nearby devices from Connect phones first.","पहले फ़ोन जोड़ें में आस-पास की डिवाइस की अनुमति दें।"));return false}
+        if(peers!=null && !peers!!.isRunning()){peers?.close();peers=null}
+        if(peers!=null){if(autoReconnect)peers!!.reconnectApproved();return true}
         val adapter=getSystemService(BluetoothManager::class.java)?.adapter
-        if(adapter==null){notice(t("This device has no Bluetooth adapter.","इस डिवाइस में ब्लूटूथ नहीं है।"));return}
-        if(!adapter.isEnabled){notice(t("Turn Bluetooth on in settings, then tap Start again.","सेटिंग्स में ब्लूटूथ चालू करें, फिर शुरू करें।"));startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS));return}
+        if(adapter==null){notice(t("This device has no Bluetooth adapter.","इस डिवाइस में ब्लूटूथ नहीं है।"));return false}
+        if(!adapter.isEnabled){notice(t("Enable Bluetooth from Connect phones.","फ़ोन जोड़ें से ब्लूटूथ चालू करें।"));return false}
         try {
             val network=BluetoothPeers(adapter,{session!!.snapshot()},{event,source->session!!.receive(event,source)},
-                {message->runOnUiThread{if(!isDestroyed){connection.text=message;renderPeers();runCatching{org.emergencynetwork.app.alerts.StageNotifications(this).linkCountChanged(peers?.count()?:0)}}}},
-                {device,reply->runOnUiThread {
-                    if(isDestroyed)reply(false) else AlertDialog.Builder(this)
+                {message->runOnUiThread{if(!isDestroyed){connection.text=message;renderPeers();phoneConnections.refresh();runCatching{org.emergencynetwork.app.alerts.StageNotifications(this).linkCountChanged(peers?.count()?:0)}}}},
+                {device,actor,reply->runOnUiThread {
+                    if(isDestroyed || peers==null || (LocalAccess.required(this) && !LocalAccess.unlocked))reply(false) else AlertDialog.Builder(this)
                         .setTitle(t("Allow this paired phone?","इस पेयर किए फ़ोन को अनुमति दें?"))
-                        .setMessage("${device.name?:"Paired phone"}\n${device.address}\n"+t("All group reports and history will be shared. Compare device key fingerprints in person. Pairing is not proof of identity or credentials.","समूह की सभी रिपोर्ट और इतिहास साझा होंगे। डिवाइस कुंजियाँ सामने मिलाएँ। पेयरिंग पहचान या योग्यता का प्रमाण नहीं है।"))
-                        .setPositiveButton(t("Allow group sharing","समूह साझाकरण की अनुमति")){_,_->reply(true)}
+                        .setMessage("${device.name?:"Paired phone"}\n${device.address}\nDevice key:\n$actor\n"+t("All group reports and history will be shared. After key verification this phone is remembered for reconnects. Compare keys in person. Pairing does not prove identity or qualifications.","समूह की सभी रिपोर्ट और इतिहास साझा होंगे। डिवाइस कुंजियाँ सामने मिलाएँ। पेयरिंग पहचान या योग्यता का प्रमाण नहीं है।"))
+                        .setPositiveButton(t("Allow & remember phone","समूह साझाकरण की अनुमति")){_,_->reply(true)}
                         .setNegativeButton(t("Reject","अस्वीकार")){_,_->reply(false)}.setOnCancelListener{reply(false)}.show()
                 }},
-                signer=session!!.signer)
-            peers=network;network.start()
-        }catch(e:Exception){peers?.close();peers=null;notice(e.message?:"Bluetooth failed")}
-    }
-    override fun onRequestPermissionsResult(code:Int,permissions:Array<out String>,results:IntArray) {
-        super.onRequestPermissionsResult(code,permissions,results)
-        if(code==81 && results.isNotEmpty() && results.all{it==PackageManager.PERMISSION_GRANTED})startSharing()
-        else if(code==81)notice(t("Nearby devices permission is needed to connect. You can enable it in app settings.","जुड़ने के लिए आस-पास के डिवाइस की अनुमति चाहिए। ऐप सेटिंग्स में दें।"))
-    }
-    @SuppressLint("MissingPermission") private fun choosePeer() {
-        if(!hasPermission() || peers==null){notice(t("Start Bluetooth sharing first on both phones.","दोनों फ़ोन पर पहले साझाकरण शुरू करें।"));return}
-        try {
-            val devices=getSystemService(BluetoothManager::class.java).adapter.bondedDevices.toList()
-            if(devices.isEmpty()){notice(t("No paired phones. Pair them in Android settings first.","पेयर किए फ़ोन नहीं हैं। पहले एंड्रॉइड सेटिंग्स में पेयर करें।"));return}
-            AlertDialog.Builder(this).setTitle(t("Choose a trusted paired phone","भरोसेमंद पेयर किया फ़ोन चुनें"))
-                .setItems(devices.map{"${it.name?:"Phone"}\n${it.address}"}.toTypedArray()){_,index->
-                    AlertDialog.Builder(this).setMessage(t("Share all group reports with this phone? Both apps must be open and listening. The receiving phone must approve too.","इस फ़ोन से समूह रिपोर्ट साझा करें? दोनों ऐप खुले और साझाकरण चालू हों। दूसरा फ़ोन भी अनुमति देगा।"))
-                        .setPositiveButton(t("Connect and share","जुड़ें और साझा करें")){_,_->runCatching{peers?.connect(devices[index])}.onFailure{notice(it.message?:"Connection failed")}}
-                        .setNegativeButton(t("Cancel","रद्द"),null).show()
-                }.show()
-        }catch(e:Exception){notice(e.message?:"Bluetooth unavailable")}
+                signer=session!!.signer,remembered=rememberedPhones.snapshot(),authenticated={phone->rememberedPhones.remember(phone)})
+            peers=network;network.start(autoReconnect);return true
+        }catch(e:Exception){peers?.close();peers=null;notice(e.message?:"Bluetooth failed");return false}
     }
     private fun field(parent:LinearLayout,hint:String,max:Int):EditText=EditText(this).also {
         it.hint=hint;it.inputType=InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE
@@ -354,5 +335,5 @@ class PeerActivity:LocalAccessActivity() {
                 }.show()}
         }
     }
-    override fun onDestroy(){LocalAccess.lockListeners.remove(locked);HazardBridge.detach(session);peers?.close();peers=null;session?.changed=null;session?.outgoing=null;session?.meshOutgoing=null;worker.shutdown();super.onDestroy()}
+    override fun onDestroy(){LocalAccess.lockListeners.remove(locked);if(::phoneConnections.isInitialized)phoneConnections.close();HazardBridge.detach(session);peers?.close();peers=null;session?.changed=null;session?.outgoing=null;session?.meshOutgoing=null;worker.shutdown();super.onDestroy()}
 }

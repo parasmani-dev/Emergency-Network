@@ -14,11 +14,14 @@ class BluetoothPeers(
     private val snapshot: () -> List<PeerEvent>,
     private val receive: (PeerEvent, String) -> Unit,
     private val changed: (String) -> Unit,
-    private val approve: (BluetoothDevice, (Boolean) -> Unit) -> Unit,
+    private val approve: (BluetoothDevice, String, (Boolean) -> Unit) -> Unit,
     private val signer: PeerSigner,
-    val router: GroupRouter = GroupRouter(signer.actor)
+    val router: GroupRouter = GroupRouter(signer.actor),
+    remembered: List<RememberedPhone> = emptyList(),
+    private val authenticated: (RememberedPhone) -> Unit = {}
 ) : Closeable {
     private data class Frame(val event: PeerEvent?)
+    private val pins=PeerPins(remembered)
     private val connectionBudget = ConnectionBudget()
     private val running = AtomicBoolean(false)
     private val io = Executors.newFixedThreadPool(9) // accept + two workers per direct link
@@ -35,19 +38,19 @@ class BluetoothPeers(
     private val uuid = UUID.fromString("469b7ed9-c224-40ac-a3e7-61d954aa701c")
     private fun status(message: String) { runCatching { changed(message) } }
 
-    fun start() {
+    fun start(autoReconnect:Boolean=true) {
         check(!io.isShutdown) { "Create a new sharing session after stopping" }
         if (!running.compareAndSet(false, true)) return
-        try { server = adapter.listenUsingRfcommWithServiceRecord("EmergencyNetworkPeer3", uuid) }
+        try { server = adapter.listenUsingRfcommWithServiceRecord("EmergencyNetworkPeer4", uuid) }
         catch (e: Exception) { running.set(false); throw e }
         io.execute {
             while (running.get()) {
                 try {
                     val socket = server?.accept() ?: break
-                    if (!reserve(socket)) { socket.close(); continue }
+                    if (!reserve(socket)) { runCatching{socket.close()}; continue }
                     negotiate(socket, incoming = true)
-                } catch (_: IOException) {
-                    if (running.get()) status("Bluetooth listening stopped; stop and restart sharing.")
+                } catch (_: Exception) {
+                    if (running.get()){close();status("Bluetooth listening stopped. Tap Start / reconnect approved phones to recover.")}
                     break
                 }
             }
@@ -57,10 +60,21 @@ class BluetoothPeers(
                 val now = System.nanoTime()
                 if (now - link.lastRead > TimeUnit.SECONDS.toNanos(75) ||
                     (link.writeStarted != 0L && now - link.writeStarted > TimeUnit.SECONDS.toNanos(25))) link.close()
-                else link.offer(null)
+                else {
+                    if(now-link.establishedAt>=TimeUnit.SECONDS.toNanos(60))attempts[link.address]=0
+                    link.offer(null)
+                }
             }
         }, 20, 20, TimeUnit.SECONDS)
-        status("Listening. Pair phones in Android settings. All phones need version 0.8 or newer.")
+        status("Ready. Find a phone or make this phone visible. Previously approved phones reconnect automatically.")
+        pins.snapshot().forEach { phone ->
+            val device=adapter.getRemoteDevice(phone.address)
+            if(device.bondState==BluetoothDevice.BOND_BONDED){
+                approved[phone.address]=device;pinnedActors[phone.address]=phone.actor
+                router.registerPeer(phone.address,phone.name,PeerLinkState.DISCONNECTED)
+            }
+        }
+        if(autoReconnect)reconnectApproved()
     }
 
     @Synchronized private fun reserve(socket: BluetoothSocket): Boolean {
@@ -73,9 +87,21 @@ class BluetoothPeers(
         return true
     }
 
-    fun connect(device: BluetoothDevice) {
+    fun reconnectApproved() {
+        pins.snapshot().asReversed().take(4).forEach { phone ->
+            approved[phone.address]?.let{device->runCatching{connect(device)}.onFailure{scheduleReconnect(device.address)}}
+        }
+    }
+    @Synchronized fun connect(device: BluetoothDevice) {
         check(running.get()) { "Start Bluetooth sharing first" }
         require(approved.size < 32 || approved.containsKey(device.address)) { "Session device limit reached; restart sharing to approve more phones" }
+        if(links.containsKey(device.address))return
+        // An explicit selection takes precedence over an unreachable remembered-phone attempt.
+        if((links.keys+candidates.map{it.remoteDevice.address}).toSet().size>=4 && !outgoing.containsKey(device.address)) {
+            outgoing.entries.firstOrNull{it.key!=device.address}?.let { victim ->
+                outgoing.remove(victim.key,victim.value);candidates.remove(victim.value);runCatching{victim.value.close()}
+            }
+        }
         retries.remove(device.address)?.cancel(false)
         attempts[device.address] = 0
         approved[device.address] = device // explicit local Connect action
@@ -85,8 +111,11 @@ class BluetoothPeers(
     @Synchronized private fun initiate(device: BluetoothDevice) {
         val address = device.address
         if (!running.get() || links.containsKey(address) || outgoing.containsKey(address)) return
+        require(device.bondState==BluetoothDevice.BOND_BONDED){"Finish the Android pairing confirmation first"}
+        // Android discovery competes with RFCOMM and can cause slow/failed connects.
+        adapter.cancelDiscovery()
         val socket = device.createRfcommSocketToServiceRecord(uuid)
-        if (!reserve(socket)) { socket.close(); status("Four direct phones or connection attempts already active."); return }
+        if (!reserve(socket)) { socket.close(); router.updatePeerState(address,PeerLinkState.DISCONNECTED);status("Connection slots or retry budget are busy. Wait a minute or stop an unused connection."); return }
         outgoing[address] = socket
         router.registerPeer(address, device.name ?: "Paired phone", PeerLinkState.CONNECTING)
         negotiate(socket, incoming = false)
@@ -94,33 +123,51 @@ class BluetoothPeers(
 
     private fun negotiate(socket: BluetoothSocket, incoming: Boolean) {
         val address = socket.remoteDevice.address
-        // Covers approval, connect, handshake and queued candidates, not just socket.connect().
-        val timeout = timer.schedule({ if (socket in candidates) runCatching { socket.close() } }, 35, TimeUnit.SECONDS)
+        // Queue/approval/connect/proof have separate bounded budgets; approval no longer eats handshake time.
+        val timeout = timer.schedule({ if (socket in candidates) runCatching { socket.close() } }, 120, TimeUnit.SECONDS)
         handshakes.execute {
             var attached = false
             try {
                 val device = socket.remoteDevice
-                if (incoming && !approved.containsKey(address)) {
-                    val decision = CompletableFuture<Boolean>()
-                    approve(device) { decision.complete(it) }
-                    require(decision.get(25, TimeUnit.SECONDS)) { "Sharing declined" }
-                    synchronized(this) {
-                        require(approved.size < 32 || approved.containsKey(address))
-                        approved[address] = device
-                    }
+                if (!incoming) {
+                    status("Connecting to ${device.name?:"phone"}. Keep the other app open; approve it there if asked.")
+                    val connectTimeout=timer.schedule({runCatching{socket.close()}},30,TimeUnit.SECONDS)
+                    try{socket.connect()}finally{connectTimeout.cancel(false)}
                 }
-                if (!incoming) socket.connect()
                 check(running.get())
                 val input = DataInputStream(socket.inputStream)
                 val output = DataOutputStream(socket.outputStream)
-                val identity = LinkHandshake.exchange(input, output, signer, outgoing = !incoming)
+                val handshakeTimeout=timer.schedule({runCatching{socket.close()}},15,TimeUnit.SECONDS)
+                val identity = try{LinkHandshake.exchange(input, output, signer, outgoing = !incoming)}finally{handshakeTimeout.cancel(false)}
+                require(pins.accepts(address,identity.actor)){"Device key changed. Forget this phone and compare keys again."}
+                val readinessTimeout=timer.schedule({runCatching{socket.close()}},75,TimeUnit.SECONDS)
+                try {
+                    var allowed=true
+                    if(incoming && !approved.containsKey(address)) {
+                        status("A phone wants to share. Verify its device key and approve on this screen.")
+                        val decision=CompletableFuture<Boolean>()
+                        approve(device,identity.actor){decision.complete(it)}
+                        allowed=try{decision.get(45,TimeUnit.SECONDS)}catch(_:TimeoutException){false}
+                    }
+                    check(running.get() && socket in candidates)
+                    LinkApproval.exchange(input,output,identity.sessionId,allowed)
+                    synchronized(this){
+                        check(running.get() && socket in candidates)
+                        require(approved.size<32 || approved.containsKey(address))
+                        approved[address]=device
+                    }
+                } finally {readinessTimeout.cancel(false)}
                 synchronized(this) {
-                    check(running.get())
+                    check(running.get() && socket in candidates)
+                    require(pins.accepts(address,identity.actor)){"Device key changed. Forget this phone, compare its key, then approve again."}
                     val previousActor = pinnedActors.putIfAbsent(address, identity.actor)
                     require(previousActor == null || previousActor == identity.actor) { "Device key changed; restart and approve again" }
                     val old = links[address]
                     val preferred = incoming == LinkHandshake.preferIncoming(signer.actor, identity.actor)
                     if (old == null || (preferred && !old.preferred)) {
+                        val phone=RememberedPhone(address,identity.actor,(device.name?:"Approved phone").take(80))
+                        authenticated(phone) // persist only after consent AND fresh key proof; never on pairing alone
+                        pins.remember(phone)
                         val link = Link(address, socket, input, output, preferred)
                         candidates.remove(socket) // handshake timeout must never close an attached link
                         links[address] = link // replacement installed before closing the old link
@@ -134,8 +181,13 @@ class BluetoothPeers(
                     }
                 }
                 if (attached) status("Connected to ${links.size} phone(s). Synchronizing; storage receipts confirm delivery.")
-            } catch (_: Exception) {
-                if (running.get() && !links.containsKey(address)) status("Connection not established. Check pairing, approval and matching app versions.")
+            } catch (e: Exception) {
+                if (running.get() && !links.containsKey(address)) {
+                    val changedKey=e.message?.contains("key changed",ignoreCase=true)==true
+                    if(e is SharingDeclined){approved.remove(address);router.updatePeerState(address,PeerLinkState.DISCONNECTED);status(e.message?:"Sharing declined")}
+                    else if(changedKey){approved.remove(address);retries.remove(address)?.cancel(false);status("Phone identity changed. Forget the remembered phone and compare its new key before reconnecting.")}
+                    else status("Not connected yet. Keep the other app open, allow its join request and check both app versions. Retrying approved phones automatically.")
+                }
             } finally {
                 candidates.remove(socket); outgoing.remove(address, socket); timeout.cancel(false)
                 if (!attached) runCatching { socket.close() }
@@ -165,6 +217,15 @@ class BluetoothPeers(
     fun broadcast(event: PeerEvent, excludeAddress: String? = null) {
         router.selectRecipientsForForwarding(event, excludeAddress).forEach { links[it]?.offer(event) }
     }
+    @Synchronized fun forget(address:String) {
+        approved.remove(address);pinnedActors.remove(address);pins.forget(address)
+        retries.remove(address)?.cancel(false);attempts.remove(address)
+        candidates.filter{it.remoteDevice.address==address}.forEach{candidates.remove(it);runCatching{it.close()}}
+        outgoing.remove(address)?.let{runCatching{it.close()}}
+        links[address]?.close();router.removePeer(address)
+        status("Phone forgotten. Previously shared history cannot be recalled.")
+    }
+    fun isRunning()=running.get()
     fun count() = links.size
     fun peersList(): List<PeerLinkInfo> = router.snapshotPeers()
 
@@ -182,6 +243,7 @@ class BluetoothPeers(
         val input: DataInputStream, val output: DataOutputStream, val preferred: Boolean) {
         private val active = AtomicBoolean(true)
         private val queue = ArrayBlockingQueue<Frame>(64)
+        val establishedAt=System.nanoTime()
         @Volatile var lastRead = System.nanoTime()
         @Volatile var writeStarted = 0L
         fun offer(event: PeerEvent?) { if (active.get() && !queue.offer(Frame(event))) close() }

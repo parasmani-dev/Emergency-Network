@@ -4,7 +4,9 @@
 
 An Android-first research project for coordinating victims and volunteer responders over peer-to-peer radio links during disasters. The goal is **human-confirmed assistance** despite uncertain information, hazards, limited batteries and malicious participants.
 
-**Current stage: version 0.8.0 Command & Relief research build.** New: Command/Authority tab, explicit offline approval of authority keys, signed response/advisory broadcasts, clause-by-clause English/Hindi/Hinglish interpretation, responder withdrawal with request reopening, and a separate resolved-history view. [Setup and phone tests](docs/COMMAND-AND-RELIEF.md) · [Verification evidence](docs/qa/COMMAND-V08-CHECKPOINT.md). **Update every participating phone to 0.8.0 together without uninstalling.** Local key approval is not government accreditation. This is not an operational emergency-response service.
+**Current stage: version 0.9.0 Easy Connect research build.** Open **Connect phones**: one phone chooses **Find nearby phones**, the other chooses **Make this phone visible**. Android handles discovery/pairing inside the setup flow; approved phone keys are remembered for reconnects. A fresh readiness exchange prevents report synchronization before both sides approve. [New connection guide](docs/EASY-CONNECT.md) · [Verification evidence](docs/qa/EASY-CONNECT-V09-CHECKPOINT.md). **Update every phone to 0.9.0 together without uninstalling.** Physical radio quality/range still requires phone testing.
+
+Version 0.8 features remain included: Command/Authority, offline local key approval, signed responses/advisories, clause interpretation, responder withdrawal/replacement and resolved history. [Command and relief guide](docs/COMMAND-AND-RELIEF.md). Local key approval does not prove government accreditation.
 
 **New in 0.6.0:** local named profiles protected with the phone screen lock, shared signed interaction reviews, and redacted event/sound notifications. [Setup, review rules and phone checks](docs/PROFILES-AND-ALERTS.md). All participating phones must update together.
 
@@ -32,8 +34,8 @@ The latest combined build passed these checks locally:
 
 | Component | Evidence |
 | --- | --- |
-| Kotlin protocol, lifecycle, profiles, alerts, group routing and transport regressions | 92 JVM tests |
-| Android UI, real JNI, Keystore, storage, profiles and notifications | 21 emulator instrumentation tests |
+| Kotlin protocol, lifecycle, profiles, alerts, group routing and transport regressions | 101 JVM tests |
+| Android UI, real JNI, Keystore, storage, profiles and notifications | 23 emulator instrumentation tests |
 | Rust domain, core, simulator, transport and native bridge | 106 tests |
 | Shared structural/policy fixtures | 60 Python checks |
 | APK packaging | ARM64 + x86_64, ELF/ZIP 16-KiB alignment and signing passed |

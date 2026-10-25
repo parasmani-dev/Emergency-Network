@@ -1,0 +1,28 @@
+{
+  "version": "0.9.0-easy-connect",
+  "version_code": 9,
+  "apk": {
+    "size_bytes": 9142300,
+    "sha256": "24f5e867bb19cbf8ba2a370cc42783ac429e8a5a1e577972eff65bf63fb08fde"
+  },
+  "jvm": {
+    "tests": 101,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "android_full_suite": {
+    "tests": 23,
+    "status": "PASS",
+    "seconds": 198.116,
+    "scope": "Full integrated run before final narrow timeout-error classification adjustment; final UI/pin checks recorded separately."
+  },
+  "final_targeted_check_file": "easy-connect-v09-final-targeted-checks.json",
+  "lint": {
+    "Error": 0,
+    "Warning": 65
+  },
+  "packaging": "Both native ABIs, 16-KiB ELF/ZIP alignment and APK signature PASS",
+  "physical_radio_discovery_pairing_range": "UNVERIFIED",
+  "inherited_unchanged_host_baseline": "106 Rust / 60 Python fixture checks from 0.8; not rerun because source unchanged"
+}
