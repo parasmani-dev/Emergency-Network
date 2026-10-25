@@ -1,57 +1,49 @@
-# Parallel team workflow
+# Team workflow v2
 
-## Shared baseline
+Supersedes the earlier Phase-1-only assignment. Read TEAM-SPLIT.md for ownership and FRIEND-HANDOFF.md for the contributor's full tasks.
 
-The initial scaffold is shared on main. Both feature branches start from that same commit. main is for reviewed integration. Branch protection settings have not been configured; these are workflow rules, not enforced guarantees.
+## Branches
 
-## Ownership
+- main: reviewed integration and shared scaffold.
+- team/platform: Codex, Phases 2,3,4,6,10 plus Phase 0 build setup.
+- team/domain: contributor, Phases 1,5,7,8,9.
+- Old build/phase-0 and protocol/phase-1 are preserved; do not continue new work there by default.
 
-| Path | Owner |
-|---|---|
-| README.md, AGENTS.md, .gitignore, .gitattributes | Senior |
-| docs/TEAM-WORKFLOW.md, docs/COORDINATION-CONTRACT.md, docs/IMPLEMENTATION-PLAN.md, docs/PHASE-1-HANDOFF.md | Senior |
-| docs/build/**, scripts/**, upstream-manifest.json, .github/**, future build manifests/lockfiles | Phase 0 senior |
-| docs/protocol.md, docs/threat-model.md, docs/invariants.md, docs/phase-1/** | Phase 1 contributor |
-| schemas/**, test-vectors/** | Phase 1 contributor, proposals until reviewed |
-| core/**, android/**, simulator/** | Unassigned until Phase 0/1 integration review |
+Each workstream has one owner. For small later PRs, use a fresh phase branch from reviewed main, retaining ownership. Avoid accumulating five phases into one final PR.
 
-Phase 1 must not edit root files, build manifests or lockfiles. Phase 0 must not edit Phase 1-owned files while that branch is under development. Integration changes occur after the first PR is merged, or by explicit ownership transfer.
-
-## Contributor commands
-
-After the initial scaffold and branch have been pushed:
+## Contributor start
 
 ```powershell
 git clone https://github.com/parasmani-dev/Emergency-Network.git
 cd Emergency-Network
 git fetch origin
-git switch --track origin/protocol/phase-1
+git switch --track origin/team/domain
 ```
 
-If the local branch already exists, use `git switch protocol/phase-1` instead of recreating it.
+If already cloned, fetch and switch; commit/preserve current local work before switching. If the branch already exists locally, just switch to it.
 
-Work in small coherent commits:
+Repository access: private repositories require a permitted signed-in account. The owner must invite the contributor and the contributor must accept. This workflow does not itself grant access or change repository visibility.
 
+## Working rules
+
+1. Stage only owned files and inspect the staged diff.
+2. Commit small coherent changes and push your own branch.
+3. Open a draft PR early; state checks, failures, contract version and open decisions.
+4. Review shared interfaces early; continue independent tests/fixtures while review is pending.
+5. Merge reviewed working slices frequently. Do not wait until both people finish five phases.
+6. Before a new slice, fetch and merge current main into a clean working branch. Do not force-push.
+7. Never silently resolve an integration problem by editing the other person's code.
+8. If blocked, select the next independent task from TEAM-SPLIT's fallback table and record what remains unverified.
+
+Branch protection is not configured. These are team rules, not enforced permissions. Disjoint paths reduce textual conflicts; semantic conflicts still require review.
+
+## Validation and updates
+
+Each update: changed files, contract version, exact commands/results, blocker, next independent task.
+
+Run domain tests from its independent manifest when it exists:
 ```powershell
-git status --short
-git add docs/protocol.md docs/threat-model.md docs/invariants.md docs/phase-1 schemas test-vectors
-git diff --cached --stat
-git commit -m "Specify dispatch lifecycle and bounded event contract"
-git push -u origin protocol/phase-1
+cargo test --manifest-path domain/Cargo.toml
 ```
 
-Only stage paths that exist and belong to your role. Inspect the staged diff. Never commit local model weights, tools, upstream checkouts or credentials.
-
-Open a draft PR from protocol/phase-1 to main, titled "Phase 1: protocol, threats and invariants". Request the senior review. Do not merge your own PR or push directly to main. Share the PR URL with the team.
-
-## Sync and review
-
-- Daily short update: completed deliverable, evidence, blocker/question, next task.
-- The senior reviews draft protocol decisions before implementation depends on them.
-- To incorporate reviewed main changes: commit your work, `git fetch origin`, then `git merge origin/main`. Resolve deliberately; do not force-push.
-- Keep the friend branch as one-person ownership. Senior review comments should not silently rewrite it.
-- Expected merge order: Phase 0 build baseline, then Phase 1 protocol. Either may merge first if independently complete, but both gates are required before Phase 2 implementation.
-- The senior performs an integration review after both merge: source pin/toolchain assumptions vs protocol representation/crypto capabilities.
-- Each next phase gets a fresh branch from current main and fresh path ownership.
-
-Separate files reduce textual merge conflicts; they do not eliminate design conflicts. Raise contract changes early. No guarantee of zero merge conflicts is made.
+Codex's adapters translate domain outputs into platform actions. Domain policies cannot create acceptance/arrival. An untested stub is explicitly labeled, never reported as working integration.

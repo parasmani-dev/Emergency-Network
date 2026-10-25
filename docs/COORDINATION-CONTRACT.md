@@ -1,38 +1,35 @@
-# Coordination contract v0 — agreement for parallel work
+# Coordination contract v0 — platform/domain boundary
 
-Status: provisional boundary, not a final wire protocol.
+Status: provisional logical boundary. TEAM-SPLIT.md supersedes earlier ownership. Contributor owns Phases 1,5,7,8,9; Codex owns Phases 2,3,4,6,10 plus Phase 0.
 
-## Fixed assumptions for Phase 0 and Phase 1
+## Fixed assumptions
 
-1. Android first; Rust core and Kotlin shell are provisional pending reproducible builds.
-2. BLE first; no operational server, account or internet requirement.
-3. Every peer stores its own local facts. Simulator environment is not a shared application database.
-4. Signatures prove key control, not person uniqueness, credentials or truth.
-5. Delivery ACK, human acceptance, assignment confirmation and physical arrival are separate facts.
-6. Partitions can create concurrent assignments. Rejoin must preserve evidence and require explicit stand-down/handover.
-7. Raw source claims and uncertainty survive parsing. Unknown is a valid state.
-8. No real medical/victim data in initial examples.
+- Android first, provisional Rust/Kotlin stack; BLE first.
+- No operational server/account/internet requirement.
+- Independent node stores; simulator environment is not a shared application database.
+- Signatures prove key control, not person uniqueness, professional qualification or claim truth.
+- ACK, human acceptance, confirmation and physical arrival are separate.
+- Partitions can produce concurrent assignments; rejoin preserves evidence and explicit handovers.
+- Preserve raw claims, source, uncertainty and unknowns. Use synthetic data initially.
 
-## Interface boundary
+## Boundary
 
-Phase 1 proposes platform-neutral **logical events**. Phase 0 investigates the transport/crypto/build constraints. Neither assumes those events fit into a single radio packet.
+Contributor develops the standalone domain/ crate: logical event types/structural validation, matching proposals, route/hazard policy, claim interpretation/explanation, trust/evidence and abuse-policy decisions.
 
-The proposal should distinguish:
-- incident identifier vs event identifier;
-- actor key identifier vs a human identity or role;
-- sequence/session/replay information;
-- causal references;
-- event type, bounded body, version and age/expiry semantics;
-- public/coarse discovery fields vs end-to-end sensitive fields;
-- self-reported evidence vs witnessed evidence vs unverified claims.
+Codex owns core/, android/, simulator/ and integration/: actual authentication/authorization, persistent reducer, BLE/crypto integration, queues, UI, rejoin and whole-chain evaluation.
 
-JSON Schema and JSON examples are for review/test vectors. They are not a commitment to transmit JSON over BLE. Final binary encoding, cryptographic suites, fragmentation limits, exact numeric budgets and model/runtime choices require joint review.
+All domain operations take explicit local input and return data/reasons. They do not secretly call a server, mutate the platform event store or mark a human accepted/arrived/resolved.
 
-## Handshake points
+## Versioned examples first
 
-A. Contributor sends the draft actor/transition table and event list early.
-B. Senior reports actual upstream envelope/key/size/clock constraints.
-C. Together resolve representation and capability mismatches before schema freeze.
-D. Phase 2 implements only the reviewed contract.
+Agree on a draft lifecycle and three synthetic event examples early. Distinguish incident/event/actor IDs, session/sequence, causal references, event type/version, bounded body, freshness and disclosure class.
 
-Phase 1 places unresolved questions in docs/phase-1/OPEN-QUESTIONS.md. Do not invent medical thresholds or assume that witness keys are independent humans. If a field or guarantee depends on missing evidence, mark it PROPOSED or UNVERIFIED.
+JSON Schema/examples are for review and testing, not final radio encoding. Do not assume a logical event fits one packet. Binary encoding, cryptographic suite, numeric budgets and on-phone model/router choices need source/measurement evidence.
+
+Use v0 fixtures as an initial boundary. Breaking changes introduce a new version; keep previous fixtures stable until adapters migrate. Each side may use explicitly marked test adapters while integration is pending.
+
+## Review without idle time
+
+Contributor shares transition/types drafts; Codex returns actual transport/key/size/build constraints. While a shared choice is pending, work on independent invariants/scenarios, matching tests, synthetic graphs, baseline parsing or simulator loss/restart tests.
+
+Open issues live in docs/domain/OPEN-QUESTIONS.md. Do not invent clinical thresholds or claim globally optimal/exclusive dispatch. Complete integration gates remain mandatory even when standalone work can proceed.

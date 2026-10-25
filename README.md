@@ -1,30 +1,32 @@
 # Emergency Network
 
-Android-first research prototype for decentralized emergency coordination over peer-to-peer radio links.
+Android-first research prototype for decentralized victim/responder coordination over peer radio. No operational server/account/internet requirement.
 
-**Current status:** collaboration scaffold only. No application or combined upstream build has been verified. This is not an operational emergency service.
+**Status:** scaffold and source/build investigation only. No successful core/APK build, integrated application or physical radio result is claimed.
 
-## Goal
+## Start here
 
-Exchange bounded emergency requests without a required server or internet; track tentative capability/availability; obtain human acceptance; handle uncertain locations/hazards and partitions; evaluate adversarial behavior.
+- [Five-phase-each team plan](docs/TEAM-SPLIT.md)
+- [Contributor's complete five-phase handoff](docs/FRIEND-HANDOFF.md)
+- [Workflow and branch commands](docs/TEAM-WORKFLOW.md)
+- [Coordination/interface contract](docs/COORDINATION-CONTRACT.md)
+- [Full implementation acceptance gates](docs/IMPLEMENTATION-PLAN.md)
 
-Cryptographic key control does not prove medical qualifications. Partitioned islands cannot promise globally exclusive dispatch. These limits must remain explicit.
+These links are relative to the repository. If browser access fails, sign into an account with repository access, accept the owner's collaborator invitation, or read the files after cloning.
 
-## Parallel work
+## Team split
 
-| Owner | Branch | Scope |
+Phase 0 remains Codex-led setup. The ten product phases are split five each:
+
+| Workstream | Branch | Phases |
 |---|---|---|
-| Senior / Codex | `build/phase-0` | Reproduce foundation builds, inspect dependencies and toolchains |
-| Protocol contributor | `protocol/phase-1` | Specify events, state transitions, threats, invariants and test vectors |
+| Platform / Codex | team/platform | 2 simulator/state; 3 Android; 4 BLE; 6 reconciliation; 10 integrated evaluation |
+| Domain / contributor | team/domain | 1 protocol/types; 5 matching; 7 hazards/routes; 8 language/explanations; 9 trust/abuse |
 
-Read [team workflow](docs/TEAM-WORKFLOW.md), [friend handoff](docs/PHASE-1-HANDOFF.md), [coordination contract](docs/COORDINATION-CONTRACT.md), and [phase plan](docs/IMPLEMENTATION-PLAN.md).
+Equal phase counts do not guarantee equal effort. Use explicit interfaces, fixtures and independent tests to keep moving while integration is pending. Old build/phase-0 and protocol/phase-1 branches are retained but superseded as workstreams.
 
-## Proposed stack
+Provisional stack: Rust core/domain library + Kotlin Android shell. DisasterMesh is a foundation candidate. Model/router integration requires separate experiments. Do not merge four upstream builds.
 
-Rust core + Kotlin Android shell. DisasterMesh is a candidate foundation, not yet accepted. Khoj is an algorithm reference. Model inference and embedded routing need separate experiments. Do not merge four upstream builds.
+A signature proves key control, not a medical qualification. Network partitions can cause concurrent dispatch. Preserve these limits.
 
-No runtime/build dependencies have been committed yet. Upstream code should be fetched using the pinned manifest, not copied into the root. Source licensing for new project code is pending an owner decision; upstream licenses remain unchanged.
-
-## Evidence vocabulary
-
-PROPOSED = design; IMPLEMENTED = code; COMPILED = successful recorded build; TESTED = identified test passed; DEVICE-VERIFIED = specified physical test passed; UNVERIFIED/BLOCKED = missing evidence or observed blocker.
+New project source licensing is pending an owner decision; upstream licenses remain unchanged. Never commit credentials or real health/location logs.
