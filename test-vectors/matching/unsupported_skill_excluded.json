@@ -1,0 +1,53 @@
+{
+  "scenario_name": "unsupported_skill_excluded",
+  "description": "Responder lacking required water transport equipment/capability is excluded from water rescue mission.",
+  "target_incident": {
+    "incident_id": "55555555-eeee-4555-8555-555555555555",
+    "raw_text": "Flooded street, swift current, boat required.",
+    "urgency_claim": "CRITICAL",
+    "required_capabilities": ["BOAT_TRANSPORT"],
+    "required_equipment": ["INFLATABLE_BOAT"],
+    "location": {
+      "latitude": 28.6180,
+      "longitude": 77.2150,
+      "uncertainty_radius_m": 25.0,
+      "source": "GPS_RAW"
+    },
+    "reported_monotonic_ms": 2000,
+    "previously_declined_responders": []
+  },
+  "competing_incidents": [],
+  "responders": [
+    {
+      "responder_pubkey": "4444444444444444444444444444444444444444444444444444444444444444",
+      "availability_status": "AVAILABLE",
+      "last_heartbeat_monotonic_ms": 95000,
+      "capabilities": [
+        { "tag": "FIRST_AID", "evidence_level": "PEER_WITNESSED" }
+      ],
+      "equipment": ["FIRST_AID_KIT"],
+      "location": {
+        "latitude": 28.6175,
+        "longitude": 77.2140,
+        "uncertainty_radius_m": 10.0,
+        "source": "GPS_RAW"
+      }
+    }
+  ],
+  "context": {
+    "evaluation_monotonic_ms": 100000,
+    "heartbeat_timeout_ms": 120000
+  },
+  "expected_result": {
+    "incident_id": "55555555-eeee-4555-8555-555555555555",
+    "ranked_candidates": [],
+    "excluded_candidates": [
+      {
+        "responder_pubkey": "4444444444444444444444444444444444444444444444444444444444444444",
+        "exclusion_reason": "CAPABILITY_MISMATCH",
+        "details": "Missing required capabilities: [\"BOAT_TRANSPORT\"]"
+      }
+    ],
+    "local_knowledge_disclaimer": "LOCAL_RANKING_ONLY: Based strictly on local mesh observations. Does not guarantee global optimality or physical availability. Responders and dispatchers must confirm in person."
+  }
+}

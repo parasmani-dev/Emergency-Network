@@ -1,0 +1,79 @@
+{
+  "scenario_name": "declined_reoffer_without_closing_victim",
+  "description": "When a responder declines, they are excluded from re-offer, but next candidate is proposed without marking the victim resolved.",
+  "target_incident": {
+    "incident_id": "66666666-ffff-4666-8666-666666666666",
+    "raw_text": "Need oxygen refill",
+    "urgency_claim": "HIGH",
+    "required_capabilities": ["FIRST_AID"],
+    "required_equipment": [],
+    "location": {
+      "latitude": 28.6139,
+      "longitude": 77.2090,
+      "uncertainty_radius_m": 10.0,
+      "source": "GPS_RAW"
+    },
+    "reported_monotonic_ms": 1000,
+    "previously_declined_responders": [
+      "1111111111111111111111111111111111111111111111111111111111111111"
+    ]
+  },
+  "competing_incidents": [],
+  "responders": [
+    {
+      "responder_pubkey": "1111111111111111111111111111111111111111111111111111111111111111",
+      "availability_status": "AVAILABLE",
+      "last_heartbeat_monotonic_ms": 95000,
+      "capabilities": [
+        { "tag": "FIRST_AID", "evidence_level": "PEER_WITNESSED" }
+      ],
+      "equipment": [],
+      "location": {
+        "latitude": 28.6139,
+        "longitude": 77.2090,
+        "uncertainty_radius_m": 10.0,
+        "source": "GPS_RAW"
+      }
+    },
+    {
+      "responder_pubkey": "2222222222222222222222222222222222222222222222222222222222222222",
+      "availability_status": "AVAILABLE",
+      "last_heartbeat_monotonic_ms": 96000,
+      "capabilities": [
+        { "tag": "FIRST_AID", "evidence_level": "PEER_WITNESSED" }
+      ],
+      "equipment": [],
+      "location": {
+        "latitude": 28.6140,
+        "longitude": 77.2091,
+        "uncertainty_radius_m": 10.0,
+        "source": "GPS_RAW"
+      }
+    }
+  ],
+  "context": {
+    "evaluation_monotonic_ms": 100000,
+    "heartbeat_timeout_ms": 120000
+  },
+  "expected_result": {
+    "incident_id": "66666666-ffff-4666-8666-666666666666",
+    "ranked_candidates": [
+      {
+        "responder_pubkey": "2222222222222222222222222222222222222222222222222222222222222222",
+        "rank": 1,
+        "suitability_score": 108.8,
+        "match_reasons": ["Peer-witnessed capability 'FIRST_AID'", "Estimated distance: 15 meters"],
+        "evidence_level": "PEER_WITNESSED",
+        "disclaimers": ["LOCAL_RANKING: Based on local observations. Does not guarantee global optimality."]
+      }
+    ],
+    "excluded_candidates": [
+      {
+        "responder_pubkey": "1111111111111111111111111111111111111111111111111111111111111111",
+        "exclusion_reason": "PREVIOUSLY_DECLINED",
+        "details": "Responder previously declined incident 66666666-ffff-4666-8666-666666666666"
+      }
+    ],
+    "local_knowledge_disclaimer": "LOCAL_RANKING_ONLY: Based strictly on local mesh observations. Does not guarantee global optimality or physical availability. Responders and dispatchers must confirm in person."
+  }
+}

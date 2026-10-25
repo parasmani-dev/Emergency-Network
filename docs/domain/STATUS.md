@@ -1,6 +1,6 @@
-# Domain Workstream Status (Phase 1)
+# Domain Workstream Status (Phases 1 & 5)
 
-Status: PHASE 1 SPECIFICATION, SCHEMAS & TEST VECTORS VERIFIED  
+Status: PHASE 1 & PHASE 5 VERIFIED  
 Branch: `team/domain`  
 Contract Version: `0.1.0`  
 Owner: Contributor  
@@ -8,7 +8,7 @@ Reviewed with: Codex (`team/platform`)
 
 ---
 
-## 1. Phase 1 Deliverables Summary
+## 1. Deliverables Summary
 
 | Artifact | Path | Status | Verification Evidence |
 |---|---|---|---|
@@ -17,82 +17,47 @@ Reviewed with: Codex (`team/platform`)
 | Protocol Invariants | `docs/invariants.md` | IMPLEMENTED | `INV-01` to `INV-12` with positive examples and counterexamples |
 | Canonical Event Schema | `schemas/events.schema.json` | IMPLEMENTED / TESTED | JSON Schema Draft-07 covering bounded envelopes and 16 event payloads |
 | Schema Documentation | `schemas/README.md` | IMPLEMENTED | Scope, bounds, and test instructions |
-| Valid Test Vectors | `test-vectors/valid/*.json` | IMPLEMENTED / TESTED | 16 valid test vectors for all event types verified against schema |
-| Invalid Test Vectors | `test-vectors/invalid/*.json` | IMPLEMENTED / TESTED | 9 negative vectors verified to fail schema validation with expected errors |
-| Scenario Test Vectors | `test-vectors/scenarios/*.json` | IMPLEMENTED / TESTED | 6 multi-event scenarios (happy path, partition rejoin, arrival protection, nearby households, false arrival, reboot clock uncertainty) |
-| Test Runner | `test-vectors/runner.py` | IMPLEMENTED / TESTED | Executed `python test-vectors/runner.py` ➔ 31/31 checks passed (0 errors) |
-| Domain Rust Crate | `domain/Cargo.toml`, `domain/src/*` | IMPLEMENTED | Standalone `no_std` crate with types, structural validation, and invariant checks |
+| Phase 1 Test Vectors | `test-vectors/valid/`, `test-vectors/invalid/`, `test-vectors/scenarios/` | IMPLEMENTED / TESTED | 16 valid, 9 invalid, 6 multi-event scenarios |
+| Phase 1 Test Runner | `test-vectors/runner.py` | IMPLEMENTED / TESTED | Executed `python test-vectors/runner.py` ➔ 31/31 checks passed (0 errors) |
+| Matching & Triage Policy | `docs/domain/MATCHING-POLICY.md` | IMPLEMENTED | Scarcity equations, opportunity cost, freshness rules, local ranking limits |
+| Matching Output Schema | `schemas/matching.schema.json` | IMPLEMENTED / TESTED | Schema for candidate proposals, exclusion reasons, and disclaimers |
+| Phase 5 Matching Fixtures | `test-vectors/matching/*.json` | IMPLEMENTED / TESTED | 5 synthetic fixtures (sole medic, stale heartbeat, unsupported skill, declined re-offer, local disclaimer) |
+| Phase 5 Test Runner | `test-vectors/matching_runner.py` | IMPLEMENTED / TESTED | Executed `python test-vectors/matching_runner.py` ➔ 5/5 checks passed (0 errors) |
+| Domain Rust Crate | `domain/Cargo.toml`, `domain/src/*` | IMPLEMENTED | Standalone `no_std` crate: `types.rs`, `validation.rs`, `invariants.rs`, `constants.rs`, `matching/*`, `tests/*` |
 | Open Questions | `docs/domain/OPEN-QUESTIONS.md` | IMPLEMENTED | Wire encoding, canonical signing representation, clock uncertainty |
 
 ---
 
 ## 2. Test Execution & Evidence
 
-### Schema and Test Vectors Verification
-Command:
+### Phase 1 Verification
 ```powershell
 python test-vectors/runner.py
+# Summary: 31/31 checks passed.
 ```
-Output:
-```
-Loading schema from: schemas/events.schema.json
 
---- Valid Test Vectors ---
- [PASS] valid/valid_accept.json
- [PASS] valid/valid_arrived.json
- [PASS] valid/valid_canceled.json
- [PASS] valid/valid_confirm.json
- [PASS] valid/valid_declined.json
- [PASS] valid/valid_disputed.json
- [PASS] valid/valid_en_route.json
- [PASS] valid/valid_engaged.json
- [PASS] valid/valid_expired.json
- [PASS] valid/valid_handover.json
- [PASS] valid/valid_incident_report.json
- [PASS] valid/valid_offer.json
- [PASS] valid/valid_resolved.json
- [PASS] valid/valid_stand_down_ack.json
- [PASS] valid/valid_stand_down_req.json
- [PASS] valid/valid_unreachable.json
-
---- Invalid Test Vectors (Must Fail Schema Validation) ---
- [PASS] invalid/invalid_accept_missing_human_flag.json (Properly rejected: False is not one of [True]...)
- [PASS] invalid/invalid_additional_property.json (Properly rejected: Additional properties are not allowed ('exploit_field' was unexpected)...)
- [PASS] invalid/invalid_malformed_pubkey.json (Properly rejected: '111111111111111111111111111111111111111111111111111111111111111' does...)
- [PASS] invalid/invalid_missing_signature.json (Properly rejected: 'signature' is a required property...)
- [PASS] invalid/invalid_negative_ttl.json (Properly rejected: -1 is less than the minimum of 0...)
- [PASS] invalid/invalid_oversized_raw_text.json (Properly rejected: 'This emergency message is deliberately made excessively long to excee...)
- [PASS] invalid/invalid_too_many_causal_parents.json (Properly rejected: ['00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-0000...)
- [PASS] invalid/invalid_ttl_exceeds_max.json (Properly rejected: 8 is greater than the maximum of 7...)
- [PASS] invalid/invalid_unknown_event_type.json (Properly rejected: 'teleport_responder' is not one of ['incident_report', 'offer', 'accep...)
-
---- Scenario Test Vectors ---
- [PASS] scenarios/scenario_false_arrival.json (3 events valid)
- [PASS] scenarios/scenario_nearby_households.json (2 events valid)
- [PASS] scenarios/scenario_normal_lifecycle.json (8 events valid)
- [PASS] scenarios/scenario_partition_rejoin.json (6 events valid)
- [PASS] scenarios/scenario_protected_arrival.json (4 events valid)
- [PASS] scenarios/scenario_reboot_clock_uncertainty.json (2 events valid)
-
-==========================================
-Summary: 31/31 checks passed.
-==========================================
-All schema and test-vector checks PASSED successfully.
+### Phase 5 Verification
+```powershell
+python test-vectors/matching_runner.py
+# Summary: 5/5 fixtures verified.
 ```
 
 ### Rust Toolchain Status
-- Rust source code in `domain/`: IMPLEMENTED.
+- Rust source code in `domain/`: IMPLEMENTED (including `matching` modules and `matching_tests.rs`).
 - Compilation & `cargo test`: UNVERIFIED/BLOCKED.
-- Blocker: `cargo` and `rustc` are not provisioned on the host system (documented in `docs/build/BASELINE.md` by Codex for Phase 0). Per `docs/FRIEND-HANDOFF.md`, domain logic and test vectors are verified via the schema test runner without blocking.
+- Blocker: `cargo` and `rustc` are not provisioned on the host system (documented in `docs/build/BASELINE.md` by Codex for Phase 0). Per `docs/FRIEND-HANDOFF.md`, domain logic and test vectors are verified via the schema test runners without blocking.
 
 ---
 
-## 3. Checkpoint A Coordination Update for Codex
+## 3. Coordination Update for Codex
 
-1. **Protocol & Types Ready**:
-   - Event envelope schema version `0.1.0`.
-   - Draft actor/transition table in `docs/protocol.md`.
-   - Canonical 3 event examples (`incident_report`, `accept`, `arrived`) available in `docs/protocol.md` §9 and `test-vectors/valid/`.
+1. **Phases 1 & 5 Complete on Domain Workstream**:
+   - Event schema v0.1.0 and matching schema are locked.
+   - Matching engine guarantees:
+     - Sole medic is preserved for visible critical trauma cases rather than assigned to minor tasks.
+     - Stale availability (> 120s) is disqualified with `STALE_AVAILABILITY`.
+     - Self-claimed skills include `UNVERIFIED_SELF_CLAIM` disclaimers.
+     - Previously declined tasks are re-offered without marking victims resolved.
+     - Local heuristic ranking is strictly labeled `LOCAL_RANKING_ONLY`.
 2. **Next Steps**:
-   - Ready for Codex review of wire bounds and transport framing.
-   - Contributor proceeds independently to Phase 5 matching specification and pure policy logic.
+   - Proceeding to Phase 7: Location uncertainty, hazard policy, and local routing rules (`domain/src/hazards/`).

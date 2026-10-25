@@ -1,0 +1,53 @@
+{
+  "scenario_name": "stale_availability_demoted",
+  "description": "Responder with stale heartbeat (exceeding timeout) is excluded rather than treated as available.",
+  "target_incident": {
+    "incident_id": "33333333-cccc-4333-8333-333333333333",
+    "raw_text": "Need urgent first aid",
+    "urgency_claim": "MEDIUM",
+    "required_capabilities": ["FIRST_AID"],
+    "required_equipment": [],
+    "location": {
+      "latitude": 28.6139,
+      "longitude": 77.2090,
+      "uncertainty_radius_m": 10.0,
+      "source": "GPS_RAW"
+    },
+    "reported_monotonic_ms": 1000,
+    "previously_declined_responders": []
+  },
+  "competing_incidents": [],
+  "responders": [
+    {
+      "responder_pubkey": "3333333333333333333333333333333333333333333333333333333333333333",
+      "availability_status": "AVAILABLE",
+      "last_heartbeat_monotonic_ms": 10000,
+      "capabilities": [
+        { "tag": "FIRST_AID", "evidence_level": "PEER_WITNESSED" }
+      ],
+      "equipment": [],
+      "location": {
+        "latitude": 28.6139,
+        "longitude": 77.2090,
+        "uncertainty_radius_m": 10.0,
+        "source": "GPS_RAW"
+      }
+    }
+  ],
+  "context": {
+    "evaluation_monotonic_ms": 910000,
+    "heartbeat_timeout_ms": 120000
+  },
+  "expected_result": {
+    "incident_id": "33333333-cccc-4333-8333-333333333333",
+    "ranked_candidates": [],
+    "excluded_candidates": [
+      {
+        "responder_pubkey": "3333333333333333333333333333333333333333333333333333333333333333",
+        "exclusion_reason": "STALE_AVAILABILITY",
+        "details": "Last heartbeat was 900000 ms ago (timeout limit: 120000 ms)"
+      }
+    ],
+    "local_knowledge_disclaimer": "LOCAL_RANKING_ONLY: Based strictly on local mesh observations. Does not guarantee global optimality or physical availability. Responders and dispatchers must confirm in person."
+  }
+}
