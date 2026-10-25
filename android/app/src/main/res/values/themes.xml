@@ -1,6 +1,7 @@
 <resources>
     <style name="Theme.EmergencyNetwork" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="colorPrimary">@color/primary</item>
+        <item name="colorOnPrimary">@color/on_primary</item>
         <item name="colorPrimaryDark">@color/primary_dark</item>
         <item name="colorSecondary">@color/secondary</item>
         <item name="colorSurface">@color/card_background</item>

@@ -24,7 +24,10 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         binding = ActivityMainBinding.inflate(layoutInflater)
-        setContentView(binding.root)
+        binding.toolbar.visibility=android.view.View.GONE
+        org.emergencynetwork.app.ui.NetworkUi.shell(this,
+            org.emergencynetwork.app.ui.NetworkUi.words(this,"Local notebook","स्थानीय नोटबुक"),
+            org.emergencynetwork.app.ui.NetworkUi.words(this,"On this phone only • Never shared over Bluetooth","केवल इस फ़ोन पर • ब्लूटूथ से साझा नहीं"),2,binding.root)
         adapter = IncidentAdapter(emptyList(),
             onAcceptClicked = { item -> perform(R.string.accept_recorded) { IncidentRepository.acceptIncident(item.id) } },
             onDeclineClicked = { item -> perform(R.string.decline_recorded) { IncidentRepository.declineIncident(item.id) } },

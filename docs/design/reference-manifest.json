@@ -1,0 +1,6 @@
+{
+  "source": "User-supplied emergency-network-ui.html",
+  "sha256": "01399307fc6018c41f6849f0f06c371c56f6c5bb566b6b5051ab523b4373deb3",
+  "role": "Design reference only; not shipped or executed by the Android app",
+  "review": "Source inspected; browser local-file rendering was blocked, so no browser visual verification is claimed"
+}

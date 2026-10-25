@@ -1,9 +1,9 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_launcher_name">Emergency Network Local</string>
+    <string name="app_launcher_name">Emergency Network</string>
     <string name="app_name">Emergency Network</string>
     <string name="tagline">Local disaster coordination prototype</string>
-    <string name="prototype_disclaimer">RESEARCH PROTOTYPE. Reports stay on this phone. Radio delivery and remote dispatch are not connected yet.</string>
+    <string name="prototype_disclaimer">LOCAL NOTEBOOK · Reports on this screen stay on this phone. Use Hub for approved Bluetooth sharing.</string>
     <string name="report_incident_title">Report Emergency Incident</string>
     <string name="incident_text_hint">Describe the emergency</string>
     <string name="location_hint">Location or landmark</string>
