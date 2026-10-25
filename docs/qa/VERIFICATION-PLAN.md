@@ -14,7 +14,7 @@ Current API-dependent tests are regression requirements for the reviewed contrac
 
 | Gate | Required evidence | Current status |
 | --- | --- | --- |
-| Domain build and independent adversarial suite | Fixed SHA, compiler/dependency versions, actual results | Blocked by reviewed domain compilation error |
+| Domain build and independent adversarial suite | Fixed SHA, compiler/dependency versions, actual results | PASS at 811215a: standalone host check, 43 Rust tests, eight external harness checks and domain CI. Codex authored fixes; this is not independent human approval. |
 | Clean integrated build | Merged contract, repeatable commands, CI run | Unverified |
 | Lifecycle and partition reconciliation | Seeded event replay, duplicate dispatch, arrived responder protection, orphan recovery | Unverified end to end |
 | Privacy and authenticity | Actual signed/encrypted packets, tamper/replay tests, relay-visible data inventory | Unverified |

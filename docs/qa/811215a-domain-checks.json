@@ -1,0 +1,15 @@
+{
+  "source_commit": "811215aefd3183ff95ff7e56be92195c16083840",
+  "command": [
+    "C:\\Users\\paras\\OneDrive\\Desktop\\axtrix\\emergency-network\\.local\\cargo\\bin\\cargo.exe",
+    "+1.96.0",
+    "test",
+    "--offline",
+    "--manifest-path",
+    "C:\\Users\\paras\\OneDrive\\Desktop\\axtrix\\emergency-network-platform\\.local\\qa-harnesses\\domain-uog9vjgh\\Cargo.toml"
+  ],
+  "exit_code": 0,
+  "status": "PASS",
+  "scope": "Independent Rust domain checks only. Failed compilation means no tests ran. No radio, Android, energy or end-to-end verification.",
+  "output": "     Locking 14 packages to latest compatible versions\n   Compiling proc-macro2 v1.0.106\n   Compiling quote v1.0.46\n   Compiling unicode-ident v1.0.24\n   Compiling serde_core v1.0.228\n   Compiling zmij v1.0.21\n   Compiling serde_json v1.0.150\n   Compiling serde v1.0.228\n   Compiling thiserror v1.0.69\n   Compiling memchr v2.8.2\n   Compiling itoa v1.0.18\n   Compiling syn v2.0.118\n   Compiling serde_derive v1.0.228\n   Compiling thiserror-impl v1.0.69\n   Compiling emergency-network-domain v0.1.0 (C:\\Users\\paras\\OneDrive\\Desktop\\axtrix\\emergency-network-domain-fix\\domain)\n   Compiling independent-domain-qa v0.1.0 (C:\\Users\\paras\\OneDrive\\Desktop\\axtrix\\emergency-network-platform\\.local\\qa-harnesses\\domain-uog9vjgh)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 17.38s\n     Running tests\\adversarial.rs (.local\\qa-harnesses\\domain-uog9vjgh\\target\\debug\\deps\\adversarial-3b3bae9231094eb0.exe)\n\nrunning 8 tests\ntest arrival_and_engagement_resist_remote_cancellation ... ok\ntest medical_signature_alone_is_not_a_qualification ... ok\ntest forty_unique_keys_on_one_link_are_capped ... ok\ntest repeated_identity_is_not_two_independent_witnesses ... ok\ntest unknown_capability_requires_confirmation ... ok\ntest hinglish_negation_does_not_offer_a_boat ... ok\ntest separated_english_negation_does_not_offer_a_boat ... ok\ntest quota_rejected_fresh_keys_do_not_allocate_sender_state ... ok\n\ntest result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n"
+}
