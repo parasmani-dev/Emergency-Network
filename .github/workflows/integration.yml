@@ -51,7 +51,7 @@ jobs:
           target: default
           arch: x86_64
           disable-animations: true
-          script: python scripts/run_device_checks.py --serial emulator-5554 --output artifacts/ci-device-checks.json
+          script: python scripts/run_device_checks.py --serial emulator-5554 --grant-notifications --output artifacts/ci-device-checks.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:

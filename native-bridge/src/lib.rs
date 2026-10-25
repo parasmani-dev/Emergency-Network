@@ -103,6 +103,16 @@ fn run(request: &str, directory: &Path) -> Result<Value, String> {
     let request: Value =
         serde_json::from_str(request).map_err(|_| "Invalid native request JSON")?;
     match request["op"].as_str() {
+        Some("triage_evaluate") => {
+            let input: domain::claims::triage::StartAssessmentInput = serde_json::from_value(request["assessment"].clone()).map_err(|_| "Invalid assessment")?;
+            Ok(json!({"assessment":input.evaluate()}))
+        }
+        Some("triage_census") => {
+            let records: Vec<domain::claims::triage::TriageRecord> = serde_json::from_value(request["records"].clone()).map_err(|_| "Invalid triage records")?;
+            let census=domain::claims::triage::compute_census(&records)?;
+            Ok(json!({"census":census}))
+        }
+
         Some("analyze") => {
             let text = request["text"].as_str().ok_or("Missing incident text")?;
             if text.trim().is_empty() || text.chars().count() > 500 {
@@ -258,6 +268,21 @@ pub extern "system" fn Java_org_emergencynetwork_app_nativecore_NativeCore_invok
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn triage_jni_dispatch_runs_domain_and_rejects_bad_input() {
+        let input=json!({"age_group":"ADULT","can_walk":false,"spontaneous_breathing":false,"breathing_after_airway":null,"respiratory_rate_over_30":null,"radial_pulse_present":null,"obeys_commands":null,"trained_assessor":true});
+        let result=ok(&json!({"op":"triage_evaluate","assessment":input}).to_string(),Path::new("."));
+        assert_eq!(result["data"]["assessment"]["level"],"UNASSESSED");
+        assert_eq!(ok(r#"{"op":"triage_census","records":[]}"#,Path::new("."))["data"]["census"]["total_casualties"],0);
+        assert_eq!(ok(r#"{"op":"triage_evaluate","assessment":{"can_walk":true}}"#,Path::new("."))["ok"],false);
+    }
+    #[test]
+    fn triage_census_native_boundary_deduplicates_signed_record_projection() {
+        let record=json!({"id":"00000000-0000-0000-0000-000000000001","casualty_id":"00000000-0000-0000-0000-000000000001","parent":"","actor":"a".repeat(64),"wire":"T1|ADULT|Y|U|U|U|U|U|N|Y|1|1","level":"GREEN"});
+        let result=ok(&json!({"op":"triage_census","records":[record.clone(),record]}).to_string(),Path::new("."));
+        assert_eq!(result["data"]["census"]["total_casualties"],1);
+        assert_eq!(result["data"]["census"]["green_minor"],1);
+    }
     fn ok(request: &str, path: &Path) -> Value {
         serde_json::from_str(&dispatch(request, path)).unwrap()
     }

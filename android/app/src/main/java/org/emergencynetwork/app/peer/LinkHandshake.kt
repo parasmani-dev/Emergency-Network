@@ -11,14 +11,14 @@ object LinkHandshake {
     private data class Hello(val outgoing: Boolean, val nonce: ByteArray, val key: ByteArray)
     private fun encode(h: Hello): ByteArray = ByteArrayOutputStream().also { bytes ->
         DataOutputStream(bytes).use { out ->
-            out.writeUTF("EN-LINK-4"); out.writeBoolean(h.outgoing); out.write(h.nonce)
+            out.writeUTF("EN-LINK-5"); out.writeBoolean(h.outgoing); out.write(h.nonce)
             out.writeInt(h.key.size); out.write(h.key)
         }
     }.toByteArray()
     fun exchange(input: DataInputStream, output: DataOutputStream, signer: PeerSigner, outgoing: Boolean): Identity {
         val local = Hello(outgoing, ByteArray(32).also { SecureRandom().nextBytes(it) }, signer.publicKey)
         output.write(encode(local)); output.flush()
-        require(input.readUTF() == "EN-LINK-4") { "Update every phone to the same mesh version" }
+        require(input.readUTF() == "EN-LINK-5") { "Update every phone to the same mesh version" }
         val direction = input.readBoolean()
         require(direction != outgoing) { "Invalid socket direction" }
         val nonce = ByteArray(32); input.readFully(nonce)
@@ -28,7 +28,7 @@ object LinkHandshake {
         val key = KeyFactory.getInstance("EC").generatePublic(X509EncodedKeySpec(encodedKey))
         require(key is ECPublicKey && key.params.curve.field.fieldSize == 256)
         val actor = fingerprint(encodedKey); require(actor != signer.actor)
-        val transcript = "EN-LINK-PROOF-4".toByteArray(Charsets.US_ASCII) +
+        val transcript = "EN-LINK-PROOF-5".toByteArray(Charsets.US_ASCII) +
             if (outgoing) encode(local) + encode(remote) else encode(remote) + encode(local)
         val proof = signer.signTransport(transcript)
         output.writeInt(proof.size); output.write(proof); output.flush()

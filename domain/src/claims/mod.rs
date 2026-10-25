@@ -2,6 +2,7 @@
 
 pub mod parser;
 pub mod types;
+pub mod triage;
 
 pub use parser::interpret_claim_text;
 pub use types::*;

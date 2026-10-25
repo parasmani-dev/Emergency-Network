@@ -1,0 +1,37 @@
+{
+  "base_commit": "2366c1ff92a518c1900f034011b31ec83a79ba71",
+  "version_name": "0.10.0-mci-triage",
+  "version_code": 10,
+  "apk_bytes": 10836756,
+  "apk_sha256": "aad2da0bc83cef6cfd2247483d76f4367cc7e3efd4b3672a2d5bb9ad3ad069b6",
+  "rust_tests_passed": 115,
+  "python_checks_passed": 60,
+  "android_jvm": {
+    "tests": 109,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "lint_errors": 0,
+  "lint_warnings": 68,
+  "native_abis": [
+    "arm64-v8a",
+    "x86_64"
+  ],
+  "elf_16k_alignment": "PASS",
+  "zip_16k_alignment": "PASS",
+  "apk_signature_v2": "PASS",
+  "final_emulator": {
+    "status": "PASS",
+    "tests": 27,
+    "seconds": 229.264,
+    "device": "emulator-5556",
+    "evidence": "mci-v010-final-emulator-checks.json"
+  },
+  "physical_bluetooth": "UNVERIFIED",
+  "physical_qr_and_clinical_usability": "UNVERIFIED",
+  "scope": "Offline research prototype; no clinical certification or automatic death declaration. Full signed QR image decode is emulator evidence, not physical scanning latency.",
+  "no_internet_permission": "PASS (final APK aapt2 permission dump)",
+  "qr_dependency_sha256": "8d8064c1636fdaef7189dd9055c7d59950a8940a12f2293956446ec3c109fd82",
+  "bundled_qr_license": "PASS"
+}

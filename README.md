@@ -4,7 +4,9 @@
 
 An Android-first research project for coordinating victims and volunteer responders over peer-to-peer radio links during disasters. The goal is **human-confirmed assistance** despite uncertain information, hazards, limited batteries and malicious participants.
 
-**Current stage: version 0.9.0 Easy Connect research build.** Open **Connect phones**: one phone chooses **Find nearby phones**, the other chooses **Make this phone visible**. Android handles discovery/pairing inside the setup flow; approved phone keys are remembered for reconnects. A fresh readiness exchange prevents report synchronization before both sides approve. [New connection guide](docs/EASY-CONNECT.md) · [Verification evidence](docs/qa/EASY-CONNECT-V09-CHECKPOINT.md). **Update every phone to 0.9.0 together without uninstalling.** Physical radio quality/range still requires phone testing.
+**Current stage: version 0.10.0 offline casualty census research build.** The Hub now has a pinned color census, English/Hindi/Hinglish assessment wizard, signed anonymous casualty tags, causal reassessments, and offline QR handover/import. Clinical decisions run in Rust through real JNI. Unknown, pediatric and conflicting cases require trained review; the app does not declare death. [Usage and limits](docs/MCI-TRIAGE.md) · [Verification](docs/qa/MCI-V010-CHECKPOINT.md). **Update every phone together without uninstalling.**
+
+Version 0.9 Easy Connect remains included: one phone chooses **Find nearby phones**, the other **Make this phone visible**. Android handles discovery/pairing inside the flow; approved keys are remembered. [Connection guide](docs/EASY-CONNECT.md). Physical radio quality/range still requires phone testing.
 
 Version 0.8 features remain included: Command/Authority, offline local key approval, signed responses/advisories, clause interpretation, responder withdrawal/replacement and resolved history. [Command and relief guide](docs/COMMAND-AND-RELIEF.md). Local key approval does not prove government accreditation.
 
@@ -34,14 +36,14 @@ The latest combined build passed these checks locally:
 
 | Component | Evidence |
 | --- | --- |
-| Kotlin protocol, lifecycle, profiles, alerts, group routing and transport regressions | 101 JVM tests |
-| Android UI, real JNI, Keystore, storage, profiles and notifications | 23 emulator instrumentation tests |
-| Rust domain, core, simulator, transport and native bridge | 106 tests |
+| Kotlin protocol, lifecycle, profiles, alerts, group routing and transport regressions | 109 JVM tests |
+| Android UI, real JNI, Keystore, storage, profiles and notifications | 27 emulator instrumentation tests |
+| Rust domain, core, simulator, transport and native bridge | 115 tests |
 | Shared structural/policy fixtures | 60 Python checks |
 | APK packaging | ARM64 + x86_64, ELF/ZIP 16-KiB alignment and signing passed |
 | Physical multi-phone groups, configured phone PIN/biometrics and audible sound | Still require phone checks |
 
-Tests cover specific cases, not proof of zero bugs. [Exact commands, fixes and limits](docs/qa/COMMAND-V08-CHECKPOINT.md).
+Tests cover specific cases, not proof of zero bugs. [Exact commands, fixes and limits](docs/qa/MCI-V010-CHECKPOINT.md).
 
 [Phone installation and test checklist](docs/PHONE-CHECKLIST.md) · [Integration review and fixes](docs/build/ANDROID-INTEGRATION.md)
 

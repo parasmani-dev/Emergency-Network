@@ -11,8 +11,8 @@ android {
         applicationId = "org.emergencynetwork.app"
         minSdk = 26
         targetSdk = 34
-        versionCode = 9
-        versionName = "0.9.0-easy-connect"
+        versionCode = 10
+        versionName = "0.10.0-mci-triage"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
@@ -57,6 +57,7 @@ val verifyNativeLibraries by tasks.registering {
 tasks.named("preBuild").configure { dependsOn(verifyNativeLibraries) }
 
 dependencies {
+    implementation(files("libs/zxing-core-3.5.3.jar"))
     implementation("androidx.core:core-ktx:1.12.0")
     implementation("androidx.appcompat:appcompat:1.6.1")
     implementation("com.google.android.material:material:1.11.0")

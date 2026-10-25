@@ -33,6 +33,7 @@ class PeerActivity:LocalAccessActivity() {
     private lateinit var identity:TextView
     private var working=false
     private var showingProfile=false
+    private lateinit var triage:org.emergencynetwork.app.triage.TriagePanel
     private var showResolved=false
     private lateinit var myName:TextView
     private val locked:()->Unit={if(LocalAccess.required(this)){peers?.close();peers=null;if(::connection.isInitialized)connection.text=t("App locked. Unlock and restart sharing to reconnect.","ऐप लॉक है। अनलॉक करके साझाकरण फिर शुरू करें।")}}
@@ -67,12 +68,14 @@ class PeerActivity:LocalAccessActivity() {
         button(identityPanel,t("Alerts & sounds","अलर्ट और आवाज़")){ProfileDialogs.alerts(this)}
         identity=label(identityPanel,t("Loading device identity…","डिवाइस पहचान लोड हो रही है…"),12f)
         label(identityPanel,t("Compare the device key in person. Keys do not verify identity or qualifications. No end-to-end relay encryption yet. Use fictional test data only.","डिवाइस कुंजी सामने मिलाएँ। कुंजी पहचान या योग्यता साबित नहीं करती। रिले एन्क्रिप्शन अभी नहीं है। केवल काल्पनिक परीक्षण डेटा इस्तेमाल करें।"),13f)
+        triage=org.emergencynetwork.app.triage.TriagePanel(this){block->action(success=t("Observation saved locally. Individual radio delivery is not confirmed.","अवलोकन स्थानीय रूप से सहेजा गया। अलग रेडियो प्राप्ति की पुष्टि नहीं है।"),block=block)}
+        root.addView(triage.cards)
         label(root,t("Shared reports","साझा रिपोर्ट"),22f)
         button(root,t("Active / resolved history","सक्रिय / पूरे अनुरोध")){showResolved=!showResolved;render()}
         summary=label(root,t("Loading saved reports…","सहेजी रिपोर्ट लोड हो रही हैं…"),13f)
         list=NetworkUi.column(this);root.addView(list)
         NetworkUi.shell(this,t("Your community, connected","आपका समूह, एक साथ"),t("Offline help • Human decisions • Shared evidence","ऑफलाइन मदद • मानवीय निर्णय • साझा प्रमाण"),0,scroll,
-            t("New report for the connected group","जुड़े समूह के लिए नई रिपोर्ट") to {reportDialog()})
+            t("New report for the connected group","जुड़े समूह के लिए नई रिपोर्ट") to {reportDialog()},status=triage.banner)
         worker.execute {
             try {
                 NativeCore.selfTest(filesDir)
@@ -121,12 +124,12 @@ class PeerActivity:LocalAccessActivity() {
             .setPositiveButton(t("Share signed review","हस्ताक्षर समीक्षा साझा करें")){_,_->val text=note.text.toString();action{session!!.review(view.report.id,target,rating.selectedItemPosition+1,text)}}.setNegativeButton(t("Cancel","रद्द"),null).show()
     }
     private fun connectionDialog(){phoneConnections.show()}
-    private fun action(announce:Boolean=true,block:()->Unit) {
+    private fun action(announce:Boolean=true,success:String?=null,block:()->Unit) {
         if(session==null || working || session!!.profile()==null || (LocalAccess.required(this) && !LocalAccess.unlocked)){notice(t("Wait for the current action to finish.","वर्तमान कार्रवाई पूरी होने दें।"));return}
         working=true
         worker.execute {
             val error=runCatching{block()}.exceptionOrNull()
-            runOnUiThread {if(!isDestroyed){working=false;render();if(error!=null)notice(error.message?:"Action failed") else if(announce)notice(t("Saved. Peer receipt stays pending until the other phone acknowledges.","सहेजा गया। दूसरे फ़ोन की पुष्टि तक प्राप्ति लंबित रहेगी।"))}}
+            runOnUiThread {if(!isDestroyed){working=false;render();if(error!=null)notice(error.message?:"Action failed") else if(announce)notice(success?:t("Saved. Peer receipt stays pending until the other phone acknowledges.","सहेजा गया। दूसरे फ़ोन की पुष्टि तक प्राप्ति लंबित रहेगी।"))}}
         }
     }
     private fun hasPermission()=Build.VERSION.SDK_INT<31 || listOf(Manifest.permission.BLUETOOTH_CONNECT,Manifest.permission.BLUETOOTH_SCAN,Manifest.permission.BLUETOOTH_ADVERTISE).all{checkSelfPermission(it)==PackageManager.PERMISSION_GRANTED}
@@ -207,6 +210,7 @@ class PeerActivity:LocalAccessActivity() {
     private fun render() {
         val s=session?:return
         renderPeers()
+        triage.render(s)
         val allViews=s.views()
         val views=allViews.filter{if(showResolved)it.resolved else !it.resolved}
         myName.text=s.profile()?.let{named(s.signer.actor)}?:t("Set up your local profile","स्थानीय प्रोफ़ाइल बनाएँ")

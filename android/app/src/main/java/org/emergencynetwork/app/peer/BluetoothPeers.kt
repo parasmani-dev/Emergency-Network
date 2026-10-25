@@ -41,7 +41,7 @@ class BluetoothPeers(
     fun start(autoReconnect:Boolean=true) {
         check(!io.isShutdown) { "Create a new sharing session after stopping" }
         if (!running.compareAndSet(false, true)) return
-        try { server = adapter.listenUsingRfcommWithServiceRecord("EmergencyNetworkPeer4", uuid) }
+        try { server = adapter.listenUsingRfcommWithServiceRecord("EmergencyNetworkPeer5", uuid) }
         catch (e: Exception) { running.set(false); throw e }
         io.execute {
             while (running.get()) {

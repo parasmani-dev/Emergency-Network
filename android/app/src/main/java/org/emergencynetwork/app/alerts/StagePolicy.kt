@@ -25,6 +25,7 @@ object StagePolicy {
         events.filter{it.kind=="REVIEW"}.map{it.detail}.distinct().forEach { target ->
             SharedProfiles.reviews(events,views,target).forEach{out+=StageAlert(it.id,it.incident,"REVIEW")}
         }
+        events.filter{it.kind in setOf("CASUALTY_TRIAGE","TRIAGE_UPDATE")}.forEach{out+=StageAlert(it.id,it.incident,it.kind)}
         return out
     }
     fun changes(before:List<PeerEvent>,beforeViews:List<IncidentView>,after:List<PeerEvent>,afterViews:List<IncidentView>):List<StageAlert> {
@@ -34,6 +35,8 @@ object StagePolicy {
     fun title(kind:String,hi:Boolean=false):String {
         val pair=when(kind) {
             "CONFLICT" -> "Conflicting assignments — coordinate before moving" to "नियुक्ति में टकराव — चलने से पहले बात करें"
+            "CASUALTY_TRIAGE" -> "New casualty observation received" to "घायल का नया अवलोकन मिला"
+            "TRIAGE_UPDATE" -> "Casualty reassessment received" to "घायल की पुनः जाँच मिली"
             "REPORT" -> "New help request" to "मदद की नई रिपोर्ट"
             "VOLUNTEER" -> "Someone volunteered" to "स्वयंसेवा का प्रस्ताव मिला"
             "ASSIGN" -> "A helper was selected" to "सहायक का चयन हुआ"

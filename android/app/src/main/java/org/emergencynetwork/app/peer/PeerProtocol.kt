@@ -21,7 +21,9 @@ data class PeerEvent(val id: String, val kind: String, val incident: String, val
     fun verified(): Boolean = runCatching {
         require(id == UUID.fromString(id).toString() && incident == UUID.fromString(incident).toString())
         require(kind in KINDS && ref.length <= 36 && text.codePointCount(0,text.length) <= 500 && detail.codePointCount(0,detail.length) <= 256 && level.length <= 128)
-        if(kind in setOf("OFFICIAL_DISPATCH","OFFICIAL_ADVISORY")) {
+        if(kind in setOf("CASUALTY_TRIAGE","TRIAGE_UPDATE")) {
+            org.emergencynetwork.app.triage.TriageWire.validate(this)
+        } else if(kind in setOf("OFFICIAL_DISPATCH","OFFICIAL_ADVISORY")) {
             require(ref==UUID.fromString(ref).toString())
             org.emergencynetwork.app.authority.AuthorityPolicy.validate(this)
         } else if(kind in setOf("PROFILE","REVIEW")) {
@@ -46,7 +48,7 @@ data class PeerEvent(val id: String, val kind: String, val incident: String, val
     }.getOrDefault(false)
     companion object {
         const val MAX_EVENT = 4096
-        val KINDS = setOf("REPORT", "VOLUNTEER", "ASSIGN", "ARRIVAL", "CONFIRM", "CARE", "OUTCOME", "WITNESS", "RECEIPT", "UNSAFE", "HAZARD", "HAZARD_UPDATE", "HAZARD_CLEAR", "PROFILE", "REVIEW", "WITHDRAW", "OFFICIAL_DISPATCH", "OFFICIAL_ADVISORY")
+        val KINDS = setOf("CASUALTY_TRIAGE", "TRIAGE_UPDATE", "REPORT", "VOLUNTEER", "ASSIGN", "ARRIVAL", "CONFIRM", "CARE", "OUTCOME", "WITNESS", "RECEIPT", "UNSAFE", "HAZARD", "HAZARD_UPDATE", "HAZARD_CLEAR", "PROFILE", "REVIEW", "WITHDRAW", "OFFICIAL_DISPATCH", "OFFICIAL_ADVISORY")
         fun decode(bytes: ByteArray): PeerEvent {
             require(bytes.size <= MAX_EVENT)
             return DataInputStream(ByteArrayInputStream(bytes)).use { input ->
@@ -134,6 +136,8 @@ class PeerLedger(initial: List<PeerEvent> = emptyList()) {
         require(event.verified())
         val previous=events[event.id]
         if(previous!=null) { require(previous.encode().contentEquals(event.encode()));return false }
+        require(event.kind !in org.emergencynetwork.app.triage.TriageWire.kinds || events.values.count { it.kind in org.emergencynetwork.app.triage.TriageWire.kinds }<128) { "Casualty history capacity reached (128); existing tags retained" }
+        require(event.kind!="CASUALTY_TRIAGE" || events.values.count { it.kind=="CASUALTY_TRIAGE" }<64) { "Casualty tag capacity reached (64)" }
         require(events.size<512) { "Event capacity reached; existing history preserved" }
         require(event.kind!="REPORT" || events.values.count { it.kind=="REPORT" }<32) { "Shared report capacity reached (32); existing history preserved" }
         require(event.kind!="HAZARD" || events.values.count{it.kind=="HAZARD"}<24) { "Shared hazard capacity reached (24); existing history preserved" }
