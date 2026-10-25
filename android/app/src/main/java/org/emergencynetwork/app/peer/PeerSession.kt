@@ -14,6 +14,7 @@ class PeerSession(private val context:Context, keyAlias:String="emergency-peer-v
     val signer:PeerSigner
     private var ledger:PeerLedger
     var outgoing:((PeerEvent)->Unit)?=null
+    var meshOutgoing:((PeerEvent, String?)->Unit)?=null
     var changed:(()->Unit)?=null
     init {
         val store=KeyStore.getInstance("AndroidKeyStore").apply{load(null)}
@@ -34,7 +35,7 @@ class PeerSession(private val context:Context, keyAlias:String="emergency-peer-v
     }
     @Synchronized fun snapshot()=ledger.snapshot()
     @Synchronized fun views()=ledger.views()
-    @Synchronized fun receive(event:PeerEvent) {
+    @Synchronized fun receive(event:PeerEvent, sourcePeer:String?=null) {
         val next=ledger.fork()
         if(!next.merge(event))return
         val bytes=ByteArrayOutputStream().also { buffer ->
@@ -50,7 +51,7 @@ class PeerSession(private val context:Context, keyAlias:String="emergency-peer-v
         // AtomicFile logs some replacement failures rather than throwing. Never ACK
         // until a bounded read-back proves the exact committed snapshot is readable.
         file.openRead().use { require(it.readBytesBounded(bytes.size+1).contentEquals(bytes)){"Storage verification failed; no receipt sent"} }
-        ledger=next;outgoing?.invoke(event);changed?.invoke()
+        ledger=next;outgoing?.invoke(event);meshOutgoing?.invoke(event,sourcePeer);changed?.invoke()
         if(event.kind=="REPORT" && event.actor!=signer.actor && ledger.snapshot().none {it.kind=="RECEIPT" && it.actor==signer.actor && it.ref==event.id})
             publish("RECEIPT",event.incident,event.id)
     }
@@ -60,7 +61,7 @@ class PeerSession(private val context:Context, keyAlias:String="emergency-peer-v
         return output.toByteArray()
     }
     @Synchronized fun publish(kind:String,incident:String?=null,ref:String="",text:String="",detail:String="",level:String="") {
-        receive(signer.event(kind,incident,ref,text,detail,level))
+        receive(signer.event(kind,incident,ref,text,detail,level), null)
     }
     @Synchronized fun volunteer(id:String,skills:String,reason:String) {
         val view=views().first{it.report.id==id}

@@ -39,13 +39,13 @@ class PeerActivity:AppCompatActivity() {
         super.onCreate(state)
         val scroll=ScrollView(this);val root=column();scroll.addView(root);setContentView(scroll)
         label(root,t("Emergency Network · Bluetooth","आपातकालीन नेटवर्क · ब्लूटूथ"),24f)
-        label(root,t("Research build. Keep this screen open while sharing. Only share fictional test data with phones you trust. Connected group members can read the reports and signed history; there is no end-to-end relay encryption yet.","परीक्षण ऐप। साझा करते समय यह स्क्रीन खुली रखें। केवल भरोसेमंद फ़ोन से काल्पनिक रिपोर्ट साझा करें। जुड़े समूह में रिपोर्ट और इतिहास पढ़ा जा सकता है; रिले एन्क्रिप्शन अभी नहीं है।"),14f)
+        label(root,t("Research build. Foreground sharing only. Keep this screen open while sharing. Only share fictional test data with phones you trust. Connected group members can read the reports and signed history; there is no end-to-end relay encryption yet.","परीक्षण ऐप। केवल फ़ोरग्राउंड साझाकरण। साझा करते समय यह स्क्रीन खुली रखें। केवल भरोसेमंद फ़ोन से काल्पनिक रिपोर्ट साझा करें। जुड़े समूह में रिपोर्ट और इतिहास पढ़ा जा सकता है; रिले एन्क्रिप्शन अभी नहीं है।"),14f)
         identity=label(root,t("Loading device identity…","डिवाइस पहचान लोड हो रही है…"),12f)
         connection=label(root,t("Bluetooth sharing stopped. Reports are queued locally.","ब्लूटूथ साझाकरण बंद है। रिपोर्ट इस फ़ोन पर सहेजी जाएँगी।"))
         button(root,t("1 · Pair phones in Bluetooth settings","1 · सेटिंग्स में फ़ोन पेयर करें")){startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS))}
         button(root,t("2 · Start / allow Bluetooth sharing","2 · ब्लूटूथ साझाकरण शुरू करें")){startSharing()}
         button(root,t("3 · Connect a paired phone","3 · पेयर किए फ़ोन से जुड़ें")){choosePeer()}
-        button(root,t("Stop sharing","साझाकरण बंद करें")){peers?.close();peers=null;connection.text=t("Stopped. History is retained; reconnect to sync.","बंद। इतिहास सुरक्षित है; सिंक करने के लिए फिर जुड़ें।")}
+        button(root,t("Stop sharing","साझाकरण बंद करें")){peers?.close();peers=null;connection.text=t("Stopped. History is retained; reconnect to sync.","बंद। इतिहास सुरक्षित है; सिंक करने के लिए फिर जुड़ें।");render()}
         button(root,t("New report for the connected group","जुड़े समूह के लिए नई रिपोर्ट")){reportDialog()}
         button(root,t("Shared hazards and proposed paths","साझा खतरे और प्रस्तावित रास्ते")){startActivity(Intent(this,HazardActivity::class.java))}
         button(root,t("Previous local-only reports (not shared)","पुरानी स्थानीय रिपोर्ट (साझा नहीं)")){startActivity(Intent(this,MainActivity::class.java))}
@@ -56,6 +56,7 @@ class PeerActivity:AppCompatActivity() {
                 NativeCore.selfTest(filesDir)
                 val loaded=PeerSession(applicationContext)
                 loaded.changed={HazardBridge.changed();runOnUiThread{if(!isDestroyed)render()}}
+                loaded.meshOutgoing={event,sourceAddr->peers?.broadcast(event,excludeAddress=sourceAddr)}
                 loaded.outgoing={peers?.broadcast(it)}
                 runOnUiThread {if(!isDestroyed){session=loaded;HazardBridge.attach(loaded);identity.text=t("This device key (compare in person):\n","इस डिवाइस की कुंजी (सामने मिलाएँ):\n")+loaded.signer.actor;render()}}
             }catch(e:Exception){runOnUiThread{connection.text=t("History/identity could not load. Existing data is preserved. ","इतिहास/पहचान लोड नहीं हुई। पुराना डेटा सुरक्षित है। ")+e.message}}
@@ -79,8 +80,9 @@ class PeerActivity:AppCompatActivity() {
         if(adapter==null){notice(t("This device has no Bluetooth adapter.","इस डिवाइस में ब्लूटूथ नहीं है।"));return}
         if(!adapter.isEnabled){notice(t("Turn Bluetooth on in settings, then tap Start again.","सेटिंग्स में ब्लूटूथ चालू करें, फिर शुरू करें।"));startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS));return}
         try {
-            val network=BluetoothPeers(adapter,{session!!.snapshot()},{session!!.receive(it)},
-                {message->runOnUiThread{if(!isDestroyed)connection.text=message}},
+            val network=BluetoothPeers(adapter,{session!!.snapshot()},
+                {event,sourceAddr->session!!.receive(event,sourceAddr)},
+                {message->runOnUiThread{if(!isDestroyed){connection.text=message;render()}}},
                 {device,reply->runOnUiThread {
                     if(isDestroyed)reply(false) else AlertDialog.Builder(this)
                         .setTitle(t("Allow this paired phone?","इस पेयर किए फ़ोन को अनुमति दें?"))
@@ -134,12 +136,34 @@ class PeerActivity:AppCompatActivity() {
     private fun render() {
         val s=session?:return
         list.removeAllViews()
+
+        val peerList = peers?.peersList() ?: emptyList()
+        if (peerList.isNotEmpty()) {
+            val connectedCount = peerList.count { it.state == PeerLinkState.CONNECTED }
+            label(list, t("Direct Bluetooth Peers ($connectedCount/4 connected):", "सीधे जुड़े ब्लूटूथ फ़ोन ($connectedCount/4 जुड़े):"), 18f)
+            peerList.forEach { p ->
+                val pCard = column()
+                pCard.setBackgroundColor(getColor(R.color.card_background))
+                list.addView(pCard)
+                val stateStr = when(p.state) {
+                    PeerLinkState.CONNECTED -> t("CONNECTED", "जुड़ा हुआ")
+                    PeerLinkState.CONNECTING -> t("CONNECTING…", "जुड़ रहा है…")
+                    PeerLinkState.RECONNECTING -> t("RECONNECTING (backoff ${p.nextRetrySec}s, try ${p.reconnectAttempt}/5)", "पुनः प्रयास (${p.nextRetrySec}s, प्रयास ${p.reconnectAttempt}/5)")
+                    PeerLinkState.DISCONNECTED -> t("DISCONNECTED", "अलग हुआ")
+                }
+                label(pCard, "${p.name} · ${p.address} — $stateStr", 16f)
+                if (p.actor != null) label(pCard, t("Device key: ", "डिवाइस कुंजी: ") + p.actor.take(16) + "…", 12f)
+                label(pCard, t("Frames: sent ${p.framesSent} | received ${p.framesReceived}", "फ़्रेम: भेजा ${p.framesSent} | मिला ${p.framesReceived}"), 12f)
+            }
+        }
+
         if(s.views().isEmpty())label(list,t("No shared reports yet. Create one, then connect another phone.","अभी साझा रिपोर्ट नहीं है। रिपोर्ट बनाएँ, फिर दूसरा फ़ोन जोड़ें।"))
         s.views().reversed().forEach {view->
             val card=column();card.setBackgroundColor(getColor(R.color.card_background));list.addView(card)
             label(card,"${view.report.level} · ${view.report.text}",20f)
             label(card,t("Location (unverified): ","स्थान (अप्रमाणित): ")+view.report.detail.ifBlank{t("Unknown","अज्ञात")})
             label(card,view.status)
+            label(card,t("Delivery status: ","वितरण स्थिति: ")+view.deliveryStatus(),13f)
             label(card,t("Why / evidence: ","क्यों / प्रमाण: ")+view.explanation(),14f)
             label(card,t("Reported by device ","रिपोर्ट करने वाली डिवाइस ")+view.report.actor.take(12)+" · "+view.report.id.take(8),12f)
             button(card,t("Explain parsing and show signed history","पार्सिंग समझें और हस्ताक्षर इतिहास देखें")){details(view)}
@@ -195,5 +219,5 @@ class PeerActivity:AppCompatActivity() {
                 .setMessage(view.explanation()+"\n\n"+t("Rule-based parsing; no medical diagnosis. Negated claims are not capabilities. No recognized word means unknown, not safe.","नियम आधारित पार्सिंग; चिकित्सा निदान नहीं। नकारा दावा क्षमता नहीं है। शब्द न मिलना अज्ञात है, सुरक्षित नहीं।")+"\n"+parsed.ifBlank{"No known claims found / कोई ज्ञात दावा नहीं"}+"\n\nSigned device history (not verified human identities):\n"+history).setPositiveButton("OK",null).show()}
         }
     }
-    override fun onDestroy(){HazardBridge.detach(session);peers?.close();peers=null;session?.changed=null;session?.outgoing=null;worker.shutdown();super.onDestroy()}
+    override fun onDestroy(){HazardBridge.detach(session);peers?.close();peers=null;session?.changed=null;session?.outgoing=null;session?.meshOutgoing=null;worker.shutdown();super.onDestroy()}
 }

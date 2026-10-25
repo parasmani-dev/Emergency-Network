@@ -86,6 +86,12 @@ data class IncidentView(val report:PeerEvent, val events:List<PeerEvent>,val cap
     val unsafe get() = events.filter { it.kind=="UNSAFE" }
     val witnesses get() = events.filter { it.kind=="WITNESS" && it.ref==report.id && it.actor!=report.actor }.distinctBy { it.actor }
     val receipts get() = events.filter { it.kind=="RECEIPT" && it.ref==report.id && it.actor!=report.actor }.distinctBy { it.actor }
+    val receiptActors: List<String> get() = receipts.map { it.actor.take(12) }
+    fun deliveryStatus(): String = if (receipts.isEmpty()) {
+        "Radio sent — awaiting storage receipt from peer device"
+    } else {
+        "Storage acknowledged by ${receipts.size} peer device(s) [${receiptActors.joinToString(", ")}]; storage receipt only, not consent or rescue"
+    }
     val status: String get() = when {
         assignments.size>1 -> "CONFLICT — multiple assignments; ${arrivals.size} arrival record(s) protected. Contact reporter; do not remotely cancel."
         capacityConflict -> "CAPACITY CONFLICT — this device is assigned to another unresolved report. Contact reporters; preserve recorded arrivals."
