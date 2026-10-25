@@ -13,7 +13,11 @@ pub const MAX_WITNESSES_PER_RELAY_CLUSTER: usize = 2;
 pub fn calculate_effective_witnesses(witnesses: &[WitnessObservation]) -> usize {
     let mut clusters: Vec<(String, usize)> = Vec::new();
 
-    for w in witnesses {
+    // A key contributes at most once even if replayed through different relays.
+    for (index, w) in witnesses.iter().enumerate() {
+        if witnesses[..index].iter().any(|prior| prior.witness_pubkey == w.witness_pubkey) {
+            continue;
+        }
         if let Some((_, count)) = clusters.iter_mut().find(|(r, _)| r == &w.relay_hop_identifier) {
             *count += 1;
         } else {

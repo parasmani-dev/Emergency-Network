@@ -1,0 +1,17 @@
+name: Domain Rust checks
+on:
+  push:
+    branches: [main, team/domain, fix/domain-build]
+    paths: ['domain/**', 'test-vectors/**', '.github/workflows/domain.yml']
+  pull_request:
+    paths: ['domain/**', 'test-vectors/**', '.github/workflows/domain.yml']
+permissions:
+  contents: read
+jobs:
+  domain:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.96.0
+      - run: cargo test --locked --manifest-path domain/Cargo.toml --no-fail-fast
+      - run: cargo check --locked --manifest-path domain/Cargo.toml --lib
