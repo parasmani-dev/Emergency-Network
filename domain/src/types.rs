@@ -25,6 +25,7 @@ pub enum TimestampType {
 
 /// Hybrid monotonic and bounded uncertainty time record.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct TimeRecord {
     pub timestamp_type: TimestampType,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -37,6 +38,7 @@ pub struct TimeRecord {
 
 /// Sensor or estimate location record.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct LocationEstimate {
     pub latitude: f64,
     pub longitude: f64,
@@ -56,6 +58,7 @@ pub enum LocationSource {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct ExtractedClaim {
     pub tag: String,
     pub confidence: f64,
@@ -80,6 +83,7 @@ pub enum ReporterRole {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct IncidentReportPayload {
     pub raw_text: String,
     pub extracted_claims: Vec<ExtractedClaim>,
@@ -97,6 +101,7 @@ pub enum CapabilityEvidence {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct OfferPayload {
     pub capabilities: Vec<String>,
     pub capability_evidence: CapabilityEvidence,
@@ -105,6 +110,7 @@ pub struct OfferPayload {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct AcceptPayload {
     pub offer_event_id: String,
     pub human_confirmation_flag: bool,
@@ -114,6 +120,7 @@ pub struct AcceptPayload {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct ConfirmPayload {
     pub responder_pubkey: String,
     pub accept_event_id: String,
@@ -122,6 +129,7 @@ pub struct ConfirmPayload {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct EnRoutePayload {
     pub estimated_arrival_ms: u64,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -137,6 +145,7 @@ pub enum ArrivalVerificationLevel {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct ArrivedPayload {
     pub verification_level: ArrivalVerificationLevel,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -155,6 +164,7 @@ pub enum OnSceneSeverity {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct EngagedPayload {
     pub resources_deployed: Vec<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -171,6 +181,7 @@ pub enum ResolutionType {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct ResolvedPayload {
     pub resolution_type: ResolutionType,
     pub summary: String,
@@ -186,6 +197,7 @@ pub enum DeclineReason {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct DeclinedPayload {
     pub decline_reason: DeclineReason,
 }
@@ -199,23 +211,27 @@ pub enum ExpirationReason {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct ExpiredPayload {
     pub expired_event_id: String,
     pub reason: ExpirationReason,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct UnreachablePayload {
     pub target_pubkey: String,
     pub observation_window_ms: u64,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct CanceledPayload {
     pub cancellation_reason: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct StandDownReqPayload {
     pub incident_id: String,
     pub responder_pubkey: String,
@@ -223,6 +239,7 @@ pub struct StandDownReqPayload {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct StandDownAckPayload {
     pub incident_id: String,
     pub acknowledged: bool,
@@ -230,6 +247,7 @@ pub struct StandDownAckPayload {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct HandoverPayload {
     pub previous_responder_pubkey: String,
     pub new_responder_pubkey: String,
@@ -248,6 +266,7 @@ pub enum DisputeType {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct DisputedPayload {
     pub competing_event_ids: Vec<String>,
     pub dispute_type: DisputeType,
@@ -277,6 +296,7 @@ pub enum EventType {
 
 /// Canonical Event Envelope encapsulating all protocol messages.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct EventEnvelope {
     pub protocol_version: String,
     pub event_id: String,
@@ -284,6 +304,7 @@ pub struct EventEnvelope {
     pub event_type: EventType,
     pub sender_pubkey: String,
     pub session_id: String,
+    #[serde(deserialize_with = "deserialize_sequence_number")]
     pub sequence_num: u64,
     pub time_record: TimeRecord,
     pub causal_parents: Vec<String>,
@@ -291,4 +312,42 @@ pub struct EventEnvelope {
     pub disclosure_class: DisclosureClass,
     pub payload: serde_json::Value,
     pub signature: String,
+}
+
+// JSON Schema integers include 1.0 and 1e0. Preserve exact decimal text rather
+// than converting through f64, which could round an out-of-range sequence.
+fn deserialize_sequence_number<'de, D: serde::Deserializer<'de>>(
+    deserializer: D,
+) -> Result<u64, D::Error> {
+    use serde::de::Error;
+    let number = serde_json::Number::deserialize(deserializer)?;
+    let text = number.to_string();
+    let (mantissa, exponent) = text.split_once(['e', 'E']).unwrap_or((&text, "0"));
+    let exponent: i32 = exponent.parse().map_err(D::Error::custom)?;
+    let negative = mantissa.starts_with('-');
+    let unsigned = mantissa.trim_start_matches('-');
+    let fractional = unsigned
+        .split_once('.')
+        .map_or(0, |(_, fraction)| fraction.len());
+    let mut digits = unsigned.replace('.', "");
+    if digits.chars().all(|c| c == '0') {
+        return Ok(0);
+    }
+    if negative {
+        return Err(D::Error::custom("negative sequence"));
+    }
+    let shift = i64::from(exponent) - fractional as i64;
+    if shift < 0 {
+        let remove = usize::try_from(-shift).map_err(D::Error::custom)?;
+        if remove >= digits.len() || !digits[digits.len() - remove..].chars().all(|c| c == '0') {
+            return Err(D::Error::custom("fractional sequence"));
+        }
+        digits.truncate(digits.len() - remove);
+    } else {
+        if shift > 20 {
+            return Err(D::Error::custom("sequence overflow"));
+        }
+        digits.push_str(&"0".repeat(shift as usize));
+    }
+    digits.parse().map_err(D::Error::custom)
 }

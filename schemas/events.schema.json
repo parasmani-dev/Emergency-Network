@@ -120,10 +120,10 @@
           "enum": ["APPROX_WALL_CLOCK", "LOCAL_MONOTONIC_ONLY", "REBOOT_UNCERTAIN"]
         },
         "approx_epoch_ms": {
-          "type": "integer"
+          "type": ["integer", "null"]
         },
         "uncertainty_ms": {
-          "type": "integer",
+          "type": ["integer", "null"],
           "minimum": 0
         },
         "monotonic_ms": {

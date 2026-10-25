@@ -29,6 +29,59 @@ fn approx_sqrt(val: f64) -> f64 {
     x
 }
 
+// Snapshot replay is idempotent. Newest local observation wins; conflicting
+// equally fresh snapshots fail closed to UNKNOWN rather than input-order choice.
+fn normalize_responders(responders: &[ResponderSnapshot]) -> Vec<ResponderSnapshot> {
+    let mut groups: std::collections::BTreeMap<&str, Vec<&ResponderSnapshot>> =
+        std::collections::BTreeMap::new();
+    for responder in responders {
+        groups
+            .entry(&responder.responder_pubkey)
+            .or_default()
+            .push(responder);
+    }
+    groups
+        .into_values()
+        .map(|group| {
+            let newest = group
+                .iter()
+                .map(|r| r.last_heartbeat_monotonic_ms)
+                .max()
+                .unwrap();
+            let mut latest: Vec<_> = group
+                .into_iter()
+                .filter(|r| r.last_heartbeat_monotonic_ms == newest)
+                .collect();
+            latest.sort_by_cached_key(|r| serde_json::to_string(r).unwrap_or_default());
+            let mut selected = (*latest[0]).clone();
+            let conflict = latest.iter().any(|r| **r != selected);
+            let mut capabilities: std::collections::BTreeMap<String, ResponderCapability> =
+                std::collections::BTreeMap::new();
+            for capability in &selected.capabilities {
+                capabilities
+                    .entry(capability.tag.clone())
+                    .and_modify(|existing| {
+                        // Duplicating a tag cannot upgrade its evidence. Retain the weaker claim.
+                        let weight = |e| match e {
+                            CapabilityEvidenceLevel::SelfClaimed => 0,
+                            CapabilityEvidenceLevel::PeerWitnessed => 1,
+                            CapabilityEvidenceLevel::CryptographicCredential => 2,
+                        };
+                        if weight(capability.evidence_level) < weight(existing.evidence_level) {
+                            *existing = capability.clone();
+                        }
+                    })
+                    .or_insert_with(|| capability.clone());
+            }
+            selected.capabilities = capabilities.into_values().collect();
+            if conflict {
+                selected.availability_status = AvailabilityStatus::Unknown;
+            }
+            selected
+        })
+        .collect()
+}
+
 /// Evaluates responders against an incident and produces ranked proposals with explicit exclusion reasons.
 pub fn rank_candidates(
     incident: &IncidentSnapshot,
@@ -39,9 +92,20 @@ pub fn rank_candidates(
     let mut excluded_candidates: Vec<ExcludedCandidate> = Vec::new();
 
     // 1. Calculate capability scarcity across the local pool
-    let capability_counts = compute_capability_counts(responders);
+    let normalized = normalize_responders(responders);
+    let fresh_available: Vec<_> = normalized
+        .iter()
+        .filter(|r| {
+            r.availability_status == AvailabilityStatus::Available
+                && r.last_heartbeat_monotonic_ms <= context.evaluation_monotonic_ms
+                && context.evaluation_monotonic_ms - r.last_heartbeat_monotonic_ms
+                    <= context.heartbeat_timeout_ms
+        })
+        .cloned()
+        .collect();
+    let capability_counts = compute_capability_counts(&fresh_available);
 
-    for responder in responders {
+    for responder in &normalized {
         // Check 1: Previously declined
         if incident
             .previously_declined_responders
@@ -91,7 +155,9 @@ pub fn rank_candidates(
         let age_ms = context
             .evaluation_monotonic_ms
             .saturating_sub(responder.last_heartbeat_monotonic_ms);
-        if age_ms > context.heartbeat_timeout_ms {
+        if responder.last_heartbeat_monotonic_ms > context.evaluation_monotonic_ms
+            || age_ms > context.heartbeat_timeout_ms
+        {
             excluded_candidates.push(ExcludedCandidate {
                 responder_pubkey: responder.responder_pubkey.clone(),
                 exclusion_reason: ExclusionReason::StaleAvailability,
@@ -186,7 +252,9 @@ pub fn rank_candidates(
         }
 
         if highest_evidence == CapabilityEvidenceLevel::SelfClaimed {
-            disclaimers.push("UNVERIFIED_SELF_CLAIM: Capability is self-claimed without corroboration".into());
+            disclaimers.push(
+                "UNVERIFIED_SELF_CLAIM: Capability is self-claimed without corroboration".into(),
+            );
         }
 
         // Distance penalty
