@@ -1,0 +1,21 @@
+name: Bounded transport checks
+on:
+  push:
+    branches: [main, build/bounded-transport]
+    paths: ['transport/**', '.github/workflows/transport.yml']
+  pull_request:
+    paths: ['transport/**', '.github/workflows/transport.yml']
+permissions:
+  contents: read
+jobs:
+  transport:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.96.0
+        with:
+          components: rustfmt, clippy
+      - run: cargo fmt --manifest-path transport/Cargo.toml --check
+      - run: cargo test --locked --manifest-path transport/Cargo.toml
+      - run: cargo clippy --locked --manifest-path transport/Cargo.toml --all-targets -- -D warnings
+      - run: cargo run --locked --manifest-path transport/Cargo.toml
