@@ -27,3 +27,12 @@ Status: investigation started. No successful core or APK build recorded yet.
 6. Do not mark Phase 0 complete until reproducible core and APK builds succeed.
 
 Phase 1 can draft platform-neutral logical events while these checks run. Its numeric bounds/wire encoding remain provisional.
+
+## Update: executable platform bootstrap
+
+- Official Rust installer and compiler archive were checked against SHA-256 files retrieved from the official distribution endpoint. An initial in-memory checksum comparison failed; no installer was executed until a file-based comparison succeeded.
+- Rust 1.96.0 GNU Windows is now installed in ignored project-local cache without changing system PATH. Compiler reports 1.96.0 (ac68faa20 2026-05-25).
+- The new platform core and simulator compile, pass 19 tests (10 core + 9 simulator), and pass rustfmt/Clippy checks. This does not verify the upstream candidate or Android.
+- A Temurin JDK was found outside PATH under the user's .jdks directory. Explicit java/javac version commands succeeded with 24.0.2. The candidate CI declares JDK 17; exact upstream Android reproduction is not established.
+- Pinned upstream cargo test --locked --workspace was attempted. Dependency retrieval succeeded, but the host build failed with exit 101: dlltool.exe was not found by dependency compilation. Adding the bundled self-contained tools to process PATH located dlltool, but it then failed creating Windows import libraries with a CreateProcess diagnostic. A complete compatible native GNU toolchain or a verified alternate build environment is still required; no source pin was changed.
+- Android API 37 platform/JDK 17/NDK reproduction and an APK build remain unverified. Phase 0 is not complete.

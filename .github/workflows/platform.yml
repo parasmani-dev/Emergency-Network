@@ -1,0 +1,46 @@
+name: Platform checks
+
+on:
+  push:
+    branches: [main, team/platform, 'platform/**']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  platform:
+    name: Rust platform tests and byte-link demo
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@1.96.0
+        with:
+          components: rustfmt, clippy
+      - name: Formatting
+        run: |
+          cargo fmt --manifest-path core/Cargo.toml --check
+          cargo fmt --manifest-path simulator/Cargo.toml --check
+      - name: Core tests
+        run: cargo test --locked --manifest-path core/Cargo.toml
+      - name: Simulator tests
+        run: cargo test --locked --manifest-path simulator/Cargo.toml
+      - name: Lint platform crates
+        run: |
+          cargo clippy --locked --manifest-path core/Cargo.toml --all-targets -- -D warnings
+          cargo clippy --locked --manifest-path simulator/Cargo.toml --all-targets -- -D warnings
+      - name: Partition/rejoin byte-link demo
+        run: cargo run --locked --manifest-path simulator/Cargo.toml
+      - name: Monitoring script syntax
+        run: python3 -m py_compile scripts/team_status.py
+      - name: Evidence scope
+        if: always()
+        run: |
+          echo '## Scope of these checks' >> "$GITHUB_STEP_SUMMARY"
+          echo 'Platform opaque storage and synthetic byte-link simulation only.' >> "$GITHUB_STEP_SUMMARY"
+          echo 'No domain-contract integration, BLE, APK, medical verification, physical safety or battery result is established.' >> "$GITHUB_STEP_SUMMARY"
