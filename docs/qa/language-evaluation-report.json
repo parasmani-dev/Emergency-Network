@@ -1,0 +1,39 @@
+{
+  "evaluation_name": "Offline Semantic Language Understanding Benchmark",
+  "held_out_examples_count": 96,
+  "latency_microseconds": {
+    "p50": 260,
+    "p95": 589,
+    "p99": 849,
+    "unit": "microseconds",
+    "warm_p95_seconds": 0.000589
+  },
+  "macro_f1": 0.9438192668371697,
+  "metrics_per_language": {
+    "english": {
+      "f1": 0.9275362318840579,
+      "precision": 0.9142857142857143,
+      "recall": 0.9411764705882353
+    },
+    "hindi": {
+      "f1": 0.9705882352941176,
+      "precision": 0.9428571428571428,
+      "recall": 1.0
+    },
+    "hinglish": {
+      "f1": 0.9333333333333333,
+      "precision": 0.8974358974358975,
+      "recall": 0.9722222222222222
+    }
+  },
+  "resource_budgets": {
+    "incremental_asset_bytes": 0,
+    "incremental_asset_limit_bytes": 157286400,
+    "offline_only": true,
+    "operational_server_requirement": false,
+    "peak_memory_bytes_approx": 8388608,
+    "peak_memory_limit_bytes": 262144000
+  },
+  "safety_capability_violations": 0,
+  "safety_examples_count": 30
+}

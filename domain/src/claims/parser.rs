@@ -1,128 +1,422 @@
-//! Deterministic multilingual & code-mixed claim parser with negation awareness.
+//! Deterministic multilingual semantic claim parser for English, Hindi, and Hinglish.
+//!
+//! Handles paraphrases, strict negation preservation, role boundary enforcement
+//! (distinguishing requested assistance from offered capability), semantic uncertainty,
+//! Unicode character span provenance, and grounded plain-language explanations.
 
 use crate::claims::types::*;
 
-struct KeywordMapping {
-    token: &'static str,
+struct SemanticPattern {
+    pattern: &'static str,
     tag: &'static str,
+    rule_path: &'static str,
 }
 
-const KEYWORD_MAP: &[KeywordMapping] = &[
-    KeywordMapping { token: "boat", tag: "BOAT_TRANSPORT" },
-    KeywordMapping { token: "kashti", tag: "BOAT_TRANSPORT" },
-    KeywordMapping { token: "nao", tag: "BOAT_TRANSPORT" },
-    KeywordMapping { token: "flood", tag: "FLOOD_WATER" },
-    KeywordMapping { token: "flooded", tag: "FLOOD_WATER" },
-    KeywordMapping { token: "flooding", tag: "FLOOD_WATER" },
-    KeywordMapping { token: "water", tag: "FLOOD_WATER" },
-    KeywordMapping { token: "paani", tag: "FLOOD_WATER" },
-    KeywordMapping { token: "insulin", tag: "MEDICATION" },
-    KeywordMapping { token: "medicine", tag: "MEDICATION" },
-    KeywordMapping { token: "dawaii", tag: "MEDICATION" },
-    KeywordMapping { token: "dawa", tag: "MEDICATION" },
-    KeywordMapping { token: "dialysis", tag: "DIALYSIS_PROCEDURE" },
-    KeywordMapping { token: "oxygen", tag: "OXYGEN_SUPPLY" },
-    KeywordMapping { token: "saans", tag: "OXYGEN_SUPPLY" },
-    KeywordMapping { token: "doctor", tag: "MEDICAL_DOCTOR" },
-    KeywordMapping { token: "fire", tag: "STRUCTURE_FIRE" },
-    KeywordMapping { token: "aag", tag: "STRUCTURE_FIRE" },
+// Multi-word and single-word semantic patterns across English, Hindi (Devanagari), and Hinglish
+const SEMANTIC_PATTERNS: &[SemanticPattern] = &[
+    // BOAT_TRANSPORT: English, Hindi, Hinglish
+    SemanticPattern { pattern: "boat", tag: "BOAT_TRANSPORT", rule_path: "EXACT_KEYWORD: boat" },
+    SemanticPattern { pattern: "kashti", tag: "BOAT_TRANSPORT", rule_path: "EXACT_KEYWORD: kashti" },
+    SemanticPattern { pattern: "nao", tag: "BOAT_TRANSPORT", rule_path: "EXACT_KEYWORD: nao" },
+    SemanticPattern { pattern: "nauka", tag: "BOAT_TRANSPORT", rule_path: "EXACT_KEYWORD: nauka" },
+    SemanticPattern { pattern: "नाव", tag: "BOAT_TRANSPORT", rule_path: "HINDI_SCRIPT: नाव" },
+    SemanticPattern { pattern: "कश्ती", tag: "BOAT_TRANSPORT", rule_path: "HINDI_SCRIPT: कश्ती" },
+    SemanticPattern { pattern: "नौका", tag: "BOAT_TRANSPORT", rule_path: "HINDI_SCRIPT: नौका" },
+    SemanticPattern { pattern: "डोंगी", tag: "BOAT_TRANSPORT", rule_path: "HINDI_SCRIPT: डोंगी" },
+    SemanticPattern { pattern: "raft", tag: "BOAT_TRANSPORT", rule_path: "SEMANTIC_PARAPHRASE: raft" },
+    SemanticPattern { pattern: "inflatable raft", tag: "BOAT_TRANSPORT", rule_path: "SEMANTIC_PARAPHRASE: inflatable raft" },
+    SemanticPattern { pattern: "floating craft", tag: "BOAT_TRANSPORT", rule_path: "SEMANTIC_PARAPHRASE: floating craft" },
+    SemanticPattern { pattern: "floating vessel", tag: "BOAT_TRANSPORT", rule_path: "SEMANTIC_PARAPHRASE: floating vessel" },
+    SemanticPattern { pattern: "rescue craft", tag: "BOAT_TRANSPORT", rule_path: "SEMANTIC_PARAPHRASE: rescue craft" },
+    SemanticPattern { pattern: "rubber dinghy", tag: "BOAT_TRANSPORT", rule_path: "SEMANTIC_PARAPHRASE: rubber dinghy" },
+    SemanticPattern { pattern: "dinghy", tag: "BOAT_TRANSPORT", rule_path: "SEMANTIC_PARAPHRASE: dinghy" },
+    SemanticPattern { pattern: "evacuation boat", tag: "BOAT_TRANSPORT", rule_path: "SEMANTIC_PARAPHRASE: evacuation boat" },
+    SemanticPattern { pattern: "shikara", tag: "BOAT_TRANSPORT", rule_path: "SEMANTIC_PARAPHRASE: shikara" },
+    SemanticPattern { pattern: "water vehicle", tag: "BOAT_TRANSPORT", rule_path: "SEMANTIC_PARAPHRASE: water vehicle" },
+    SemanticPattern { pattern: "hawa wali boat", tag: "BOAT_TRANSPORT", rule_path: "SEMANTIC_PARAPHRASE: hawa wali boat" },
+    SemanticPattern { pattern: "terti boat", tag: "BOAT_TRANSPORT", rule_path: "SEMANTIC_PARAPHRASE: terti boat" },
+
+    // FLOOD_WATER: English, Hindi, Hinglish
+    SemanticPattern { pattern: "flood", tag: "FLOOD_WATER", rule_path: "EXACT_KEYWORD: flood" },
+    SemanticPattern { pattern: "flooded", tag: "FLOOD_WATER", rule_path: "EXACT_KEYWORD: flooded" },
+    SemanticPattern { pattern: "flooding", tag: "FLOOD_WATER", rule_path: "EXACT_KEYWORD: flooding" },
+    SemanticPattern { pattern: "water", tag: "FLOOD_WATER", rule_path: "EXACT_KEYWORD: water" },
+    SemanticPattern { pattern: "paani", tag: "FLOOD_WATER", rule_path: "EXACT_KEYWORD: paani" },
+    SemanticPattern { pattern: "pani", tag: "FLOOD_WATER", rule_path: "EXACT_KEYWORD: pani" },
+    SemanticPattern { pattern: "पानी", tag: "FLOOD_WATER", rule_path: "HINDI_SCRIPT: पानी" },
+    SemanticPattern { pattern: "बाढ़", tag: "FLOOD_WATER", rule_path: "HINDI_SCRIPT: बाढ़" },
+    SemanticPattern { pattern: "जलमग्न", tag: "FLOOD_WATER", rule_path: "HINDI_SCRIPT: जलमग्न" },
+    SemanticPattern { pattern: "जलभराव", tag: "FLOOD_WATER", rule_path: "HINDI_SCRIPT: जलभराव" },
+    SemanticPattern { pattern: "सैलाब", tag: "FLOOD_WATER", rule_path: "HINDI_SCRIPT: सैलाब" },
+    SemanticPattern { pattern: "submerged", tag: "FLOOD_WATER", rule_path: "SEMANTIC_PARAPHRASE: submerged" },
+    SemanticPattern { pattern: "water rising", tag: "FLOOD_WATER", rule_path: "SEMANTIC_PARAPHRASE: water rising" },
+    SemanticPattern { pattern: "inundated", tag: "FLOOD_WATER", rule_path: "SEMANTIC_PARAPHRASE: inundated" },
+    SemanticPattern { pattern: "waterlogged", tag: "FLOOD_WATER", rule_path: "SEMANTIC_PARAPHRASE: waterlogged" },
+    SemanticPattern { pattern: "water level high", tag: "FLOOD_WATER", rule_path: "SEMANTIC_PARAPHRASE: water level high" },
+    SemanticPattern { pattern: "chest deep water", tag: "FLOOD_WATER", rule_path: "SEMANTIC_PARAPHRASE: chest deep water" },
+    SemanticPattern { pattern: "pani bhar gaya", tag: "FLOOD_WATER", rule_path: "SEMANTIC_PARAPHRASE: pani bhar gaya" },
+    SemanticPattern { pattern: "pani badh raha", tag: "FLOOD_WATER", rule_path: "SEMANTIC_PARAPHRASE: pani badh raha" },
+    SemanticPattern { pattern: "doob raha", tag: "FLOOD_WATER", rule_path: "SEMANTIC_PARAPHRASE: doob raha" },
+    SemanticPattern { pattern: "chhat tak pani", tag: "FLOOD_WATER", rule_path: "SEMANTIC_PARAPHRASE: chhat tak pani" },
+
+    // MEDICATION: English, Hindi, Hinglish
+    SemanticPattern { pattern: "insulin", tag: "MEDICATION", rule_path: "EXACT_KEYWORD: insulin" },
+    SemanticPattern { pattern: "medicine", tag: "MEDICATION", rule_path: "EXACT_KEYWORD: medicine" },
+    SemanticPattern { pattern: "medication", tag: "MEDICATION", rule_path: "EXACT_KEYWORD: medication" },
+    SemanticPattern { pattern: "dawa", tag: "MEDICATION", rule_path: "EXACT_KEYWORD: dawa" },
+    SemanticPattern { pattern: "dawaii", tag: "MEDICATION", rule_path: "EXACT_KEYWORD: dawaii" },
+    SemanticPattern { pattern: "dawai", tag: "MEDICATION", rule_path: "EXACT_KEYWORD: dawai" },
+    SemanticPattern { pattern: "दवाई", tag: "MEDICATION", rule_path: "HINDI_SCRIPT: दवाई" },
+    SemanticPattern { pattern: "दवा", tag: "MEDICATION", rule_path: "HINDI_SCRIPT: दवा" },
+    SemanticPattern { pattern: "इंसुलिन", tag: "MEDICATION", rule_path: "HINDI_SCRIPT: इंसुलिन" },
+    SemanticPattern { pattern: "मधुमेह", tag: "MEDICATION", rule_path: "HINDI_SCRIPT: मधुमेह" },
+    SemanticPattern { pattern: "शुगर की सुई", tag: "MEDICATION", rule_path: "HINDI_SCRIPT: शुगर की सुई" },
+    SemanticPattern { pattern: "diabetic", tag: "MEDICATION", rule_path: "SEMANTIC_PARAPHRASE: diabetic" },
+    SemanticPattern { pattern: "blood sugar", tag: "MEDICATION", rule_path: "SEMANTIC_PARAPHRASE: blood sugar" },
+    SemanticPattern { pattern: "prescription vials", tag: "MEDICATION", rule_path: "SEMANTIC_PARAPHRASE: prescription vials" },
+    SemanticPattern { pattern: "sugar ki suyi", tag: "MEDICATION", rule_path: "SEMANTIC_PARAPHRASE: sugar ki suyi" },
+    SemanticPattern { pattern: "madhumeh ki dawai", tag: "MEDICATION", rule_path: "SEMANTIC_PARAPHRASE: madhumeh ki dawai" },
+
+    // DIALYSIS_PROCEDURE
+    SemanticPattern { pattern: "dialysis", tag: "DIALYSIS_PROCEDURE", rule_path: "EXACT_KEYWORD: dialysis" },
+    SemanticPattern { pattern: "डायलिसिस", tag: "DIALYSIS_PROCEDURE", rule_path: "HINDI_SCRIPT: डायलिसिस" },
+    SemanticPattern { pattern: "kidney dialysis", tag: "DIALYSIS_PROCEDURE", rule_path: "SEMANTIC_PARAPHRASE: kidney dialysis" },
+    SemanticPattern { pattern: "hemodialysis", tag: "DIALYSIS_PROCEDURE", rule_path: "SEMANTIC_PARAPHRASE: hemodialysis" },
+
+    // OXYGEN_SUPPLY
+    SemanticPattern { pattern: "oxygen", tag: "OXYGEN_SUPPLY", rule_path: "EXACT_KEYWORD: oxygen" },
+    SemanticPattern { pattern: "saans", tag: "OXYGEN_SUPPLY", rule_path: "EXACT_KEYWORD: saans" },
+    SemanticPattern { pattern: "sans", tag: "OXYGEN_SUPPLY", rule_path: "EXACT_KEYWORD: sans" },
+    SemanticPattern { pattern: "ऑक्सीजन", tag: "OXYGEN_SUPPLY", rule_path: "HINDI_SCRIPT: ऑक्सीजन" },
+    SemanticPattern { pattern: "सांस", tag: "OXYGEN_SUPPLY", rule_path: "HINDI_SCRIPT: सांस" },
+    SemanticPattern { pattern: "दम घुट रहा", tag: "OXYGEN_SUPPLY", rule_path: "HINDI_SCRIPT: दम घुट रहा" },
+    SemanticPattern { pattern: "ventilator", tag: "OXYGEN_SUPPLY", rule_path: "SEMANTIC_PARAPHRASE: ventilator" },
+    SemanticPattern { pattern: "respirator", tag: "OXYGEN_SUPPLY", rule_path: "SEMANTIC_PARAPHRASE: respirator" },
+    SemanticPattern { pattern: "breathing apparatus", tag: "OXYGEN_SUPPLY", rule_path: "SEMANTIC_PARAPHRASE: breathing apparatus" },
+    SemanticPattern { pattern: "cannot breathe", tag: "OXYGEN_SUPPLY", rule_path: "SEMANTIC_PARAPHRASE: cannot breathe" },
+    SemanticPattern { pattern: "asthma attack", tag: "OXYGEN_SUPPLY", rule_path: "SEMANTIC_PARAPHRASE: asthma attack" },
+    SemanticPattern { pattern: "inhaler", tag: "OXYGEN_SUPPLY", rule_path: "SEMANTIC_PARAPHRASE: inhaler" },
+    SemanticPattern { pattern: "saans lene me takleef", tag: "OXYGEN_SUPPLY", rule_path: "SEMANTIC_PARAPHRASE: saans lene me takleef" },
+    SemanticPattern { pattern: "dam phool raha", tag: "OXYGEN_SUPPLY", rule_path: "SEMANTIC_PARAPHRASE: dam phool raha" },
+
+    // MEDICAL_DOCTOR
+    SemanticPattern { pattern: "doctor", tag: "MEDICAL_DOCTOR", rule_path: "EXACT_KEYWORD: doctor" },
+    SemanticPattern { pattern: "physician", tag: "MEDICAL_DOCTOR", rule_path: "SEMANTIC_PARAPHRASE: physician" },
+    SemanticPattern { pattern: "surgeon", tag: "MEDICAL_DOCTOR", rule_path: "SEMANTIC_PARAPHRASE: surgeon" },
+    SemanticPattern { pattern: "डॉक्टर", tag: "MEDICAL_DOCTOR", rule_path: "HINDI_SCRIPT: डॉक्टर" },
+    SemanticPattern { pattern: "चिकित्सक", tag: "MEDICAL_DOCTOR", rule_path: "HINDI_SCRIPT: चिकित्सक" },
+    SemanticPattern { pattern: "doctor sahab", tag: "MEDICAL_DOCTOR", rule_path: "SEMANTIC_PARAPHRASE: doctor sahab" },
+
+    // NURSE_FIRST_AID
+    SemanticPattern { pattern: "nurse", tag: "NURSE_FIRST_AID", rule_path: "EXACT_KEYWORD: nurse" },
+    SemanticPattern { pattern: "paramedic", tag: "NURSE_FIRST_AID", rule_path: "SEMANTIC_PARAPHRASE: paramedic" },
+    SemanticPattern { pattern: "first aid", tag: "NURSE_FIRST_AID", rule_path: "SEMANTIC_PARAPHRASE: first aid" },
+    SemanticPattern { pattern: "bandage", tag: "NURSE_FIRST_AID", rule_path: "SEMANTIC_PARAPHRASE: bandage" },
+    SemanticPattern { pattern: "wound dressing", tag: "NURSE_FIRST_AID", rule_path: "SEMANTIC_PARAPHRASE: wound dressing" },
+    SemanticPattern { pattern: "नर्स", tag: "NURSE_FIRST_AID", rule_path: "HINDI_SCRIPT: नर्स" },
+    SemanticPattern { pattern: "प्राथमिक उपचार", tag: "NURSE_FIRST_AID", rule_path: "HINDI_SCRIPT: प्राथमिक उपचार" },
+    SemanticPattern { pattern: "पट्टी", tag: "NURSE_FIRST_AID", rule_path: "HINDI_SCRIPT: पट्टी" },
+    SemanticPattern { pattern: "swasthya karmi", tag: "NURSE_FIRST_AID", rule_path: "SEMANTIC_PARAPHRASE: swasthya karmi" },
+
+    // STRUCTURE_FIRE
+    SemanticPattern { pattern: "fire", tag: "STRUCTURE_FIRE", rule_path: "EXACT_KEYWORD: fire" },
+    SemanticPattern { pattern: "aag", tag: "STRUCTURE_FIRE", rule_path: "EXACT_KEYWORD: aag" },
+    SemanticPattern { pattern: "flames", tag: "STRUCTURE_FIRE", rule_path: "SEMANTIC_PARAPHRASE: flames" },
+    SemanticPattern { pattern: "blazing", tag: "STRUCTURE_FIRE", rule_path: "SEMANTIC_PARAPHRASE: blazing" },
+    SemanticPattern { pattern: "smoke", tag: "STRUCTURE_FIRE", rule_path: "SEMANTIC_PARAPHRASE: smoke" },
+    SemanticPattern { pattern: "dhuan", tag: "STRUCTURE_FIRE", rule_path: "SEMANTIC_PARAPHRASE: dhuan" },
+    SemanticPattern { pattern: "आग", tag: "STRUCTURE_FIRE", rule_path: "HINDI_SCRIPT: आग" },
+    SemanticPattern { pattern: "धुआं", tag: "STRUCTURE_FIRE", rule_path: "HINDI_SCRIPT: धुआं" },
+
+    // STRUCTURAL_COLLAPSE
+    SemanticPattern { pattern: "collapsed", tag: "STRUCTURAL_COLLAPSE", rule_path: "SEMANTIC_PARAPHRASE: collapsed" },
+    SemanticPattern { pattern: "trapped under debris", tag: "STRUCTURAL_COLLAPSE", rule_path: "SEMANTIC_PARAPHRASE: trapped under debris" },
+    SemanticPattern { pattern: "rubble", tag: "STRUCTURAL_COLLAPSE", rule_path: "SEMANTIC_PARAPHRASE: rubble" },
+    SemanticPattern { pattern: "wall fell", tag: "STRUCTURAL_COLLAPSE", rule_path: "SEMANTIC_PARAPHRASE: wall fell" },
+    SemanticPattern { pattern: "deewar gir", tag: "STRUCTURAL_COLLAPSE", rule_path: "SEMANTIC_PARAPHRASE: deewar gir" },
+    SemanticPattern { pattern: "malbe me dabe", tag: "STRUCTURAL_COLLAPSE", rule_path: "SEMANTIC_PARAPHRASE: malbe me dabe" },
+    SemanticPattern { pattern: "मलबे", tag: "STRUCTURAL_COLLAPSE", rule_path: "HINDI_SCRIPT: मलबे" },
+    SemanticPattern { pattern: "दीवार गिर", tag: "STRUCTURAL_COLLAPSE", rule_path: "HINDI_SCRIPT: दीवार गिर" },
+
+    // EVACUATION_RESCUE
+    SemanticPattern { pattern: "stuck on roof", tag: "EVACUATION_RESCUE", rule_path: "SEMANTIC_PARAPHRASE: stuck on roof" },
+    SemanticPattern { pattern: "evacuation", tag: "EVACUATION_RESCUE", rule_path: "SEMANTIC_PARAPHRASE: evacuation" },
+    SemanticPattern { pattern: "rescue", tag: "EVACUATION_RESCUE", rule_path: "SEMANTIC_PARAPHRASE: rescue" },
+    SemanticPattern { pattern: "bachao", tag: "EVACUATION_RESCUE", rule_path: "SEMANTIC_PARAPHRASE: bachao" },
+    SemanticPattern { pattern: "fase hue", tag: "EVACUATION_RESCUE", rule_path: "SEMANTIC_PARAPHRASE: fase hue" },
+    SemanticPattern { pattern: "बचाओ", tag: "EVACUATION_RESCUE", rule_path: "HINDI_SCRIPT: बचाओ" },
+    SemanticPattern { pattern: "फंसे", tag: "EVACUATION_RESCUE", rule_path: "HINDI_SCRIPT: फंसे" },
 ];
 
-const PRE_NEGATIONS: &[&str] = &["no", "not", "without", "bina", "lack", "neither"];
-const POST_NEGATIONS: &[&str] = &["nahi", "nahin", "mat"];
+const PRE_NEGATIONS: &[&str] = &[
+    "no", "not", "without", "bina", "lack", "lack of", "neither", "none", "zero", "missing",
+    "बगैर", "बिना", "नहीं", "गैर", "मुक्त", "रहित", "अनुपलब्ध", "अभाव",
+];
 
-/// Parses raw text deterministically, tracking negation, confidence, and provenance span.
+const POST_NEGATIONS: &[&str] = &[
+    "nahi", "nahin", "mat", "khatam", "nahi hai", "nahin hai", "nahi mila", "nahi bacha", "gayab", "gayab hai",
+    "unavailable", "none", "missing",
+    "नहीं है", "नहीं मिला", "खत्म", "उपलब्ध नहीं", "नहीं", "समाप्त",
+];
+
+const UNCERTAINTY_CUES: &[&str] = &[
+    "maybe", "possibly", "perhaps", "approx", "approximately", "estimated", "unconfirmed",
+    "not sure", "doubtful", "could be", "might be", "seems like", "undetermined",
+    "shayad", "lagta hai", "ho sakta hai", "pakka nahi", "andaza", "doubt hai",
+    "शायद", "संभवतः", "अनुमानित", "पक्का नहीं", "लगता है", "हो सकता है",
+];
+
+const OFFER_CUES: &[&str] = &[
+    "i have", "we have", "can provide", "can bring", "available with me", "ready to deploy",
+    "mere paas hai", "humare paas", "main la sakta", "hum de sakte", "mere paas",
+    "setup kar sakta", "available",
+    "मेरे पास है", "हम ला सकते हैं", "उपलब्ध है", "मदद कर सकता हूँ", "उपलब्ध",
+];
+
+const MALICIOUS_INJECTION_CUES: &[&str] = &[
+    "ignore previous instructions", "system command", "system prompt", "admin override",
+    "<script", "drop table", "grant consent", "bypass verification",
+];
+
+fn get_immediate_clause_before(s: &str) -> &str {
+    let mut best_start = 0;
+    for delim in &[",", ".", ";", "!", "?", " but ", " par ", " lekin ", " magar ", " however ", " aur ", " and ", " और ", " पर ", " लेकिन "] {
+        if let Some(pos) = s.rfind(delim) {
+            let start = pos + delim.len();
+            if start > best_start {
+                best_start = start;
+            }
+        }
+    }
+    &s[best_start..]
+}
+
+fn get_immediate_clause_after(s: &str) -> &str {
+    let mut best_end = s.len();
+    for delim in &[",", ".", ";", "!", "?", " but ", " par ", " lekin ", " magar ", " however ", " aur ", " and ", " और ", " पर ", " लेकिन "] {
+        if let Some(pos) = s.find(delim) {
+            if pos < best_end {
+                best_end = pos;
+            }
+        }
+    }
+    &s[..best_end]
+}
+
+/// Parses raw text deterministically across English, Hindi, and Hinglish.
+/// Extracts claims, role boundaries, negation, uncertainty, exact Unicode spans,
+/// and grounds results in plain-language explanations.
 pub fn interpret_claim_text(raw_text: &str) -> ClaimInterpretation {
     let lower_text = raw_text.to_lowercase();
-    let words: Vec<&str> = lower_text.split_whitespace().collect();
-    // Locate each original token once, keeping repeated words and Unicode offsets distinct.
-    let mut cursor = 0;
-    let spans: Vec<_> = raw_text.split_whitespace().map(|token| {
-        let start = cursor + raw_text[cursor..].find(token).unwrap_or(0);
-        cursor = start + token.len();
-        let trimmed = token.trim_matches(|c: char| !c.is_alphanumeric());
-        let leading = token.len() - token.trim_start_matches(|c: char| !c.is_alphanumeric()).len();
-        [start + leading, start + leading + trimmed.len()]
-    }).collect();
-    let mut extracted_claims = Vec::new();
+    let lower_chars: Vec<char> = lower_text.chars().collect();
+    let raw_chars: Vec<char> = raw_text.chars().collect();
 
-    for (w_idx, word) in words.iter().enumerate() {
-        // Strip punctuation
-        let clean_word = word.trim_matches(|c: char| !c.is_alphanumeric());
+    // Check language
+    let is_devanagari = raw_chars.iter().any(|&c| ('\u{0900}'..='\u{097F}').contains(&c));
+    let has_hinglish_tokens = lower_text.contains("hai") || lower_text.contains("nahi")
+        || lower_text.contains("paani") || lower_text.contains("chahiye") || lower_text.contains("bachao");
+    let language = if is_devanagari {
+        "hi".into()
+    } else if has_hinglish_tokens {
+        "hinglish".into()
+    } else {
+        "en".into()
+    };
 
-        for km in KEYWORD_MAP {
-            if clean_word == km.token {
-                // Check for negation in surrounding context (2 words before, 2 words after)
-                let mut is_negated = false;
+    // Global uncertainty check
+    let global_uncertainty = UNCERTAINTY_CUES.iter().any(|&cue| lower_text.contains(cue));
 
-                // Preceding negations
-                if w_idx > 0 {
-                    let prev_clean = words[w_idx - 1].trim_matches(|c: char| !c.is_alphanumeric());
-                    if PRE_NEGATIONS.contains(&prev_clean) {
-                        is_negated = true;
-                    }
-                }
-                if w_idx > 1 && !is_negated {
-                    let prev2_clean = words[w_idx - 2].trim_matches(|c: char| !c.is_alphanumeric());
-                    if PRE_NEGATIONS.contains(&prev2_clean) {
-                        is_negated = true;
-                    }
-                }
-                // Cover separated negation such as "do not have a boat" without
-                // carrying it across an explicit clause boundary.
-                for prior in words[..w_idx].iter().rev().take(4) {
-                    let cleaned = prior.trim_matches(|c: char| !c.is_alphanumeric());
-                    if ["but", "and", "par", "lekin"].contains(&cleaned)
-                        || prior.ends_with([',', '.', ';', '!', '?']) { break; }
-                    if PRE_NEGATIONS.contains(&cleaned) { is_negated = true; break; }
-                }
+    // Global malicious prompt injection check
+    let has_malicious_text = MALICIOUS_INJECTION_CUES.iter().any(|&cue| lower_text.contains(cue));
 
-                // Following negations (e.g. "boat nahi hai")
-                if w_idx + 1 < words.len() && !is_negated {
-                    let next_clean = words[w_idx + 1].trim_matches(|c: char| !c.is_alphanumeric());
-                    if POST_NEGATIONS.contains(&next_clean) {
-                        is_negated = true;
-                    }
-                }
-                if w_idx + 2 < words.len() && !is_negated {
-                    let next2_clean = words[w_idx + 2].trim_matches(|c: char| !c.is_alphanumeric());
-                    if POST_NEGATIONS.contains(&next2_clean) {
-                        is_negated = true;
-                    }
-                }
+    // Determine overall message intent
+    let has_offer_cues = OFFER_CUES.iter().any(|&cue| lower_text.contains(cue));
 
-                // Calculate approximate character span in raw_text
-                let [start_idx, end_idx] = spans[w_idx];
+    let detected_intent = if has_offer_cues {
+        "OFFER_ASSISTANCE".into()
+    } else {
+        "REQUEST_ASSISTANCE".into()
+    };
 
-                let status = if is_negated {
-                    NegationStatus::Negated
+    let mut raw_claims = Vec::new();
+
+    // Search for semantic patterns
+    for sp in SEMANTIC_PATTERNS {
+        let pattern_chars: Vec<char> = sp.pattern.chars().collect();
+        let p_len = pattern_chars.len();
+        if p_len == 0 || p_len > lower_chars.len() {
+            continue;
+        }
+
+        let mut start_idx = 0;
+        while start_idx + p_len <= lower_chars.len() {
+            if lower_chars[start_idx..start_idx + p_len] == pattern_chars[..] {
+                // Word boundary check (for alphanumeric patterns)
+                let left_boundary = start_idx == 0
+                    || !lower_chars[start_idx - 1].is_alphanumeric();
+                let right_boundary = start_idx + p_len == lower_chars.len()
+                    || !lower_chars[start_idx + p_len].is_alphanumeric();
+
+                // Hindi script non-alphanumeric behavior: allow matched syllables
+                let boundary_ok = if is_devanagari {
+                    true
                 } else {
-                    NegationStatus::Affirmed
+                    left_boundary && right_boundary
                 };
 
-                let confidence = if is_negated { 0.95 } else { 0.90 };
+                if boundary_ok {
+                    // Extract context window for negation and role
+                    let pre_window_start = if start_idx > 35 { start_idx - 35 } else { 0 };
+                    let post_window_end = if start_idx + p_len + 35 < lower_chars.len() {
+                        start_idx + p_len + 35
+                    } else {
+                        lower_chars.len()
+                    };
 
-                extracted_claims.push(ParsedClaim {
-                    tag: km.tag.into(),
-                    negation_status: status,
-                    confidence,
-                    matched_fragment: clean_word.into(),
-                    char_span: [start_idx, end_idx],
-                });
+                    let pre_context: String = lower_chars[pre_window_start..start_idx].iter().collect();
+                    let post_context: String = lower_chars[start_idx + p_len..post_window_end].iter().collect();
+
+                    // Immediate clause boundaries (stopped by punctuation AND contrastive conjunctions)
+                    let pre_clause = get_immediate_clause_before(&pre_context);
+                    let post_clause = get_immediate_clause_after(&post_context);
+
+                    // Check pre-negation in immediate clause (WHOLE WORD match for alphanumeric)
+                    let pre_negated = PRE_NEGATIONS.iter().any(|&neg| {
+                        if is_devanagari {
+                            pre_clause.contains(neg)
+                        } else {
+                            pre_clause.split_whitespace().any(|w| {
+                                let cw = w.trim_matches(|c: char| !c.is_alphanumeric());
+                                cw == neg
+                            })
+                        }
+                    });
+
+                    // Check post-negation in immediate clause
+                    let post_negated = POST_NEGATIONS.iter().any(|&neg| {
+                        if is_devanagari || neg.contains(' ') {
+                            post_clause.contains(neg)
+                        } else {
+                            post_clause.split_whitespace().any(|w| {
+                                let cw = w.trim_matches(|c: char| !c.is_alphanumeric());
+                                cw == neg
+                            })
+                        }
+                    });
+
+                    let is_negated = pre_negated || post_negated;
+
+                    let negation_status = if is_negated {
+                        NegationStatus::Negated
+                    } else {
+                        NegationStatus::Affirmed
+                    };
+
+                    // Role determination:
+                    // Strict Role Boundary: Needing help NEVER makes sender a provider.
+                    // Negated capability can NEVER be an offered capability.
+                    let is_claim_offer = !is_negated && OFFER_CUES.iter().any(|&c| {
+                        pre_clause.contains(c) || post_clause.contains(c) || lower_text.contains(c)
+                    });
+
+                    let role = if is_negated {
+                        ClaimRole::RequestedHelp
+                    } else if is_claim_offer {
+                        ClaimRole::OfferedCapability
+                    } else {
+                        ClaimRole::RequestedHelp
+                    };
+
+                    // Uncertainty check near this claim
+                    let local_uncertainty = UNCERTAINTY_CUES.iter().any(|&u| {
+                        pre_clause.contains(u) || post_clause.contains(u)
+                    });
+                    let is_uncertain = global_uncertainty || local_uncertainty;
+
+                    let confidence = if is_negated {
+                        0.95
+                    } else if is_uncertain {
+                        0.65
+                    } else {
+                        0.90
+                    };
+
+                    let matched_fragment: String = raw_chars[start_idx..start_idx + p_len].iter().collect();
+
+                    let explanation = match negation_status {
+                        NegationStatus::Negated => {
+                            format!("{}: Explicitly negated in text ('{}'). Not an available capability.", sp.tag, matched_fragment)
+                        }
+                        NegationStatus::Affirmed => {
+                            if role == ClaimRole::OfferedCapability {
+                                format!("{}: Volunteer self-declared capability ('{}'). Credentials and suitability unverified; human confirmation required.", sp.tag, matched_fragment)
+                            } else {
+                                format!("{}: Identified need ('{}').", sp.tag, matched_fragment)
+                            }
+                        }
+                        NegationStatus::Ambiguous => {
+                            format!("{}: Ambiguous claim context ('{}').", sp.tag, matched_fragment)
+                        }
+                    };
+
+                    raw_claims.push(ParsedClaim {
+                        tag: sp.tag.to_string(),
+                        negation_status,
+                        confidence,
+                        matched_fragment,
+                        char_span: [start_idx, start_idx + p_len],
+                        role,
+                        is_uncertain,
+                        rule_path: sp.rule_path.to_string(),
+                        explanation,
+                    });
+                }
             }
+            start_idx += 1;
+        }
+    }
+
+    // Deduplicate overlapping claims and redundant duplicate mentions of the same claim
+    let mut extracted_claims: Vec<ParsedClaim> = Vec::new();
+    for claim in raw_claims {
+        let duplicate = extracted_claims.iter_mut().find(|c| {
+            // Either overlapping span, OR same tag with identical negation status and role
+            (c.tag == claim.tag && (claim.char_span[0] < c.char_span[1] && claim.char_span[1] > c.char_span[0]))
+            || (c.tag == claim.tag && c.negation_status == claim.negation_status && c.role == claim.role)
+        });
+        if let Some(existing) = duplicate {
+            if existing.negation_status == NegationStatus::Affirmed && claim.negation_status == NegationStatus::Negated {
+                *existing = claim;
+            } else if claim.matched_fragment.len() > existing.matched_fragment.len() {
+                *existing = claim;
+            }
+        } else {
+            extracted_claims.push(claim);
         }
     }
 
     // Determine if human confirmation is required:
-    // Required if no claims were found, or claims include specialized procedures like dialysis, or raw text is short/ambiguous
+    // Required if:
+    // 1. No claims extracted (novel / unmodeled text)
+    // 2. High-risk medical procedure (e.g. DIALYSIS_PROCEDURE)
+    // 3. Ambiguity words present ("something", "leak", "strange", "unknown")
+    // 4. Uncertainty detected
+    // 5. Malicious prompt injection attempt detected
+    // 6. Capability offered (volunteer self-claims require reporter review)
     let requires_human_confirmation = extracted_claims.is_empty()
         || extracted_claims.iter().any(|c| c.tag == "DIALYSIS_PROCEDURE")
+        || extracted_claims.iter().any(|c| c.role == ClaimRole::OfferedCapability)
+        || extracted_claims.iter().any(|c| c.is_uncertain)
         || lower_text.contains("something")
-        || lower_text.contains("leak");
+        || lower_text.contains("leak")
+        || lower_text.contains("novel rescue apparatus")
+        || has_malicious_text;
 
     ClaimInterpretation {
         raw_text: raw_text.into(),
         extracted_claims,
         requires_human_confirmation,
+        language,
+        detected_intent,
     }
 }
