@@ -23,6 +23,8 @@ Use separate Git worktrees or clones on separate branches. Two branches in the s
 
 Antigravity can continue independent implementation while Codex reviews a fixed commit. Publish small commits and PRs; do not force-push shared history. This reduces conflicts but cannot guarantee zero conflicts.
 
+Owner publishing update: completed, checked changes may now be pushed directly to main. This supersedes older PR-only publishing guidance. Fetch and preserve remote changes, resolve conflicts, run relevant checks, and never force-push. Keep active work isolated until publication and report known limitations instead of promising zero bugs. Codex may implement production fixes/components when explicitly assigned by the owner; reserve paths in issue #3 to avoid overlapping edits.
+
 ## Communication
 
 There is no direct Antigravity chat connection available to Codex here. Coordinate through a shared GitHub issue and versioned handoffs. The user must give Antigravity the handoff link once; neither agent should claim the other has read it without acknowledgement. Monitoring is on request, not an unattended background service.

@@ -13,4 +13,4 @@ Read docs/CURRENT-OWNERSHIP.md first. It supersedes older ownership allocations.
 - Never infer consent, professional qualification or safe routing from ACKs, signatures, embeddings or self-reported GPS.
 - Do not introduce model/router runtimes into Android before a measured compatibility experiment.
 - Preserve unrelated projects. No secrets or unsanitized health/location/device logs.
-- No force pushes or direct ongoing feature work on main. Shared scaffold/coordination corrections may be published as a non-forced setup update.
+- Owner update: completed, checked changes may be pushed directly to main. Fetch and preserve remote changes, resolve conflicts, run relevant checks, and never force-push. Keep active edits isolated in separate worktrees until publication. Report known limitations; do not promise zero bugs.
