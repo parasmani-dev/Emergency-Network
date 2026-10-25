@@ -11,17 +11,18 @@ import android.provider.Settings
 import android.text.InputType
 import android.widget.*
 import androidx.appcompat.app.AlertDialog
-import androidx.appcompat.app.AppCompatActivity
+import org.emergencynetwork.app.profile.LocalAccessActivity
 import org.emergencynetwork.app.MainActivity
 import org.emergencynetwork.app.R
 import org.emergencynetwork.app.ui.NetworkUi
+import org.emergencynetwork.app.profile.*
 import org.emergencynetwork.app.nativecore.NativeCore
 import org.emergencynetwork.app.hazards.HazardActivity
 import org.emergencynetwork.app.hazards.HazardBridge
 import java.util.concurrent.Executors
 
 /** Foreground, user-approved sharing. Device evidence never implies a verified person. */
-class PeerActivity:AppCompatActivity() {
+class PeerActivity:LocalAccessActivity() {
     private val worker=Executors.newSingleThreadExecutor()
     private var session:PeerSession?=null
     private var peers:BluetoothPeers?=null
@@ -29,6 +30,9 @@ class PeerActivity:AppCompatActivity() {
     private lateinit var connection:TextView
     private lateinit var identity:TextView
     private var working=false
+    private var showingProfile=false
+    private lateinit var myName:TextView
+    private val locked:()->Unit={if(LocalAccess.required(this)){peers?.close();peers=null;if(::connection.isInitialized)connection.text=t("App locked. Unlock and restart sharing to reconnect.","ऐप लॉक है। अनलॉक करके साझाकरण फिर शुरू करें।")}}
     private lateinit var summary:TextView
     private val expandedReports=mutableSetOf<String>()
     private fun t(en:String,hi:String)=if(resources.configuration.locales[0].language=="hi")hi else en
@@ -40,11 +44,16 @@ class PeerActivity:AppCompatActivity() {
         super.onCreate(state)
         val scroll=ScrollView(this);val root=column();scroll.addView(root)
         NetworkUi.notice(this,root,t("Research build · Keep the app open while sharing. Group members can read reports. Receipt ≠ rescue.","परीक्षण ऐप · साझा करते समय ऐप खुला रखें। समूह रिपोर्ट पढ़ सकता है। प्राप्ति ≠ बचाव।"))
+        LocalAccess.lockListeners.add(locked)
         val network=NetworkUi.card(this,root)
+        myName=label(network,t("Your local profile","आपकी स्थानीय प्रोफ़ाइल"),19f)
+        myName.setOnClickListener{editProfile()}
         NetworkUi.badge(this,network,t("BLUETOOTH · APPROVED PHONES ONLY","ब्लूटूथ · केवल अनुमति दिए फ़ोन"))
         connection=label(network,t("Bluetooth sharing stopped. Reports are queued locally.","ब्लूटूथ साझाकरण बंद है। रिपोर्ट इस फ़ोन पर सहेजी जाएँगी।"))
         button(network,t("Connect phones / manage sharing","फ़ोन जोड़ें / साझाकरण प्रबंधित करें")){connectionDialog()}
-        val identityPanel=NetworkUi.disclosure(this,network,t("Device identity & privacy","डिवाइस पहचान और गोपनीयता"))
+        val identityPanel=NetworkUi.disclosure(this,network,t("Profile, identity & alerts","प्रोफ़ाइल, पहचान और अलर्ट"))
+        button(identityPanel,t("My profile","मेरी प्रोफ़ाइल")){editProfile()}
+        button(identityPanel,t("Alerts & sounds","अलर्ट और आवाज़")){ProfileDialogs.alerts(this)}
         identity=label(identityPanel,t("Loading device identity…","डिवाइस पहचान लोड हो रही है…"),12f)
         label(identityPanel,t("Compare the device key in person. Keys do not verify identity or qualifications. No end-to-end relay encryption yet. Use fictional test data only.","डिवाइस कुंजी सामने मिलाएँ। कुंजी पहचान या योग्यता साबित नहीं करती। रिले एन्क्रिप्शन अभी नहीं है। केवल काल्पनिक परीक्षण डेटा इस्तेमाल करें।"),13f)
         label(root,t("Shared reports","साझा रिपोर्ट"),22f)
@@ -58,10 +67,46 @@ class PeerActivity:AppCompatActivity() {
                 val loaded=PeerSession(applicationContext)
                 loaded.changed={HazardBridge.changed();runOnUiThread{if(!isDestroyed)render()}}
                 loaded.outgoing={peers?.broadcast(it)}
-                runOnUiThread {if(!isDestroyed){session=loaded;HazardBridge.attach(loaded);identity.text=t("This device key (compare in person):\n","इस डिवाइस की कुंजी (सामने मिलाएँ):\n")+loaded.signer.actor;render()}}
+                runOnUiThread {if(!isDestroyed){session=loaded;HazardBridge.attach(loaded);identity.text=t("This device key (compare in person):\n","इस डिवाइस की कुंजी (सामने मिलाएँ):\n")+loaded.signer.actor;render();ensureProfile()}}
             }catch(e:Exception){runOnUiThread{connection.text=t("History/identity could not load. Existing data is preserved. ","इतिहास/पहचान लोड नहीं हुई। पुराना डेटा सुरक्षित है। ")+e.message}}
              catch(_:LinkageError){runOnUiThread{connection.text=t("Native library unavailable. Actions disabled.","नेटिव लाइब्रेरी उपलब्ध नहीं। कार्रवाई बंद है।")}}
         }
+    }
+    override fun onResume(){super.onResume();ensureProfile()}
+    override fun onLocalUnlock(){ensureProfile()}
+    private fun ensureProfile(){if(session!=null && session!!.profile()==null && !showingProfile && (!LocalAccess.required(this) || LocalAccess.unlocked))editProfile()}
+    private fun editProfile() {
+        val s=session?:return
+        if(showingProfile || (LocalAccess.required(this) && !LocalAccess.unlocked))return
+        showingProfile=true
+        ProfileDialogs.edit(this,s,s.profile()==null) {name,role,protect,done->
+            worker.execute {
+                val result=runCatching{s.saveProfile(name,role)}
+                runOnUiThread{if(!isDestroyed){result.onSuccess{
+                    getSharedPreferences("local_access",MODE_PRIVATE).edit().putString("display_name",name).apply();LocalAccess.configure(this,protect);LocalAccess.unlocked=true;updatePrivacy();showingProfile=false;done();render()
+                }.onFailure{notice(it.message?:"Profile could not be saved")}}}
+            }
+        }.setOnDismissListener{showingProfile=false}
+    }
+    private fun named(actor:String)=session?.displayName(actor)?:t("Unknown profile","अज्ञात प्रोफ़ाइल")
+    private fun profileDetails(actor:String) {
+        val s=session?:return;val events=s.snapshot();val views=s.views();val counted=SharedProfiles.countedReviews(events,views,actor)
+        val body=column();label(body,named(actor),21f)
+        val key=NetworkUi.disclosure(this,body,t("Full device key (compare in person)","पूरी डिवाइस कुंजी (सामने मिलाएँ)"));label(key,actor,12f)
+        label(body,t("Self-declared profile. Device keys do not verify people, qualifications or the truth of an emergency.","खुद का प्रोफ़ाइल दावा। डिवाइस कुंजी व्यक्ति, योग्यता या घटना की सच्चाई साबित नहीं करती।"),14f)
+        label(body,if(counted.isEmpty())t("No eligible interaction reviews yet","अभी योग्य सहयोग समीक्षा नहीं") else
+            t("${"%.1f".format(counted.map{it.level.toInt()}.average())}/5 · ${counted.size} reviewing device(s)","${"%.1f".format(counted.map{it.level.toInt()}.average())}/5 · ${counted.size} समीक्षा करने वाले फ़ोन"),18f)
+        label(body,t("One contribution per reviewing device. Devices are not verified independent people; ratings can be manipulated and never establish route safety or clinical competence.","हर समीक्षा डिवाइस का एक योगदान। डिवाइस स्वतंत्र व्यक्ति होने का प्रमाण नहीं; रेटिंग बदली जा सकती है और रास्ते की सुरक्षा या चिकित्सा योग्यता नहीं बताती।"),13f)
+        SharedProfiles.reviews(events,views,actor).takeLast(24).forEach{e->label(body,"${e.level}/5 · ${named(e.actor)}\n${e.text}\n"+t("Completed interaction ","पूरा सहयोग ")+e.incident.take(8),14f)}
+        AlertDialog.Builder(this).setTitle(t("Profile & interaction feedback","प्रोफ़ाइल और सहयोग की समीक्षा")).setView(ScrollView(this).apply{addView(body)}).setPositiveButton("OK",null).show()
+    }
+    private fun reviewDialog(view:IncidentView,target:String) {
+        val body=column();label(body,t("Review only your actual interaction with ","केवल अपने वास्तविक सहयोग की समीक्षा करें: ")+named(target),16f)
+        val rating=Spinner(this);rating.adapter=ArrayAdapter(this,android.R.layout.simple_spinner_dropdown_item,(1..5).map{"$it / 5"});rating.setSelection(4);body.addView(rating)
+        val note=field(body,t("What went well or needs improvement?","क्या अच्छा हुआ या सुधार चाहिए?"),240)
+        label(body,t("Shared with approved phones as your signed statement. No private medical details. Only one review per interaction; it cannot be silently edited or deleted.","आपके हस्ताक्षर वाले बयान के रूप में अनुमति दिए फ़ोन से साझा होगा। निजी चिकित्सा विवरण न दें। हर सहयोग की एक समीक्षा; इसे चुपचाप बदल या मिटा नहीं सकते।"),13f)
+        AlertDialog.Builder(this).setTitle(t("Review this interaction","इस सहयोग की समीक्षा करें")).setView(ScrollView(this).apply{addView(body)})
+            .setPositiveButton(t("Share signed review","हस्ताक्षर समीक्षा साझा करें")){_,_->val text=note.text.toString();action{session!!.review(view.report.id,target,rating.selectedItemPosition+1,text)}}.setNegativeButton(t("Cancel","रद्द"),null).show()
     }
     private fun connectionDialog() {
         val body=column()
@@ -74,7 +119,7 @@ class PeerActivity:AppCompatActivity() {
         AlertDialog.Builder(this).setTitle(t("Connect nearby phones","पास के फ़ोन जोड़ें")).setView(scroll).setPositiveButton(t("Done","हो गया"),null).show()
     }
     private fun action(announce:Boolean=true,block:()->Unit) {
-        if(session==null || working){notice(t("Wait for the current action to finish.","वर्तमान कार्रवाई पूरी होने दें।"));return}
+        if(session==null || working || session!!.profile()==null || (LocalAccess.required(this) && !LocalAccess.unlocked)){notice(t("Wait for the current action to finish.","वर्तमान कार्रवाई पूरी होने दें।"));return}
         working=true
         worker.execute {
             val error=runCatching{block()}.exceptionOrNull()
@@ -83,7 +128,7 @@ class PeerActivity:AppCompatActivity() {
     }
     private fun hasPermission()=Build.VERSION.SDK_INT<31 || checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT)==PackageManager.PERMISSION_GRANTED
     @SuppressLint("MissingPermission") private fun startSharing() {
-        if(session==null){notice(t("Engine is not ready.","इंजन तैयार नहीं है।"));return}
+        if(session==null || session!!.profile()==null || (LocalAccess.required(this) && !LocalAccess.unlocked)){notice(t("Unlock and set up your profile first.","पहले अनलॉक करके प्रोफ़ाइल बनाएँ।"));return}
         if(!hasPermission()){requestPermissions(arrayOf(Manifest.permission.BLUETOOTH_CONNECT),81);return}
         if(peers!=null){notice(t("Already listening.","पहले से सुन रहा है।"));return}
         val adapter=getSystemService(BluetoothManager::class.java)?.adapter
@@ -91,7 +136,7 @@ class PeerActivity:AppCompatActivity() {
         if(!adapter.isEnabled){notice(t("Turn Bluetooth on in settings, then tap Start again.","सेटिंग्स में ब्लूटूथ चालू करें, फिर शुरू करें।"));startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS));return}
         try {
             val network=BluetoothPeers(adapter,{session!!.snapshot()},{session!!.receive(it)},
-                {message->runOnUiThread{if(!isDestroyed)connection.text=message}},
+                {message->runOnUiThread{if(!isDestroyed){connection.text=message;runCatching{org.emergencynetwork.app.alerts.StageNotifications(this).linkCountChanged(peers?.count()?:0)}}}},
                 {device,reply->runOnUiThread {
                     if(isDestroyed)reply(false) else AlertDialog.Builder(this)
                         .setTitle(t("Allow this paired phone?","इस पेयर किए फ़ोन को अनुमति दें?"))
@@ -145,6 +190,7 @@ class PeerActivity:AppCompatActivity() {
     private fun render() {
         val s=session?:return
         val views=s.views()
+        myName.text=s.profile()?.let{named(s.signer.actor)}?:t("Set up your local profile","स्थानीय प्रोफ़ाइल बनाएँ")
         summary.text=t("${views.size} reports · ${views.count{it.outcomes.isEmpty()}} awaiting an outcome","${views.size} रिपोर्ट · ${views.count{it.outcomes.isEmpty()}} का परिणाम लंबित")
         list.removeAllViews()
         if(views.isEmpty()) {
@@ -155,9 +201,11 @@ class PeerActivity:AppCompatActivity() {
         views.reversed().forEach {view->
             val card=NetworkUi.card(this,list)
             NetworkUi.badge(this,card,t("${view.report.level} · reporter-selected urgency","${view.report.level} · रिपोर्टर की चुनी गंभीरता"),view.report.level in setOf("HIGH","CRITICAL"))
+            label(card,t("From: ","रिपोर्टर: ")+named(view.report.actor),13f)
             label(card,view.report.text,21f)
             label(card,t("Location (unverified): ","स्थान (अप्रमाणित): ")+view.report.detail.ifBlank{t("Unknown","अज्ञात")})
             label(card,view.status)
+            view.chosen?.let{label(card,t("Selected helper: ","चुना सहायक: ")+named(it.actor),15f)}
             label(card,t("${view.receipts.size} peer device(s) acknowledged storage · not rescue","${view.receipts.size} फ़ोन ने भंडारण की पुष्टि की · बचाव नहीं"),13f)
             if(view.unsafe.isNotEmpty())NetworkUi.notice(this,card,t("Concern raised: ","चिंता दर्ज: ")+view.unsafe.last().text)
             val more=NetworkUi.disclosure(this,card,t("Explain & more actions","समझें और अन्य विकल्प"),view.report.id in expandedReports)
@@ -169,10 +217,14 @@ class PeerActivity:AppCompatActivity() {
                 (toggle as Button).text=(if(open) "−  " else "+  ")+t("Explain & more actions","समझें और अन्य विकल्प")
                 toggle.contentDescription=toggle.text.toString()+if(open) t(", expanded",", खुला") else t(", collapsed",", बंद")
             }
-            label(more,view.explanation(),14f)
-            label(more,t("Reported by device ","रिपोर्ट करने वाली डिवाइस ")+view.report.actor.take(12)+" · "+view.report.id.take(8),12f)
+            label(more,view.explanation().let{raw->view.events.map{it.actor}.distinct().fold(raw){value,actor->value.replace("device ${actor.take(12)}",named(actor))}},14f)
+            label(more,t("Reported by device ","रिपोर्ट करने वाली डिवाइस ")+named(view.report.actor)+" · "+view.report.id.take(8),12f)
             button(more,t("Explain parsing and show signed history","पार्सिंग समझें और हस्ताक्षर इतिहास देखें")){details(view)}
             button(more,t("Assess hazards for a proposed path","प्रस्तावित रास्ते के खतरों का आकलन")){startActivity(Intent(this,HazardActivity::class.java).putExtra("incident",view.report.id))}
+            button(more,t("Reporter profile & reviews","रिपोर्टर की प्रोफ़ाइल और समीक्षा")){profileDetails(view.report.actor)}
+            view.chosen?.let{helper->button(more,t("Selected helper: ","चुना सहायक: ")+named(helper.actor)){profileDetails(helper.actor)}}
+            val other=if(s.signer.actor==view.report.actor)view.chosen?.actor else view.report.actor
+            if(other!=null && SharedProfiles.mayReview(s.snapshot(),view,s.signer.actor,other))button(more,t("Review completed interaction","पूरे सहयोग की समीक्षा करें")){reviewDialog(view,other)}
             val mine=s.signer.actor==view.report.actor
             if(!mine && view.assignments.isEmpty() && view.unsafe.isEmpty() && view.volunteers.none{it.actor==s.signer.actor}) {
                 button(card,t("Volunteer — state capability and reason","स्वयंसेवा — क्षमता और कारण बताएँ")){
@@ -185,7 +237,8 @@ class PeerActivity:AppCompatActivity() {
                 }
             }
             if(mine && view.assignments.isEmpty() && view.unsafe.isEmpty())view.volunteers.forEach {offer->
-                button(card,t("Select volunteer ","स्वयंसेवक चुनें ")+offer.actor.take(12)){
+                button(more,t("Volunteer profile: ","स्वयंसेवक की प्रोफ़ाइल: ")+named(offer.actor)){profileDetails(offer.actor)}
+                button(card,t("Select volunteer ","स्वयंसेवक चुनें ")+named(offer.actor)){
                     AlertDialog.Builder(this).setMessage("${offer.text}\n${offer.detail}\n"+t("These are unverified claims. Have you checked suitability and discussed the risk? Selecting sends an assignment to the group.","ये अप्रमाणित दावे हैं। उपयुक्तता और जोखिम पर बात की? चयन की सूचना समूह को मिलेगी।"))
                         .setPositiveButton(t("Assign this volunteer","इन्हें नियुक्त करें")){_,_->action{s.assign(view.report.id,offer.id)}}.setNegativeButton(t("Cancel","रद्द"),null).show()
                 }
@@ -219,10 +272,10 @@ class PeerActivity:AppCompatActivity() {
         action(announce=false) {
             val claims=NativeCore.analyze(view.report.text,filesDir).getJSONArray("extracted_claims")
             val parsed=(0 until claims.length()).joinToString("\n"){val c=claims.getJSONObject(it);"• ${c.getString("tag")}: ${c.getString("negation_status")} — matched ‘${c.getString("matched_fragment")}’"}
-            val history=view.events.joinToString("\n"){"${it.kind} · device ${it.actor.take(12)} · event ${it.id.take(8)}\n${it.text} ${it.detail}"}
+            val history=view.events.joinToString("\n"){"${it.kind} · ${named(it.actor)} · event ${it.id.take(8)}\n${it.text} ${it.detail}"}
             runOnUiThread {if(!isDestroyed)AlertDialog.Builder(this).setTitle(t("Evidence and explanation","प्रमाण और व्याख्या"))
                 .setMessage(view.explanation()+"\n\n"+t("Rule-based parsing; no medical diagnosis. Negated claims are not capabilities. No recognized word means unknown, not safe.","नियम आधारित पार्सिंग; चिकित्सा निदान नहीं। नकारा दावा क्षमता नहीं है। शब्द न मिलना अज्ञात है, सुरक्षित नहीं।")+"\n"+parsed.ifBlank{"No known claims found / कोई ज्ञात दावा नहीं"}+"\n\nSigned device history (not verified human identities):\n"+history).setPositiveButton("OK",null).show()}
         }
     }
-    override fun onDestroy(){HazardBridge.detach(session);peers?.close();peers=null;session?.changed=null;session?.outgoing=null;worker.shutdown();super.onDestroy()}
+    override fun onDestroy(){LocalAccess.lockListeners.remove(locked);HazardBridge.detach(session);peers?.close();peers=null;session?.changed=null;session?.outgoing=null;worker.shutdown();super.onDestroy()}
 }

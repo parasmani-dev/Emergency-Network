@@ -2,7 +2,7 @@ package org.emergencynetwork.app
 
 import android.os.Bundle
 import android.widget.Toast
-import androidx.appcompat.app.AppCompatActivity
+import org.emergencynetwork.app.profile.LocalAccessActivity
 import androidx.recyclerview.widget.LinearLayoutManager
 import org.emergencynetwork.app.data.IncidentRepository
 import org.emergencynetwork.app.databinding.ActivityMainBinding
@@ -14,7 +14,7 @@ import org.emergencynetwork.app.ui.IncidentAdapter
 import java.util.UUID
 import java.util.concurrent.Executors
 
-class MainActivity : AppCompatActivity() {
+class MainActivity : LocalAccessActivity() {
     private lateinit var binding: ActivityMainBinding
     private lateinit var adapter: IncidentAdapter
     private val worker = Executors.newSingleThreadExecutor()

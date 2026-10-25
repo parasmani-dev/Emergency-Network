@@ -18,6 +18,7 @@ import java.security.KeyStore
 import java.util.UUID
 
 class PeerSessionTest {
+    @org.junit.Before fun setUpProfile(){UiProfileFixture.ensure()}
     private fun context(name:String):Context {
         val base=InstrumentationRegistry.getInstrumentation().targetContext
         val folder=File(base.cacheDir,name).apply{mkdirs()}

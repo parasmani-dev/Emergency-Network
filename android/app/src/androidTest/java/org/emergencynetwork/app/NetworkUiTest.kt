@@ -15,6 +15,7 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class NetworkUiTest {
+    @org.junit.Before fun setUpProfile(){UiProfileFixture.ensure()}
     private fun all(v:View):List<View> = listOf(v)+(if(v is ViewGroup)(0 until v.childCount).flatMap{all(v.getChildAt(it))} else emptyList())
     @Test fun primaryActionIsVisibleAndHazardTabPreservesTheSharingSession() {
         val instrumentation=InstrumentationRegistry.getInstrumentation()

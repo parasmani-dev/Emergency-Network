@@ -21,6 +21,7 @@ import java.io.File
 import java.util.UUID
 
 class IntegratedAppTest {
+    @org.junit.Before fun setUpProfile(){UiProfileFixture.ensure()}
     @Test fun darkModeKeepsIncidentInputReadable() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->

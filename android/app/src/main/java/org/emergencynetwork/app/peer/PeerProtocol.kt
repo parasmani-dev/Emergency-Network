@@ -21,7 +21,9 @@ data class PeerEvent(val id: String, val kind: String, val incident: String, val
     fun verified(): Boolean = runCatching {
         require(id == UUID.fromString(id).toString() && incident == UUID.fromString(incident).toString())
         require(kind in KINDS && ref.length <= 36 && text.codePointCount(0,text.length) <= 500 && detail.codePointCount(0,detail.length) <= 256 && level.length <= 128)
-        if(kind in setOf("HAZARD","HAZARD_UPDATE","HAZARD_CLEAR")) {
+        if(kind in setOf("PROFILE","REVIEW")) {
+            org.emergencynetwork.app.profile.SharedProfiles.validate(this)
+        } else if(kind in setOf("HAZARD","HAZARD_UPDATE","HAZARD_CLEAR")) {
             HazardHistory.validateEventFields(kind,id,ref,text,detail,level)
         } else if(kind=="REPORT") {
             require(id==incident && ref.isEmpty() && text.isNotBlank() && level in setOf("LOW","MEDIUM","HIGH","CRITICAL"))
@@ -41,7 +43,7 @@ data class PeerEvent(val id: String, val kind: String, val incident: String, val
     }.getOrDefault(false)
     companion object {
         const val MAX_EVENT = 4096
-        val KINDS = setOf("REPORT", "VOLUNTEER", "ASSIGN", "ARRIVAL", "CONFIRM", "CARE", "OUTCOME", "WITNESS", "RECEIPT", "UNSAFE", "HAZARD", "HAZARD_UPDATE", "HAZARD_CLEAR")
+        val KINDS = setOf("REPORT", "VOLUNTEER", "ASSIGN", "ARRIVAL", "CONFIRM", "CARE", "OUTCOME", "WITNESS", "RECEIPT", "UNSAFE", "HAZARD", "HAZARD_UPDATE", "HAZARD_CLEAR", "PROFILE", "REVIEW")
         fun decode(bytes: ByteArray): PeerEvent {
             require(bytes.size <= MAX_EVENT)
             return DataInputStream(ByteArrayInputStream(bytes)).use { input ->

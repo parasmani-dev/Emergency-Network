@@ -6,13 +6,13 @@ import android.os.Bundle
 import android.text.InputType
 import android.widget.*
 import androidx.appcompat.app.AlertDialog
-import androidx.appcompat.app.AppCompatActivity
+import org.emergencynetwork.app.profile.LocalAccessActivity
 import org.emergencynetwork.app.R
 import org.emergencynetwork.app.ui.NetworkUi
 import org.emergencynetwork.app.peer.PeerEvent
 import java.util.concurrent.Executors
 
-class HazardActivity:AppCompatActivity() {
+class HazardActivity:LocalAccessActivity() {
     private val worker=Executors.newSingleThreadExecutor()
     private lateinit var location:ForegroundLocation
     private lateinit var board:LinearLayout
@@ -114,9 +114,10 @@ class HazardActivity:AppCompatActivity() {
                             val card=NetworkUi.card(this,board)
                             NetworkUi.badge(this,card,t("REPORTED HAZARD · unverified","खतरे की रिपोर्ट · अप्रमाणित"),true)
                             label(card,group.root.text,20f)
+                            label(card,t("Shared by: ","साझा करने वाला: ")+HazardBridge.withSession{it.displayName(group.root.actor)},13f)
                             label(card,t("${group.observations.size} observations · ${group.clearClaims.size} clearance claims · zones remain active","${group.observations.size} अवलोकन · ${group.clearClaims.size} हटने के दावे · क्षेत्र आकलन में रहेंगे"),13f)
                             val evidence=NetworkUi.disclosure(this,card,t("Observation details & actions","अवलोकन विवरण और विकल्प"))
-                            label(evidence,"Device ${group.root.actor.take(12)} · ${group.root.id.take(8)}",12f)
+                            label(evidence,"${HazardBridge.withSession{it.displayName(group.root.actor)}} · ${group.root.id.take(8)}",12f)
                             group.observations.forEach { e ->
                                 val h=HazardObservation.parse(e.detail,e.level);val now=System.currentTimeMillis();val age=h.observedEpochMs?.let{if(it<=now)now-it else null}
                                 label(evidence,"${h.kind} / ${h.restriction}\n${e.text}\n"+
@@ -124,7 +125,7 @@ class HazardActivity:AppCompatActivity() {
                                     "Source claim: ${h.location.source}; location-fix age: ${h.location.age(now)?.let{"${it/1000}s"}?:"unknown"}; hazard observed: ${age?.let{"${it/60_000} min ago"}?:"unknown/future"}. No independent location/truth verification.",14f)
                             }
                             label(evidence,t("Clearance claims: ","खतरा हटने के दावे: ")+group.clearClaims.size+t(". Original/updated zones remain in assessment; self-clearance or multiple keys cannot establish safety.","। मूल और नई रिपोर्ट के क्षेत्र आकलन में रहेंगे; खुद की पुष्टि या कई कुंजियाँ सुरक्षा साबित नहीं करतीं।"),14f)
-                            group.clearClaims.forEach{label(evidence,"${it.actor.take(12)}: ${it.text}",14f)}
+                            group.clearClaims.forEach{label(evidence,"${HazardBridge.withSession{s->s.displayName(it.actor)}}: ${it.text}",14f)}
                             if(actor==group.root.actor)button(evidence,t("Add a new observation / update","नया अवलोकन / बदलाव जोड़ें")){hazardDialog(group.root)}
                             button(evidence,t("Record a clearance claim (does not reopen route)","खतरा हटने का दावा दर्ज करें (रास्ता नहीं खुलेगा)")){clearDialog(group.root)}
                         }

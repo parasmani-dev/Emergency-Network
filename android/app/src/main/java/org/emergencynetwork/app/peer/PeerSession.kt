@@ -1,6 +1,8 @@
 package org.emergencynetwork.app.peer
 
 import android.content.Context
+import org.emergencynetwork.app.profile.SharedProfiles
+import org.emergencynetwork.app.alerts.StageNotifications
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.AtomicFile
@@ -12,6 +14,7 @@ class PeerSession(private val context:Context, keyAlias:String="emergency-peer-v
     private val file=AtomicFile(File(context.filesDir,"peer-events-v1.bin"))
     private val preferences=context.getSharedPreferences("arrival_codes",Context.MODE_PRIVATE)
     val signer:PeerSigner
+    private val alerts=StageNotifications(context)
     private var ledger:PeerLedger
     var outgoing:((PeerEvent)->Unit)?=null
     var changed:(()->Unit)?=null
@@ -35,6 +38,7 @@ class PeerSession(private val context:Context, keyAlias:String="emergency-peer-v
     @Synchronized fun snapshot()=ledger.snapshot()
     @Synchronized fun views()=ledger.views()
     @Synchronized fun receive(event:PeerEvent) {
+        val beforeEvents=ledger.snapshot();val beforeViews=ledger.views()
         val next=ledger.fork()
         if(!next.merge(event))return
         val bytes=ByteArrayOutputStream().also { buffer ->
@@ -50,7 +54,10 @@ class PeerSession(private val context:Context, keyAlias:String="emergency-peer-v
         // AtomicFile logs some replacement failures rather than throwing. Never ACK
         // until a bounded read-back proves the exact committed snapshot is readable.
         file.openRead().use { require(it.readBytesBounded(bytes.size+1).contentEquals(bytes)){"Storage verification failed; no receipt sent"} }
-        ledger=next;outgoing?.invoke(event);changed?.invoke()
+        ledger=next
+        // Optional UI/radio/notification failures cannot roll back a committed signed event or suppress its receipt.
+        runCatching{outgoing?.invoke(event)};runCatching{changed?.invoke()}
+        runCatching{alerts.committed(beforeEvents,beforeViews,ledger.snapshot(),ledger.views())}
         if(event.kind=="REPORT" && event.actor!=signer.actor && ledger.snapshot().none {it.kind=="RECEIPT" && it.actor==signer.actor && it.ref==event.id})
             publish("RECEIPT",event.incident,event.id)
     }
@@ -61,6 +68,21 @@ class PeerSession(private val context:Context, keyAlias:String="emergency-peer-v
     }
     @Synchronized fun publish(kind:String,incident:String?=null,ref:String="",text:String="",detail:String="",level:String="") {
         receive(signer.event(kind,incident,ref,text,detail,level))
+    }
+    @Synchronized fun profile(actor:String=signer.actor)=SharedProfiles.profile(snapshot(),actor)
+    @Synchronized fun displayName(actor:String)=SharedProfiles.label(snapshot(),actor)
+    @Synchronized fun saveProfile(name:String,role:String) {
+        require(SharedProfiles.validName(name) && role in SharedProfiles.roles){"Use 2–40 letters/numbers/spaces; no control characters"}
+        val current=profile()
+        require(current!=null || snapshot().none{it.kind=="PROFILE" && it.actor==signer.actor}){"Conflicting profile history; do not replace the signing identity"}
+        if(current?.name==name && current.role==role)return
+        publish("PROFILE",current?.root,current?.head?:"",name,role)
+    }
+    @Synchronized fun review(id:String,target:String,rating:Int,note:String) {
+        val view=views().first{it.report.id==id}
+        require(SharedProfiles.mayReview(snapshot(),view,signer.actor,target)){"Only the reporter and assigned helper can review each other after a recorded outcome, once per incident"}
+        require(rating in 1..5 && SharedProfiles.validReview(note))
+        publish("REVIEW",id,view.outcomes.first().id,note,target,rating.toString())
     }
     @Synchronized fun volunteer(id:String,skills:String,reason:String) {
         val view=views().first{it.report.id==id}
