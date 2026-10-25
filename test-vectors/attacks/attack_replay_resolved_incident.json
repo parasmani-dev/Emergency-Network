@@ -1,0 +1,12 @@
+{
+  "attack_id": "44444444-dead-4444-8444-444444444444",
+  "attack_type": "REPLAY_RESOLVED_INCIDENT",
+  "threat_model_reference": "T7: Replay of Expired Incidents or Resolved Requests",
+  "adversary_capability": "Attacker replays yesterday's resolved incident report to divert active rescue assets.",
+  "expected_outcome": {
+    "decision_expected": "DROP",
+    "drop_reason": "REPLAY_DETECTED",
+    "mitigation_verified": "Tombstone filter immediately drops event for resolved/expired incident ID without re-alerting responders.",
+    "invariants_held": ["INV-09", "INV-11"]
+  }
+}
