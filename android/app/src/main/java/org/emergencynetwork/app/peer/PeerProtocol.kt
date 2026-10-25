@@ -88,7 +88,7 @@ data class IncidentView(val report:PeerEvent, val events:List<PeerEvent>,val cap
     val receipts get() = events.filter { it.kind=="RECEIPT" && it.ref==report.id && it.actor!=report.actor }.distinctBy { it.actor }
     val receiptActors: List<String> get() = receipts.map { it.actor.take(12) }
     fun deliveryStatus(): String = if (receipts.isEmpty()) {
-        "Radio sent — awaiting storage receipt from peer device"
+        "Draft / pending radio transport — awaiting peer storage receipt"
     } else {
         "Storage acknowledged by ${receipts.size} peer device(s) [${receiptActors.joinToString(", ")}]; storage receipt only, not consent or rescue"
     }

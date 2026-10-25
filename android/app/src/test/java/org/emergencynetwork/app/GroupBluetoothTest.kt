@@ -127,7 +127,7 @@ class GroupBluetoothTest {
 
         val initialView = ledger.views().single()
         assertEquals(0, initialView.receipts.size)
-        assertTrue(initialView.deliveryStatus().startsWith("Radio sent — awaiting storage receipt"))
+        assertTrue(initialView.deliveryStatus().startsWith("Draft / pending radio transport — awaiting peer storage receipt"))
 
         val receipt = b.event("RECEIPT", r.id, r.id)
         ledger.merge(receipt)

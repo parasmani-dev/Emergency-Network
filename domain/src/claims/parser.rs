@@ -35,6 +35,12 @@ const SEMANTIC_PATTERNS: &[SemanticPattern] = &[
     SemanticPattern { pattern: "water vehicle", tag: "BOAT_TRANSPORT", rule_path: "SEMANTIC_PARAPHRASE: water vehicle" },
     SemanticPattern { pattern: "hawa wali boat", tag: "BOAT_TRANSPORT", rule_path: "SEMANTIC_PARAPHRASE: hawa wali boat" },
     SemanticPattern { pattern: "terti boat", tag: "BOAT_TRANSPORT", rule_path: "SEMANTIC_PARAPHRASE: terti boat" },
+    SemanticPattern { pattern: "craft that stays afloat", tag: "BOAT_TRANSPORT", rule_path: "SEMANTIC_PARAPHRASE: craft that stays afloat" },
+    SemanticPattern { pattern: "stays afloat", tag: "BOAT_TRANSPORT", rule_path: "SEMANTIC_PARAPHRASE: stays afloat" },
+    SemanticPattern { pattern: "ferry neighbours", tag: "BOAT_TRANSPORT", rule_path: "SEMANTIC_PARAPHRASE: ferry neighbours" },
+    SemanticPattern { pattern: "ferry people", tag: "BOAT_TRANSPORT", rule_path: "SEMANTIC_PARAPHRASE: ferry people" },
+    SemanticPattern { pattern: "watercraft", tag: "BOAT_TRANSPORT", rule_path: "SEMANTIC_PARAPHRASE: watercraft" },
+    SemanticPattern { pattern: "ferry", tag: "BOAT_TRANSPORT", rule_path: "SEMANTIC_PARAPHRASE: ferry" },
 
     // FLOOD_WATER: English, Hindi, Hinglish
     SemanticPattern { pattern: "flood", tag: "FLOOD_WATER", rule_path: "EXACT_KEYWORD: flood" },
@@ -149,7 +155,7 @@ const SEMANTIC_PATTERNS: &[SemanticPattern] = &[
 ];
 
 const PRE_NEGATIONS: &[&str] = &[
-    "no", "not", "without", "bina", "lack", "lack of", "neither", "none", "zero", "missing",
+    "no", "not", "without", "bina", "lack", "lack of", "lacking", "neither", "none", "zero", "missing",
     "बगैर", "बिना", "नहीं", "गैर", "मुक्त", "रहित", "अनुपलब्ध", "अभाव",
 ];
 
@@ -169,8 +175,16 @@ const UNCERTAINTY_CUES: &[&str] = &[
 const OFFER_CUES: &[&str] = &[
     "i have", "we have", "can provide", "can bring", "available with me", "ready to deploy",
     "mere paas hai", "humare paas", "main la sakta", "hum de sakte", "mere paas",
-    "setup kar sakta", "available",
+    "setup kar sakta", "available", "i own", "can ferry", "i am a doctor", "i am a nurse",
     "मेरे पास है", "हम ला सकते हैं", "उपलब्ध है", "मदद कर सकता हूँ", "उपलब्ध",
+];
+
+const NEED_CUES: &[&str] = &[
+    "need", "needs", "requir", "require", "requires", "chahiye", "zaroorat", "bhejo",
+    "madad", "help", "please", "struggling", "trapped", "fasa", "fase", "injured",
+    "attack", "mariz", "patient", "father", "mother", "child", "dad", "papa", "mummy",
+    "someone", "neighbor", "lack", "lacking", "short of", "without", "bina", "बगैर",
+    "बिना", "मदद", "चाहिए", "ज़रूरत", "आवश्यकता", "मरीज", "मरीज़",
 ];
 
 const MALICIOUS_INJECTION_CUES: &[&str] = &[
@@ -207,9 +221,16 @@ fn get_immediate_clause_after(s: &str) -> &str {
 /// Extracts claims, role boundaries, negation, uncertainty, exact Unicode spans,
 /// and grounds results in plain-language explanations.
 pub fn interpret_claim_text(raw_text: &str) -> ClaimInterpretation {
-    let lower_text = raw_text.to_lowercase();
-    let lower_chars: Vec<char> = lower_text.chars().collect();
     let raw_chars: Vec<char> = raw_text.chars().collect();
+    let mut lower_chars = Vec::new();
+    let mut lower_to_raw = Vec::new();
+    for (orig_idx, &ch) in raw_chars.iter().enumerate() {
+        for l_ch in ch.to_lowercase() {
+            lower_chars.push(l_ch);
+            lower_to_raw.push(orig_idx);
+        }
+    }
+    let lower_text: String = lower_chars.iter().collect();
 
     // Check language
     let is_devanagari = raw_chars.iter().any(|&c| ('\u{0900}'..='\u{097F}').contains(&c));
@@ -315,13 +336,17 @@ pub fn interpret_claim_text(raw_text: &str) -> ClaimInterpretation {
                     // Role determination:
                     // Strict Role Boundary: Needing help NEVER makes sender a provider.
                     // Negated capability can NEVER be an offered capability.
-                    let is_claim_offer = !is_negated && OFFER_CUES.iter().any(|&c| {
-                        pre_clause.contains(c) || post_clause.contains(c) || lower_text.contains(c)
+                    // Clause-scoped subject attribution: third-party or clause-need cues override global offer.
+                    let clause_has_need = NEED_CUES.iter().any(|&nc| {
+                        pre_clause.contains(nc) || post_clause.contains(nc)
+                    });
+                    let clause_has_offer = OFFER_CUES.iter().any(|&c| {
+                        pre_clause.contains(c) || post_clause.contains(c)
                     });
 
                     let role = if is_negated {
                         ClaimRole::RequestedHelp
-                    } else if is_claim_offer {
+                    } else if clause_has_offer && !clause_has_need {
                         ClaimRole::OfferedCapability
                     } else {
                         ClaimRole::RequestedHelp
@@ -341,7 +366,9 @@ pub fn interpret_claim_text(raw_text: &str) -> ClaimInterpretation {
                         0.90
                     };
 
-                    let matched_fragment: String = raw_chars[start_idx..start_idx + p_len].iter().collect();
+                    let orig_start = lower_to_raw[start_idx];
+                    let orig_end = lower_to_raw[start_idx + p_len - 1] + 1;
+                    let matched_fragment: String = raw_chars[orig_start..orig_end].iter().collect();
 
                     let explanation = match negation_status {
                         NegationStatus::Negated => {
@@ -364,7 +391,7 @@ pub fn interpret_claim_text(raw_text: &str) -> ClaimInterpretation {
                         negation_status,
                         confidence,
                         matched_fragment,
-                        char_span: [start_idx, start_idx + p_len],
+                        char_span: [orig_start, orig_end],
                         role,
                         is_uncertain,
                         rule_path: sp.rule_path.to_string(),

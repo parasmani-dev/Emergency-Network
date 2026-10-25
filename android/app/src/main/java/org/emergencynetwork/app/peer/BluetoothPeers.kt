@@ -21,7 +21,8 @@ class BluetoothPeers(
     private val receive: (PeerEvent, String) -> Unit,
     private val changed: (String) -> Unit,
     private val approve: (BluetoothDevice, (Boolean) -> Unit) -> Unit,
-    val router: GroupRouter = GroupRouter(runCatching { adapter.address }.getOrNull() ?: UUID.randomUUID().toString())
+    val router: GroupRouter = GroupRouter(runCatching { adapter.address }.getOrNull() ?: UUID.randomUUID().toString()),
+    private val createHandshake: (() -> PeerEvent?)? = null
 ) : Closeable {
     private val running = AtomicBoolean(false)
     private val pool = Executors.newFixedThreadPool(12)
@@ -214,6 +215,7 @@ class BluetoothPeers(
         val recipients = router.selectRecipientsForForwarding(event, excludeAddress)
         recipients.forEach { addr ->
             links[addr]?.offer(event)
+            router.markDelivered(addr, event.id)
         }
     }
 
@@ -265,11 +267,17 @@ class BluetoothPeers(
                     writeStarted = 0
                 }
 
+                // Direct peer identity handshake: authenticate direct peer key
+                createHandshake?.invoke()?.let { hs ->
+                    send(hs.encode())
+                }
+
                 // Initial synchronization: send current snapshot through router forwarding filter
                 snapshot().forEach { ev ->
                     val shouldSend = router.selectRecipientsForForwarding(ev, null).contains(address)
                     if (shouldSend) {
                         send(ev.encode())
+                        router.markDelivered(address, ev.id)
                     }
                 }
 
@@ -305,7 +313,12 @@ class BluetoothPeers(
                     val event = PeerEvent.decode(bytes)
 
                     router.recordFrameReceived(address)
-                    router.setPeerActor(address, event.actor)
+
+                    // Authenticated direct peer handshake frame binds direct peer actor without letting relayed authors overwrite it
+                    if (event.kind == "WITNESS" && event.detail == "PEER_IDENTITY") {
+                        router.setPeerActor(address, event.actor)
+                        continue
+                    }
 
                     // Deliver to session with the source address for multi-hop mesh forwarding
                     receive(event, address)
