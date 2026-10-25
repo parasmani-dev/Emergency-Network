@@ -19,7 +19,7 @@ The app is **Emergency Network Local**, application ID `org.emergencynetwork.app
 | SDK `zipalign -c -P 16 4` and `apksigner verify` | Passed on the final APK |
 | Installed package inspection and screenshot review | Version code 2 confirmed; local-only messaging, original Unicode, no fake ACK and readable controls verified |
 
-Direct adb instrumentation was used. An earlier offline Gradle connected-test attempt lacked optional UTP dependencies; it is not reported as passing. CI is configured separately and its result must be checked on the published commit.
+Direct adb instrumentation was used. An earlier offline Gradle connected-test attempt lacked optional UTP dependencies; it is not reported as passing. CI is configured separately and its result must be checked on the published commit. The first run failed before app compilation because setup-android defaults to the obsolete SDK package `tools`; the workflow now explicitly installs `platform-tools` instead.
 
 ## Exact local APK
 
