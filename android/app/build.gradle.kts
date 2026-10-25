@@ -11,8 +11,8 @@ android {
         applicationId = "org.emergencynetwork.app"
         minSdk = 26
         targetSdk = 34
-        versionCode = 6
-        versionName = "0.6.0-profiles-alerts"
+        versionCode = 7
+        versionName = "0.7.0-integrated-mesh"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         ndk { abiFilters += listOf("arm64-v8a", "x86_64") }

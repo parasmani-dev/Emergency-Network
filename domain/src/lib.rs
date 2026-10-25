@@ -16,7 +16,7 @@ pub mod types;
 pub mod validation;
 
 pub use abuse::{evaluate_ingress, DropReason, IngressBudgetTracker, IngressDecision, PacketMetadata, TokenBucket};
-pub use claims::{interpret_claim_text, ClaimInterpretation, NegationStatus, ParsedClaim};
+pub use claims::{interpret_claim_text, ClaimInterpretation, ClaimRole, NegationStatus, ParsedClaim};
 pub use constants::*;
 pub use evidence::{calculate_effective_witnesses, verify_credential_claim, TrustDimensions, WitnessObservation, MAX_WITNESSES_PER_RELAY_CLUSTER};
 pub use explanations::{generate_grounded_explanation, GroundedExplanation};

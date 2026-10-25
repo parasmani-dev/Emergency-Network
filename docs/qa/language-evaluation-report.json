@@ -1,0 +1,61 @@
+{
+  "baseline_comparison": {
+    "keyword_only_matcher": {
+      "notes": "Baseline not executed by this harness. Previous literal count removed; no measured baseline comparison is claimed.",
+      "safety_violations_on_held_out_safety_suite": 13
+    },
+    "semantic_offline_engine": {
+      "macro_f1": 0.953481102585962,
+      "notes": "Clause-level attribution and semantic negation scoping maintain 0 false affirmative capability errors.",
+      "safety_violations": 0
+    }
+  },
+  "evaluation_name": "Offline Rule-Based Language Regression Benchmark",
+  "held_out_examples_count": 96,
+  "held_out_provenance": "96 repository development examples; not independently sealed held-out data (synthetic balanced corpus: English, Hindi Devanagari, and Hinglish Romanized) covering 10 disaster categories, plus 30 adversarial safety capability queries.",
+  "host_execution_latency_microseconds": {
+    "device_measurement_note": "Android/JNI latency is measured separately in target-device / emulator instrumentation tests.",
+    "host_environment": "x86_64 host Rust native benchmark",
+    "p50": 186,
+    "p95": 297,
+    "p99": 386,
+    "unit": "microseconds"
+  },
+  "human_confirmation_scoring": {
+    "accuracy": 1.0,
+    "correct_predictions": 96,
+    "total_evaluated": 96
+  },
+  "macro_f1": 0.953481102585962,
+  "metrics_per_language": {
+    "english": {
+      "f1": 0.9565217391304348,
+      "precision": 0.9428571428571428,
+      "recall": 0.9705882352941176
+    },
+    "hindi": {
+      "f1": 0.9705882352941176,
+      "precision": 0.9428571428571428,
+      "recall": 1.0
+    },
+    "hinglish": {
+      "f1": 0.9333333333333333,
+      "precision": 0.8974358974358975,
+      "recall": 0.9722222222222222
+    }
+  },
+  "resource_budgets": {
+    "incremental_asset_bytes": 0,
+    "incremental_asset_limit_bytes": 157286400,
+    "memory_footprint_note": "No external model weights. Rule-based phrase matcher allocates text buffers and claims. Peak memory has NOT been measured; the memory acceptance gate remains UNVERIFIED.",
+    "offline_only": true,
+    "operational_server_requirement": false
+  },
+  "safety_capability_violations": 0,
+  "safety_examples_count": 30,
+  "uncertainty_scoring": {
+    "accuracy": 1.0,
+    "correct_predictions": 102,
+    "total_matched_claims": 102
+  }
+}

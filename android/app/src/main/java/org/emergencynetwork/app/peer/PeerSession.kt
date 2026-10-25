@@ -17,6 +17,7 @@ class PeerSession(private val context:Context, keyAlias:String="emergency-peer-v
     private val alerts=StageNotifications(context)
     private var ledger:PeerLedger
     var outgoing:((PeerEvent)->Unit)?=null
+    var meshOutgoing:((PeerEvent, String?)->Unit)?=null
     var changed:(()->Unit)?=null
     init {
         val store=KeyStore.getInstance("AndroidKeyStore").apply{load(null)}
@@ -37,10 +38,13 @@ class PeerSession(private val context:Context, keyAlias:String="emergency-peer-v
     }
     @Synchronized fun snapshot()=ledger.snapshot()
     @Synchronized fun views()=ledger.views()
-    @Synchronized fun receive(event:PeerEvent) {
+    @Synchronized fun receive(event:PeerEvent, sourcePeer:String?=null) {
         val beforeEvents=ledger.snapshot();val beforeViews=ledger.views()
         val next=ledger.fork()
-        if(!next.merge(event))return
+        if(!next.merge(event)) {
+            acknowledgeReport(event) // recover if the process stopped after report commit but before its receipt
+            return
+        }
         val bytes=ByteArrayOutputStream().also { buffer ->
             DataOutputStream(buffer).use { output ->
                 val all=next.snapshot();output.writeInt(all.size)
@@ -56,8 +60,11 @@ class PeerSession(private val context:Context, keyAlias:String="emergency-peer-v
         file.openRead().use { require(it.readBytesBounded(bytes.size+1).contentEquals(bytes)){"Storage verification failed; no receipt sent"} }
         ledger=next
         // Optional UI/radio/notification failures cannot roll back a committed signed event or suppress its receipt.
-        runCatching{outgoing?.invoke(event)};runCatching{changed?.invoke()}
+        runCatching{outgoing?.invoke(event)};runCatching{meshOutgoing?.invoke(event,sourcePeer)};runCatching{changed?.invoke()}
         runCatching{alerts.committed(beforeEvents,beforeViews,ledger.snapshot(),ledger.views())}
+        acknowledgeReport(event)
+    }
+    private fun acknowledgeReport(event:PeerEvent) {
         if(event.kind=="REPORT" && event.actor!=signer.actor && ledger.snapshot().none {it.kind=="RECEIPT" && it.actor==signer.actor && it.ref==event.id})
             publish("RECEIPT",event.incident,event.id)
     }
@@ -67,7 +74,7 @@ class PeerSession(private val context:Context, keyAlias:String="emergency-peer-v
         return output.toByteArray()
     }
     @Synchronized fun publish(kind:String,incident:String?=null,ref:String="",text:String="",detail:String="",level:String="") {
-        receive(signer.event(kind,incident,ref,text,detail,level))
+        receive(signer.event(kind,incident,ref,text,detail,level), null)
     }
     @Synchronized fun profile(actor:String=signer.actor)=SharedProfiles.profile(snapshot(),actor)
     @Synchronized fun displayName(actor:String)=SharedProfiles.label(snapshot(),actor)

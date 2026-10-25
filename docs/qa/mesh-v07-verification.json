@@ -1,0 +1,66 @@
+{
+  "version": "0.7.0-integrated-mesh",
+  "version_code": 7,
+  "jvm": {
+    "tests": 82,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "suites": [
+    {
+      "name": "org.emergencynetwork.app.GroupBluetoothTest",
+      "tests": 5,
+      "failures": 0
+    },
+    {
+      "name": "org.emergencynetwork.app.GroupReviewRegressionTest",
+      "tests": 5,
+      "failures": 0
+    },
+    {
+      "name": "org.emergencynetwork.app.HazardAssessmentTest",
+      "tests": 20,
+      "failures": 0
+    },
+    {
+      "name": "org.emergencynetwork.app.IncidentRepositoryTest",
+      "tests": 15,
+      "failures": 0
+    },
+    {
+      "name": "org.emergencynetwork.app.MeshTransportSafetyTest",
+      "tests": 12,
+      "failures": 0
+    },
+    {
+      "name": "org.emergencynetwork.app.PeerProtocolTest",
+      "tests": 13,
+      "failures": 0
+    },
+    {
+      "name": "org.emergencynetwork.app.ProfileAlertsTest",
+      "tests": 12,
+      "failures": 0
+    }
+  ],
+  "rust": {
+    "core": 10,
+    "simulator": 9,
+    "domain": 60,
+    "transport": 14,
+    "native_bridge": 6
+  },
+  "python_checks": 60,
+  "android_instrumentation": 17,
+  "lint": {
+    "errors": 0,
+    "warnings": 58
+  },
+  "physical_group_radio": "UNVERIFIED",
+  "configured_pin_biometric_success": "UNVERIFIED",
+  "apk": {
+    "bytes": 9018685,
+    "sha256": "4dd5434ba04b5b3acac7380716c9225068407e9e70e80a02f99e2d1575ce92b7"
+  }
+}

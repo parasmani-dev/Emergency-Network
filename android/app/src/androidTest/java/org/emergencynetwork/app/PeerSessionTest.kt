@@ -79,6 +79,29 @@ class PeerSessionTest {
             ca.filesDir.listFiles()?.forEach{it.delete()};ca.filesDir.delete();cb.filesDir.listFiles()?.forEach{it.delete()};cb.filesDir.delete()
         }
     }
+    @Test fun replayRepairsMissingReceiptAfterReportWasAlreadyCommitted() {
+        val suffix=UUID.randomUUID().toString();val c=context("receipt-recovery-$suffix");val alias="test-recovery-$suffix"
+        try {
+            val sender=PeerSigner(java.security.KeyPairGenerator.getInstance("EC").apply {
+                initialize(java.security.spec.ECGenParameterSpec("secp256r1"))
+            }.generateKeyPair())
+            val report=sender.event("REPORT",text="TEST persisted before receipt",level="HIGH")
+            // Simulate process interruption precisely between the two atomic commits.
+            val bytes=report.encode()
+            java.io.DataOutputStream(java.io.FileOutputStream(File(c.filesDir,"peer-events-v1.bin"))).use {
+                it.writeInt(1);it.writeInt(bytes.size);it.write(bytes)
+            }
+            val recovered=PeerSession(c,alias)
+            assertEquals(1,recovered.snapshot().size)
+            recovered.receive(report,"test-source")
+            assertEquals(1,recovered.views().single().receipts.size)
+            recovered.receive(report,"test-source")
+            assertEquals(1,recovered.views().single().receipts.size)
+        } finally {
+            KeyStore.getInstance("AndroidKeyStore").apply{load(null);deleteEntry(alias)}
+            c.filesDir.listFiles()?.forEach{it.delete()};c.filesDir.delete()
+        }
+    }
     @Test fun sharedScreenCreatesReportAndShowsWhyWithoutInventingDelivery() {
         val instrumentation=InstrumentationRegistry.getInstrumentation()
         ActivityScenario.launch(PeerActivity::class.java).use {scenario->

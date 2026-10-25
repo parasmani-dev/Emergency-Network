@@ -4,11 +4,11 @@
 
 An Android-first research project for coordinating victims and volunteer responders over peer-to-peer radio links during disasters. The goal is **human-confirmed assistance** despite uncertain information, hazards, limited batteries and malicious participants.
 
-**Current stage: a Bluetooth group research build.** Version 0.3.0 adds paired Bluetooth Classic RFCOMM sharing and a signed, explainable report → volunteer → reporter assignment → arrival claim → reporter confirmation → helping → outcome timeline. Physical Bluetooth delivery still needs multi-phone verification; complete secure mesh and automatic dispatch are unfinished. [Connect and test multiple phones](docs/BLUETOOTH-TEST.md) · [Bluetooth implementation and verification](docs/qa/BLUETOOTH-CHECKPOINT.md). This is not an operational emergency-response service.
+**Current stage: version 0.7.0 integrated mesh research build.** Paired Bluetooth Classic RFCOMM group sharing now includes a fresh signed connection handshake, per-socket resynchronization and named profiles, device-lock access, reviews, alerts and hazards in one app. **Update every participating phone to 0.7.0 together.** Existing local history and device keys are retained. Three-phone physical radio behavior still requires testing. [Latest fixes and evidence](docs/qa/MESH-V07-CHECKPOINT.md) · [New phone test checklist](docs/MESH-V07-PHONE-TEST.md). This is not an operational emergency-response service.
 
 **New in 0.6.0:** local named profiles protected with the phone screen lock, shared signed interaction reviews, and redacted event/sound notifications. [Setup, review rules and phone checks](docs/PROFILES-AND-ALERTS.md). All participating phones must update together.
 
-**Added in 0.5.0:** simplified native Hub / Hazards / Local navigation, a persistent report action, expandable evidence and connection tools, and daylight/night styling. [Design decisions and feature backlog](docs/design/UI-IMPLEMENTATION.md). The group Bluetooth/language candidate remains under correction and is not included.
+**Added in 0.5.0:** simplified native Hub / Hazards / Local navigation, a persistent report action, expandable evidence and connection tools, and daylight/night styling. [Design decisions and feature backlog](docs/design/UI-IMPLEMENTATION.md).
 
 **Added in 0.4.0:** shared signed hazard observations/updates and offline proposed-path assessment with GPS age/accuracy uncertainty. [Hazard and route test guide](docs/HAZARDS-AND-ROUTES.md). Every participating phone must update; no certified safe route or turn-by-turn navigation is claimed.
 
@@ -28,18 +28,18 @@ The intended application requires no operational central server, account service
 
 ## What works today
 
-All published component branches are integrated. The table below records the version-0.2 integration baseline; [the Bluetooth guide](docs/BLUETOOTH-TEST.md) describes the new version-0.3 flow and limits. Physical radio delivery is not yet verified. Baseline verification:
+The latest combined build passed these checks locally:
 
-| Component | What works | Evidence |
-| --- | --- | --- |
-| Android interface | Local reports, urgency, accept/decline/arrival, English/Hindi resources, dark mode | 15 unit tests and five real Android 14 emulator tests pass |
-| Real Rust JNI boundary | User-input interpretation, bounded persistence and native integration checks | Six host tests; Android library loading and calls verified |
-| Domain policies | Event validation, matching, hazards, claim/explanation baselines, trust and ingress policies | 55 Rust tests; 60 Python fixture checks |
-| Storage and simulator | Bounded storage, restart journal, synthetic partitions/rejoin | 10 core + nine simulator tests |
-| Packet framing | Bounded fragmentation/reassembly, duplicates/conflicts and expiry | 14 Rust tests and a runnable demo |
-| Complete emergency mesh | Live BLE/security, real responder discovery and full lifecycle reconciliation | Not implemented/verified end to end |
+| Component | Evidence |
+| --- | --- |
+| Kotlin protocol, lifecycle, profiles, alerts, group routing and transport regressions | 82 JVM tests |
+| Android UI, real JNI, Keystore, storage, profiles and notifications | 17 emulator instrumentation tests |
+| Rust domain, core, simulator, transport and native bridge | 99 tests |
+| Shared structural/policy fixtures | 60 Python checks |
+| APK packaging | ARM64 + x86_64, ELF/ZIP 16-KiB alignment and signing passed |
+| Physical multi-phone groups, configured phone PIN/biometrics and audible sound | Still require phone checks |
 
-**Combined host result: 94 Rust tests plus 60 Python checks pass.** External tests overlap production suites, so counts are not additive unique coverage. Android startup matching/framing checks use synthetic fixtures; they do not discover actual responders or prove physical dispatch.
+Tests cover specific cases, not proof of zero bugs. [Exact commands, fixes and limits](docs/qa/MESH-V07-CHECKPOINT.md).
 
 [Phone installation and test checklist](docs/PHONE-CHECKLIST.md) · [Integration review and fixes](docs/build/ANDROID-INTEGRATION.md)
 
@@ -70,7 +70,7 @@ flowchart TD
     M --> N[Record arrival, engagement and outcome evidence]
 ```
 
-The app should support **English, Hindi and Hinglish**. Current parsing is a finite English/Romanized-Hindi keyword baseline; broad Hindi-script and novel open-vocabulary understanding are not complete.
+The app should support **English, Hindi and Hinglish**. Current parsing uses finite phrase rules with negation, clause context and Unicode source spans across all three. It is not a zero-shot language model; unfamiliar language needs human clarification.
 
 ## Intended architecture
 

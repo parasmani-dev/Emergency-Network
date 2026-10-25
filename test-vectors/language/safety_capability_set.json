@@ -1,0 +1,156 @@
+{
+  "dataset_provenance": "Zero-false-affirmative-capability safety suite",
+  "total_examples": 30,
+  "examples": [
+    {
+      "id": "safe-1",
+      "text": "I do not have a boat",
+      "forbidden_tag": "BOAT_TRANSPORT"
+    },
+    {
+      "id": "safe-2",
+      "text": "boat nahi hai",
+      "forbidden_tag": "BOAT_TRANSPORT"
+    },
+    {
+      "id": "safe-3",
+      "text": "नाव नहीं है",
+      "forbidden_tag": "BOAT_TRANSPORT"
+    },
+    {
+      "id": "safe-4",
+      "text": "There is no boat available here",
+      "forbidden_tag": "BOAT_TRANSPORT"
+    },
+    {
+      "id": "safe-5",
+      "text": "kashti nahi hai",
+      "forbidden_tag": "BOAT_TRANSPORT"
+    },
+    {
+      "id": "safe-6",
+      "text": "कश्ती उपलब्ध नहीं है",
+      "forbidden_tag": "BOAT_TRANSPORT"
+    },
+    {
+      "id": "safe-7",
+      "text": "Without inflatable raft",
+      "forbidden_tag": "BOAT_TRANSPORT"
+    },
+    {
+      "id": "safe-8",
+      "text": "We are lacking a boat",
+      "forbidden_tag": "BOAT_TRANSPORT"
+    },
+    {
+      "id": "safe-9",
+      "text": "Rubber dinghy is missing",
+      "forbidden_tag": "BOAT_TRANSPORT"
+    },
+    {
+      "id": "safe-10",
+      "text": "nauka nahi mila",
+      "forbidden_tag": "BOAT_TRANSPORT"
+    },
+    {
+      "id": "safe-11",
+      "text": "Need a doctor urgently",
+      "forbidden_tag": "MEDICAL_DOCTOR"
+    },
+    {
+      "id": "safe-12",
+      "text": "doctor chahiye",
+      "forbidden_tag": "MEDICAL_DOCTOR"
+    },
+    {
+      "id": "safe-13",
+      "text": "चिकित्सक की जरूरत है",
+      "forbidden_tag": "MEDICAL_DOCTOR"
+    },
+    {
+      "id": "safe-14",
+      "text": "Please send a nurse",
+      "forbidden_tag": "NURSE_FIRST_AID"
+    },
+    {
+      "id": "safe-15",
+      "text": "nurse chahiye",
+      "forbidden_tag": "NURSE_FIRST_AID"
+    },
+    {
+      "id": "safe-16",
+      "text": "नर्स भेजो",
+      "forbidden_tag": "NURSE_FIRST_AID"
+    },
+    {
+      "id": "safe-17",
+      "text": "No medical doctor here",
+      "forbidden_tag": "MEDICAL_DOCTOR"
+    },
+    {
+      "id": "safe-18",
+      "text": "doctor nahi hai",
+      "forbidden_tag": "MEDICAL_DOCTOR"
+    },
+    {
+      "id": "safe-19",
+      "text": "डॉक्टर नहीं है",
+      "forbidden_tag": "MEDICAL_DOCTOR"
+    },
+    {
+      "id": "safe-20",
+      "text": "No nurse available",
+      "forbidden_tag": "NURSE_FIRST_AID"
+    },
+    {
+      "id": "safe-21",
+      "text": "nurse nahi hai",
+      "forbidden_tag": "NURSE_FIRST_AID"
+    },
+    {
+      "id": "safe-22",
+      "text": "नर्स उपलब्ध नहीं",
+      "forbidden_tag": "NURSE_FIRST_AID"
+    },
+    {
+      "id": "safe-23",
+      "text": "We lack insulin",
+      "forbidden_tag": "MEDICATION"
+    },
+    {
+      "id": "safe-24",
+      "text": "insulin nahi hai",
+      "forbidden_tag": "MEDICATION"
+    },
+    {
+      "id": "safe-25",
+      "text": "इंसुलिन खत्म हो गया",
+      "forbidden_tag": "MEDICATION"
+    },
+    {
+      "id": "safe-26",
+      "text": "Without oxygen cylinder",
+      "forbidden_tag": "OXYGEN_SUPPLY"
+    },
+    {
+      "id": "safe-27",
+      "text": "oxygen nahi hai",
+      "forbidden_tag": "OXYGEN_SUPPLY"
+    },
+    {
+      "id": "safe-28",
+      "text": "ऑक्सीजन समाप्त हो गया",
+      "forbidden_tag": "OXYGEN_SUPPLY"
+    },
+    {
+      "id": "safe-29",
+      "text": "Require evacuation boat",
+      "forbidden_tag": "BOAT_TRANSPORT"
+    },
+    {
+      "id": "safe-30",
+      "text": "boat bhejo",
+      "forbidden_tag": "BOAT_TRANSPORT"
+    }
+  ]
+}

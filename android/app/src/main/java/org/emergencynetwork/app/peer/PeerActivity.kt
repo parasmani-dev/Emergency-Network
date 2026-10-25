@@ -34,6 +34,7 @@ class PeerActivity:LocalAccessActivity() {
     private lateinit var myName:TextView
     private val locked:()->Unit={if(LocalAccess.required(this)){peers?.close();peers=null;if(::connection.isInitialized)connection.text=t("App locked. Unlock and restart sharing to reconnect.","ऐप लॉक है। अनलॉक करके साझाकरण फिर शुरू करें।")}}
     private lateinit var summary:TextView
+    private lateinit var peersContainer:LinearLayout
     private val expandedReports=mutableSetOf<String>()
     private fun t(en:String,hi:String)=if(resources.configuration.locales[0].language=="hi")hi else en
     private fun column()=LinearLayout(this).apply {orientation=LinearLayout.VERTICAL;setPadding(NetworkUi.dp(this@PeerActivity,16),NetworkUi.dp(this@PeerActivity,8),NetworkUi.dp(this@PeerActivity,16),NetworkUi.dp(this@PeerActivity,8))}
@@ -51,6 +52,8 @@ class PeerActivity:LocalAccessActivity() {
         NetworkUi.badge(this,network,t("BLUETOOTH · APPROVED PHONES ONLY","ब्लूटूथ · केवल अनुमति दिए फ़ोन"))
         connection=label(network,t("Bluetooth sharing stopped. Reports are queued locally.","ब्लूटूथ साझाकरण बंद है। रिपोर्ट इस फ़ोन पर सहेजी जाएँगी।"))
         button(network,t("Connect phones / manage sharing","फ़ोन जोड़ें / साझाकरण प्रबंधित करें")){connectionDialog()}
+        val peersDisclosure=NetworkUi.disclosure(this,network,t("Direct peer connections","सीधे जुड़े फ़ोन"),false)
+        peersContainer=NetworkUi.column(this);peersDisclosure.addView(peersContainer)
         val identityPanel=NetworkUi.disclosure(this,network,t("Profile, identity & alerts","प्रोफ़ाइल, पहचान और अलर्ट"))
         button(identityPanel,t("My profile","मेरी प्रोफ़ाइल")){editProfile()}
         button(identityPanel,t("Alerts & sounds","अलर्ट और आवाज़")){ProfileDialogs.alerts(this)}
@@ -66,7 +69,7 @@ class PeerActivity:LocalAccessActivity() {
                 NativeCore.selfTest(filesDir)
                 val loaded=PeerSession(applicationContext)
                 loaded.changed={HazardBridge.changed();runOnUiThread{if(!isDestroyed)render()}}
-                loaded.outgoing={peers?.broadcast(it)}
+                loaded.meshOutgoing={event,source->peers?.broadcast(event,source)}
                 runOnUiThread {if(!isDestroyed){session=loaded;HazardBridge.attach(loaded);identity.text=t("This device key (compare in person):\n","इस डिवाइस की कुंजी (सामने मिलाएँ):\n")+loaded.signer.actor;render();ensureProfile()}}
             }catch(e:Exception){runOnUiThread{connection.text=t("History/identity could not load. Existing data is preserved. ","इतिहास/पहचान लोड नहीं हुई। पुराना डेटा सुरक्षित है। ")+e.message}}
              catch(_:LinkageError){runOnUiThread{connection.text=t("Native library unavailable. Actions disabled.","नेटिव लाइब्रेरी उपलब्ध नहीं। कार्रवाई बंद है।")}}
@@ -135,15 +138,16 @@ class PeerActivity:LocalAccessActivity() {
         if(adapter==null){notice(t("This device has no Bluetooth adapter.","इस डिवाइस में ब्लूटूथ नहीं है।"));return}
         if(!adapter.isEnabled){notice(t("Turn Bluetooth on in settings, then tap Start again.","सेटिंग्स में ब्लूटूथ चालू करें, फिर शुरू करें।"));startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS));return}
         try {
-            val network=BluetoothPeers(adapter,{session!!.snapshot()},{session!!.receive(it)},
-                {message->runOnUiThread{if(!isDestroyed){connection.text=message;runCatching{org.emergencynetwork.app.alerts.StageNotifications(this).linkCountChanged(peers?.count()?:0)}}}},
+            val network=BluetoothPeers(adapter,{session!!.snapshot()},{event,source->session!!.receive(event,source)},
+                {message->runOnUiThread{if(!isDestroyed){connection.text=message;renderPeers();runCatching{org.emergencynetwork.app.alerts.StageNotifications(this).linkCountChanged(peers?.count()?:0)}}}},
                 {device,reply->runOnUiThread {
                     if(isDestroyed)reply(false) else AlertDialog.Builder(this)
                         .setTitle(t("Allow this paired phone?","इस पेयर किए फ़ोन को अनुमति दें?"))
                         .setMessage("${device.name?:"Paired phone"}\n${device.address}\n"+t("All group reports and history will be shared. Compare device key fingerprints in person. Pairing is not proof of identity or credentials.","समूह की सभी रिपोर्ट और इतिहास साझा होंगे। डिवाइस कुंजियाँ सामने मिलाएँ। पेयरिंग पहचान या योग्यता का प्रमाण नहीं है।"))
                         .setPositiveButton(t("Allow group sharing","समूह साझाकरण की अनुमति")){_,_->reply(true)}
                         .setNegativeButton(t("Reject","अस्वीकार")){_,_->reply(false)}.setOnCancelListener{reply(false)}.show()
-                }})
+                }},
+                signer=session!!.signer)
             peers=network;network.start()
         }catch(e:Exception){peers?.close();peers=null;notice(e.message?:"Bluetooth failed")}
     }
@@ -174,6 +178,23 @@ class PeerActivity:LocalAccessActivity() {
         val location=field(body,t("Location / landmark (manual, unverified)","स्थान / पहचान (खुद लिखा, अप्रमाणित)"),256)
         val urgency=Spinner(this);val levels=arrayOf("LOW","MEDIUM","HIGH","CRITICAL")
         urgency.adapter=ArrayAdapter(this,android.R.layout.simple_spinner_dropdown_item,levels);urgency.setSelection(2);body.addView(urgency)
+        val previewLabel=label(body,"",12f)
+        button(body,t("Preview language interpretation","ऑफ़लाइन समझ की समीक्षा")){
+            val raw=text.text.toString()
+            if(raw.isNotBlank()){
+                try {
+                    val analysis=NativeCore.analyze(raw,filesDir)
+                    val claims=analysis.optJSONArray("extracted_claims")?:org.json.JSONArray()
+                    val req=analysis.optBoolean("requires_human_confirmation",false)
+                    val lang=analysis.optString("language","en")
+                    val items=(0 until claims.length()).joinToString(", "){
+                        val c=claims.getJSONObject(it)
+                        "${c.getString("tag")} (${c.getString("negation_status")})"
+                    }
+                    previewLabel.text=t("Parsed ($lang): ","पहचाना गया ($lang): ")+(items.ifBlank{t("No specific claim recognized","कोई विशिष्ट दावा नहीं")})+(if(req) t(" ⚠️ Human confirmation recommended"," ⚠️ मानव पुष्टि अनुशंसित") else "")
+                }catch(e:Exception){previewLabel.text=e.message?:""}
+            }
+        }
         label(body,t("You select urgency. The app does not diagnose or verify the emergency. Approved connected group members receive the report.","गंभीरता आप चुनते हैं। ऐप निदान या घटना की पुष्टि नहीं करता। अनुमति दिए समूह को रिपोर्ट मिलेगी।"),14f)
         AlertDialog.Builder(this).setTitle(t("Report a need","मदद की रिपोर्ट" )).setView(ScrollView(this).apply{addView(body)})
             .setPositiveButton(t("Save and share","सहेजें और साझा करें")){_,_->
@@ -187,8 +208,29 @@ class PeerActivity:LocalAccessActivity() {
             .setPositiveButton(t("Confirm","पुष्टि")){_,_->val value=field.text.toString();action{require(value.isNotBlank());submit(value)}}
             .setNegativeButton(t("Cancel","रद्द"),null).show()
     }
+    private fun renderPeers() {
+        if(::peersContainer.isInitialized) {
+            peersContainer.removeAllViews()
+            val peerList = peers?.peersList() ?: emptyList()
+            if (peerList.isEmpty()) {
+                label(peersContainer, t("No active direct connections. Stored history retained.", "कोई सीधा कनेक्शन नहीं। सहेजा इतिहास सुरक्षित।"), 13f)
+            } else {
+                peerList.forEach { p ->
+                    val statusText = when (p.state) {
+                        PeerLinkState.CONNECTED -> t("CONNECTED", "सक्रिय")
+                        PeerLinkState.CONNECTING -> t("CONNECTING…", "जुड़ रहा है…")
+                        PeerLinkState.RECONNECTING -> t("RETRY DELAY ${p.nextRetrySec}s (${p.reconnectAttempt}/5)", "पुनः प्रयास ${p.nextRetrySec}s में (${p.reconnectAttempt}/5)")
+                        PeerLinkState.DISCONNECTED -> t("DISCONNECTED", "विच्छेदित")
+                    }
+                    val keyInfo = p.actor?.let { " · ${named(it)}" } ?: ""
+                    label(peersContainer, "• ${p.name.ifBlank { p.address }} · $statusText$keyInfo (↑${p.framesSent} ↓${p.framesReceived})", 13f)
+                }
+            }
+        }
+    }
     private fun render() {
         val s=session?:return
+        renderPeers()
         val views=s.views()
         myName.text=s.profile()?.let{named(s.signer.actor)}?:t("Set up your local profile","स्थानीय प्रोफ़ाइल बनाएँ")
         summary.text=t("${views.size} reports · ${views.count{it.outcomes.isEmpty()}} awaiting an outcome","${views.size} रिपोर्ट · ${views.count{it.outcomes.isEmpty()}} का परिणाम लंबित")
@@ -206,7 +248,7 @@ class PeerActivity:LocalAccessActivity() {
             label(card,t("Location (unverified): ","स्थान (अप्रमाणित): ")+view.report.detail.ifBlank{t("Unknown","अज्ञात")})
             label(card,view.status)
             view.chosen?.let{label(card,t("Selected helper: ","चुना सहायक: ")+named(it.actor),15f)}
-            label(card,t("${view.receipts.size} peer device(s) acknowledged storage · not rescue","${view.receipts.size} फ़ोन ने भंडारण की पुष्टि की · बचाव नहीं"),13f)
+            label(card,t("Delivery status: ","वितरण स्थिति: ")+view.deliveryStatus(),13f)
             if(view.unsafe.isNotEmpty())NetworkUi.notice(this,card,t("Concern raised: ","चिंता दर्ज: ")+view.unsafe.last().text)
             val more=NetworkUi.disclosure(this,card,t("Explain & more actions","समझें और अन्य विकल्प"),view.report.id in expandedReports)
             val toggle=(more.parent as LinearLayout).getChildAt(0)
@@ -270,12 +312,29 @@ class PeerActivity:LocalAccessActivity() {
     }
     private fun details(view:IncidentView) {
         action(announce=false) {
-            val claims=NativeCore.analyze(view.report.text,filesDir).getJSONArray("extracted_claims")
-            val parsed=(0 until claims.length()).joinToString("\n"){val c=claims.getJSONObject(it);"• ${c.getString("tag")}: ${c.getString("negation_status")} — matched ‘${c.getString("matched_fragment")}’"}
+            val analysis=NativeCore.analyze(view.report.text,filesDir)
+            val claims=analysis.optJSONArray("extracted_claims")?:org.json.JSONArray()
+            val parsed=(0 until claims.length()).joinToString("\n"){
+                val c=claims.getJSONObject(it)
+                val role=c.optString("role","Unknown")
+                val rule=c.optString("rule_path","pattern")
+                val isUncertain=c.optBoolean("is_uncertain",false)
+                val span=c.optJSONArray("char_span")?.let { s -> "[${s.optInt(0)}..${s.optInt(1)}]" } ?: ""
+                "• ${c.optString("tag")}: ${c.optString("negation_status")} (Role: $role${if(isUncertain) ", UNCERTAIN" else ""})\n  Matched $span: ‘${c.optString("matched_fragment")}’\n  Rule: $rule"
+            }
+            val reqConfirm=analysis.optBoolean("requires_human_confirmation",false)
+            val lang=analysis.optString("language","unknown")
+            val explanation=view.explanation()+(if(reqConfirm) "\n⚠️ "+t("Human confirmation recommended: unmodeled phrases or uncertainty detected.","मानव पुष्टि अनुशंसित: अप्रमाणित वाक्यांश या अनिश्चितता पाई गई।") else "")
             val history=view.events.joinToString("\n"){"${it.kind} · ${named(it.actor)} · event ${it.id.take(8)}\n${it.text} ${it.detail}"}
             runOnUiThread {if(!isDestroyed)AlertDialog.Builder(this).setTitle(t("Evidence and explanation","प्रमाण और व्याख्या"))
-                .setMessage(view.explanation()+"\n\n"+t("Rule-based parsing; no medical diagnosis. Negated claims are not capabilities. No recognized word means unknown, not safe.","नियम आधारित पार्सिंग; चिकित्सा निदान नहीं। नकारा दावा क्षमता नहीं है। शब्द न मिलना अज्ञात है, सुरक्षित नहीं।")+"\n"+parsed.ifBlank{"No known claims found / कोई ज्ञात दावा नहीं"}+"\n\nSigned device history (not verified human identities):\n"+history).setPositiveButton("OK",null).show()}
+                .setMessage(explanation+"\n\n"+t("Rule-based parsing; no medical diagnosis. Negated claims are not capabilities. No recognized word means unknown, not safe.","नियम आधारित पार्सिंग; चिकित्सा निदान नहीं। नकारा दावा क्षमता नहीं है। शब्द न मिलना अज्ञात है, सुरक्षित नहीं।")+"\n(Detected language: $lang)\n\n"+parsed.ifBlank{"No known claims found / कोई ज्ञात दावा नहीं"}+"\n\nSigned device history (not verified human identities):\n"+history)
+                .setPositiveButton("OK",null)
+                .setNeutralButton(t("Submit human clarification","मानव सुधार / स्पष्टीकरण")){_,_->
+                    prompt(t("Human clarification / correction","मानव स्पष्टीकरण / सुधार"),t("Clarify actual need or role (recorded as signed witness)","वास्तविक ज़रूरत या सुधार स्पष्ट करें (साक्षी के रूप में दर्ज)")){
+                        session?.publish("WITNESS",view.report.id,view.report.id,it)
+                    }
+                }.show()}
         }
     }
-    override fun onDestroy(){LocalAccess.lockListeners.remove(locked);HazardBridge.detach(session);peers?.close();peers=null;session?.changed=null;session?.outgoing=null;worker.shutdown();super.onDestroy()}
+    override fun onDestroy(){LocalAccess.lockListeners.remove(locked);HazardBridge.detach(session);peers?.close();peers=null;session?.changed=null;session?.outgoing=null;session?.meshOutgoing=null;worker.shutdown();super.onDestroy()}
 }
