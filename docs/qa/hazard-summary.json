@@ -1,0 +1,16 @@
+{
+  "version": "0.4.0-hazard-assessment",
+  "version_code": 4,
+  "application_id": "org.emergencynetwork.app.integrated",
+  "apk_bytes": 8812705,
+  "apk_sha256": "e5125363739ea3a3732b922a797df0f2560fb838e8d36285e689b7a52eccf567",
+  "android_unit_tests": 48,
+  "hazard_unit_tests": 20,
+  "android_instrumentation_tests": 10,
+  "lint": {
+    "Warning": 38
+  },
+  "physical_hazard_radio_verified": false,
+  "physical_gps_verified": false,
+  "scope": "Android runtime UI/JNI/Keystore/persistence + serialized hazard synchronization; synthetic geometry, no physical navigation/radio/GPS verification"
+}

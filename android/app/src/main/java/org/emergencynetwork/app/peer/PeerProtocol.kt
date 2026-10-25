@@ -4,6 +4,7 @@ import java.io.*
 import java.security.*
 import java.security.spec.X509EncodedKeySpec
 import java.util.UUID
+import org.emergencynetwork.app.hazards.HazardHistory
 
 /** Explicit research profile, separate from the future canonical disaster envelope. */
 data class PeerEvent(val id: String, val kind: String, val incident: String, val ref: String,
@@ -20,7 +21,9 @@ data class PeerEvent(val id: String, val kind: String, val incident: String, val
     fun verified(): Boolean = runCatching {
         require(id == UUID.fromString(id).toString() && incident == UUID.fromString(incident).toString())
         require(kind in KINDS && ref.length <= 36 && text.codePointCount(0,text.length) <= 500 && detail.codePointCount(0,detail.length) <= 256 && level.length <= 128)
-        if(kind=="REPORT") {
+        if(kind in setOf("HAZARD","HAZARD_UPDATE","HAZARD_CLEAR")) {
+            HazardHistory.validateEventFields(kind,id,ref,text,detail,level)
+        } else if(kind=="REPORT") {
             require(id==incident && ref.isEmpty() && text.isNotBlank() && level in setOf("LOW","MEDIUM","HIGH","CRITICAL"))
         } else {
             require(ref==UUID.fromString(ref).toString() && level.isEmpty())
@@ -38,7 +41,7 @@ data class PeerEvent(val id: String, val kind: String, val incident: String, val
     }.getOrDefault(false)
     companion object {
         const val MAX_EVENT = 4096
-        val KINDS = setOf("REPORT", "VOLUNTEER", "ASSIGN", "ARRIVAL", "CONFIRM", "CARE", "OUTCOME", "WITNESS", "RECEIPT", "UNSAFE")
+        val KINDS = setOf("REPORT", "VOLUNTEER", "ASSIGN", "ARRIVAL", "CONFIRM", "CARE", "OUTCOME", "WITNESS", "RECEIPT", "UNSAFE", "HAZARD", "HAZARD_UPDATE", "HAZARD_CLEAR")
         fun decode(bytes: ByteArray): PeerEvent {
             require(bytes.size <= MAX_EVENT)
             return DataInputStream(ByteArrayInputStream(bytes)).use { input ->
@@ -113,6 +116,7 @@ class PeerLedger(initial: List<PeerEvent> = emptyList()) {
         if(previous!=null) { require(previous.encode().contentEquals(event.encode()));return false }
         require(events.size<512) { "Event capacity reached; existing history preserved" }
         require(event.kind!="REPORT" || events.values.count { it.kind=="REPORT" }<32) { "Shared report capacity reached (32); existing history preserved" }
+        require(event.kind!="HAZARD" || events.values.count{it.kind=="HAZARD"}<24) { "Shared hazard capacity reached (24); existing history preserved" }
         require(events.values.count { it.actor==event.actor }<128) { "Per-device history budget reached" }
         require(events.values.count { it.actor==event.actor && it.incident==event.incident && it.kind==event.kind }<8) { "Per-device event limit" }
         events[event.id]=event;return true

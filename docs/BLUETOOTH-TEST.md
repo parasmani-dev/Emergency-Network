@@ -1,3 +1,5 @@
+Current hazard extension and version-4 upgrade requirements: [Hazards and routes](HAZARDS-AND-ROUTES.md). The baseline Bluetooth workflow below remains applicable.
+
 # Bluetooth group test — version 0.3.0
 
 Use two or more Android phones with fictional incidents. This build implements paired **Bluetooth Classic RFCOMM**, not BLE. No internet, accounts or operational server is used. Each phone can listen and initiate connections; no permanent dispatcher device is required. Keep the coordination screen open. This is a research workflow, not a verified emergency service.
@@ -6,7 +8,7 @@ Use two or more Android phones with fictional incidents. This build implements p
 
 1. Install the same version-3 APK on every phone. Application ID remains `org.emergencynetwork.app.integrated`; existing local reports are preserved separately.
 2. Open the app and tap **Pair phones in Bluetooth settings**. Turn Bluetooth on and pair the phones using Android's pairing confirmation. Return to the app on both phones.
-3. Tap **Start / allow Bluetooth sharing** on both. On Android 12+, allow Nearby devices permission. The app only connects already-paired devices: no scan, location or Internet permission is requested.
+3. Tap **Start / allow Bluetooth sharing** on both. On Android 12+, allow Nearby devices permission. The app only connects already-paired devices: no Bluetooth scan or Internet permission is requested; version 0.4 adds optional foreground location only when requested on the hazard screen.
 4. On one phone only, tap **Connect a paired phone**, select the other phone, and confirm group sharing. On the receiving phone, approve the incoming sharing dialog within 30 seconds. Both directions then use the same socket; do not simultaneously initiate the same pair from both phones.
 5. Compare the device-key fingerprints shown on each phone in person. Pairing and signatures do not verify a person's identity or qualifications. Only approve phones allowed to read all group reports and history.
 6. With more phones, repeat connections to form a connected graph. Each phone supports at most four direct connections. Signed events are forwarded through approved connected peers; all these peers can read them. Partitions retain local history and resynchronize when reconnected.

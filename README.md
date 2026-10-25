@@ -6,6 +6,8 @@ An Android-first research project for coordinating victims and volunteer respond
 
 **Current stage: a Bluetooth group research build.** Version 0.3.0 adds paired Bluetooth Classic RFCOMM sharing and a signed, explainable report → volunteer → reporter assignment → arrival claim → reporter confirmation → helping → outcome timeline. Physical Bluetooth delivery still needs multi-phone verification; complete secure mesh and automatic dispatch are unfinished. [Connect and test multiple phones](docs/BLUETOOTH-TEST.md) · [Bluetooth implementation and verification](docs/qa/BLUETOOTH-CHECKPOINT.md). This is not an operational emergency-response service.
 
+**New in 0.4.0:** shared signed hazard observations/updates and offline proposed-path assessment with GPS age/accuracy uncertainty. [Hazard and route test guide](docs/HAZARDS-AND-ROUTES.md). Every participating phone must update; no certified safe route or turn-by-turn navigation is claimed.
+
 [Status](#what-works-today) · [Request flow](#how-it-should-work) · [Run locally](#run-the-code) · [Roadmap](#what-we-build-next) · [Team progress](https://github.com/parasmani-dev/Emergency-Network/issues/3)
 
 ---

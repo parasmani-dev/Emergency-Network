@@ -15,6 +15,8 @@ import androidx.appcompat.app.AppCompatActivity
 import org.emergencynetwork.app.MainActivity
 import org.emergencynetwork.app.R
 import org.emergencynetwork.app.nativecore.NativeCore
+import org.emergencynetwork.app.hazards.HazardActivity
+import org.emergencynetwork.app.hazards.HazardBridge
 import java.util.concurrent.Executors
 
 /** Foreground, user-approved sharing. Device evidence never implies a verified person. */
@@ -45,6 +47,7 @@ class PeerActivity:AppCompatActivity() {
         button(root,t("3 · Connect a paired phone","3 · पेयर किए फ़ोन से जुड़ें")){choosePeer()}
         button(root,t("Stop sharing","साझाकरण बंद करें")){peers?.close();peers=null;connection.text=t("Stopped. History is retained; reconnect to sync.","बंद। इतिहास सुरक्षित है; सिंक करने के लिए फिर जुड़ें।")}
         button(root,t("New report for the connected group","जुड़े समूह के लिए नई रिपोर्ट")){reportDialog()}
+        button(root,t("Shared hazards and proposed paths","साझा खतरे और प्रस्तावित रास्ते")){startActivity(Intent(this,HazardActivity::class.java))}
         button(root,t("Previous local-only reports (not shared)","पुरानी स्थानीय रिपोर्ट (साझा नहीं)")){startActivity(Intent(this,MainActivity::class.java))}
         label(root,t("Shared incident timeline","साझा घटना का इतिहास"),22f)
         list=column();root.addView(list)
@@ -52,9 +55,9 @@ class PeerActivity:AppCompatActivity() {
             try {
                 NativeCore.selfTest(filesDir)
                 val loaded=PeerSession(applicationContext)
-                loaded.changed={runOnUiThread{if(!isDestroyed)render()}}
+                loaded.changed={HazardBridge.changed();runOnUiThread{if(!isDestroyed)render()}}
                 loaded.outgoing={peers?.broadcast(it)}
-                runOnUiThread {if(!isDestroyed){session=loaded;identity.text=t("This device key (compare in person):\n","इस डिवाइस की कुंजी (सामने मिलाएँ):\n")+loaded.signer.actor;render()}}
+                runOnUiThread {if(!isDestroyed){session=loaded;HazardBridge.attach(loaded);identity.text=t("This device key (compare in person):\n","इस डिवाइस की कुंजी (सामने मिलाएँ):\n")+loaded.signer.actor;render()}}
             }catch(e:Exception){runOnUiThread{connection.text=t("History/identity could not load. Existing data is preserved. ","इतिहास/पहचान लोड नहीं हुई। पुराना डेटा सुरक्षित है। ")+e.message}}
              catch(_:LinkageError){runOnUiThread{connection.text=t("Native library unavailable. Actions disabled.","नेटिव लाइब्रेरी उपलब्ध नहीं। कार्रवाई बंद है।")}}
         }
@@ -140,6 +143,7 @@ class PeerActivity:AppCompatActivity() {
             label(card,t("Why / evidence: ","क्यों / प्रमाण: ")+view.explanation(),14f)
             label(card,t("Reported by device ","रिपोर्ट करने वाली डिवाइस ")+view.report.actor.take(12)+" · "+view.report.id.take(8),12f)
             button(card,t("Explain parsing and show signed history","पार्सिंग समझें और हस्ताक्षर इतिहास देखें")){details(view)}
+            button(card,t("Assess hazards for a proposed path","प्रस्तावित रास्ते के खतरों का आकलन")){startActivity(Intent(this,HazardActivity::class.java).putExtra("incident",view.report.id))}
             val mine=s.signer.actor==view.report.actor
             if(!mine && view.assignments.isEmpty() && view.unsafe.isEmpty() && view.volunteers.none{it.actor==s.signer.actor}) {
                 button(card,t("Volunteer — state capability and reason","स्वयंसेवा — क्षमता और कारण बताएँ")){
@@ -191,5 +195,5 @@ class PeerActivity:AppCompatActivity() {
                 .setMessage(view.explanation()+"\n\n"+t("Rule-based parsing; no medical diagnosis. Negated claims are not capabilities. No recognized word means unknown, not safe.","नियम आधारित पार्सिंग; चिकित्सा निदान नहीं। नकारा दावा क्षमता नहीं है। शब्द न मिलना अज्ञात है, सुरक्षित नहीं।")+"\n"+parsed.ifBlank{"No known claims found / कोई ज्ञात दावा नहीं"}+"\n\nSigned device history (not verified human identities):\n"+history).setPositiveButton("OK",null).show()}
         }
     }
-    override fun onDestroy(){peers?.close();peers=null;session?.changed=null;session?.outgoing=null;worker.shutdown();super.onDestroy()}
+    override fun onDestroy(){HazardBridge.detach(session);peers?.close();peers=null;session?.changed=null;session?.outgoing=null;worker.shutdown();super.onDestroy()}
 }
