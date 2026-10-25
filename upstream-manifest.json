@@ -1,0 +1,13 @@
+{
+  "format_version": 1,
+  "classification": "candidate foundation; not accepted until build and device gates pass",
+  "candidates": [
+    {
+      "name": "disaster-mesh",
+      "repository": "https://github.com/jeiel85/disaster-mesh.git",
+      "commit": "b747542190d91343a2f3d7f305aae336103db21c",
+      "checkout_directory": "third_party/disaster-mesh",
+      "reason": "Reproduce Rust/Kotlin BLE/DTN foundation before selecting it."
+    }
+  ]
+}

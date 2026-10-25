@@ -1,0 +1,23 @@
+# Local toolchains and third-party checkouts
+.local/
+third_party/
+local.properties
+.env
+.env.*
+!.env.example
+
+# Build and editor output
+target/
+.gradle/
+build/
+.idea/
+.vscode/
+__pycache__/
+*.pyc
+*.apk
+*.aab
+*.keystore
+*.jks
+
+# Local evidence: publish sanitized summaries, not raw device/user logs
+artifacts/
