@@ -1,0 +1,31 @@
+{
+  "scenario_name": "code_mixed_hinglish",
+  "description": "Code-mixed Hindi-English text with post-negation 'boat nahi hai' correctly parses boat as NEGATED and paani as FLOOD_WATER affirmed.",
+  "raw_text": "Dad diabetic hai, paani bahut hai par boat nahi hai.",
+  "expected_result": {
+    "raw_text": "Dad diabetic hai, paani bahut hai par boat nahi hai.",
+    "extracted_claims": [
+      {
+        "tag": "FLOOD_WATER",
+        "negation_status": "AFFIRMED",
+        "confidence": 0.90,
+        "matched_fragment": "paani",
+        "char_span": [18, 23]
+      },
+      {
+        "tag": "BOAT_TRANSPORT",
+        "negation_status": "NEGATED",
+        "confidence": 0.95,
+        "matched_fragment": "boat",
+        "char_span": [38, 42]
+      }
+    ],
+    "requires_human_confirmation": false,
+    "explanation": {
+      "one_line_summary": "Incident hinglish-01: HIGH urgency. Water present, boat missing. Action: Accept or Decline.",
+      "facts_cited": ["FLOOD_WATER affirmed via 'paani'", "BOAT_TRANSPORT negated via 'nahi'"],
+      "known_limitations": ["Vernacular code-mixed input"],
+      "decline_option_explicit": true
+    }
+  }
+}
