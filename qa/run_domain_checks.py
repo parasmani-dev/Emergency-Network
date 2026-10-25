@@ -18,6 +18,7 @@ def main():
     parser.add_argument('--cargo', default='cargo')
     parser.add_argument('--toolchain', default='1.96.0')
     parser.add_argument('--output', type=Path, required=True)
+    parser.add_argument('--suite', choices=['adversarial', 'triage'], default='adversarial')
     args = parser.parse_args()
     root = args.source_root.resolve()
     sha = subprocess.check_output(['git', '-C', str(root), 'rev-parse', 'HEAD'], text=True).strip()
@@ -32,14 +33,15 @@ def main():
         if harness.resolve().parent != scratch.resolve():
             raise RuntimeError('Harness escaped the intended scratch directory')
         (harness / 'tests').mkdir()
-        shutil.copyfile(Path(__file__).with_name('domain_adversarial.rs'), harness / 'tests/adversarial.rs')
+        suite_file = 'domain_adversarial.rs' if args.suite == 'adversarial' else 'triage_adversarial.rs'
+        shutil.copyfile(Path(__file__).with_name(suite_file), harness / 'tests/adversarial.rs')
         dependency = json.dumps((root / 'domain').as_posix())
         (harness / 'Cargo.toml').write_text(
             '[package]\nname="independent-domain-qa"\nversion="0.1.0"\nedition="2021"\n'
             '[dependencies]\nemergency-network-domain={path=' + dependency + '}\n', encoding='utf-8')
         command = [args.cargo, '+' + args.toolchain, 'test', '--offline', '--manifest-path', str(harness / 'Cargo.toml')]
         result = subprocess.run(command, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-    report = {'source_commit': sha, 'command': command, 'exit_code': result.returncode,
+    report = {'source_commit': sha, 'suite': args.suite, 'command': command, 'exit_code': result.returncode,
               'status': 'PASS' if result.returncode == 0 else 'NEEDS_FIX',
               'scope': 'Independent Rust domain checks only. Failed compilation means no tests ran. No radio, Android, energy or end-to-end verification.',
               'output': result.stdout}
