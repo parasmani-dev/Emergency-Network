@@ -1,5 +1,7 @@
 > Implementation scope: reducer behavior below is a required specification. The current core/simulator slice does not implement the complete lifecycle reducer or partition reconciliation.
 
+> Review JSON clarifications: event structures reject unknown fields; hex identifiers remain lowercase. Optional approximate epoch and uncertainty may be absent or null (unknown). Sequence numbers accept exact integral decimal/exponent notation and retain the 2^63-1 bound. See docs/domain/TRIAGE-CONTRACT-FIX.md for representation and validation details; this is not a signing canonicalization definition.
+
 # Emergency Network Protocol Specification (v0.1.0)
 
 Status: PROPOSED / IMPLEMENTED (Phase 1 Domain Contract)  

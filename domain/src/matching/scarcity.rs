@@ -19,20 +19,23 @@ pub fn urgency_numeric_weight(claim: UrgencyClaim) -> f64 {
 
 /// Compute the count of active, non-busy responders possessing each capability tag.
 pub fn compute_capability_counts(responders: &[ResponderSnapshot]) -> Vec<(String, usize)> {
-    let mut counts: Vec<(String, usize)> = Vec::new();
-    for r in responders {
-        if r.availability_status != AvailabilityStatus::Available {
+    let mut providers: std::collections::BTreeMap<String, std::collections::BTreeSet<String>> =
+        std::collections::BTreeMap::new();
+    for responder in responders {
+        if responder.availability_status != AvailabilityStatus::Available {
             continue;
         }
-        for cap in &r.capabilities {
-            if let Some((_, count)) = counts.iter_mut().find(|(tag, _)| tag == &cap.tag) {
-                *count += 1;
-            } else {
-                counts.push((cap.tag.clone(), 1));
-            }
+        for capability in &responder.capabilities {
+            providers
+                .entry(capability.tag.clone())
+                .or_default()
+                .insert(responder.responder_pubkey.clone());
         }
     }
-    counts
+    providers
+        .into_iter()
+        .map(|(tag, identities)| (tag, identities.len()))
+        .collect()
 }
 
 /// Get the scarcity score S in (0.0, 1.0] for a given capability.

@@ -76,7 +76,7 @@ fn is_valid_uuid(s: &str) -> bool {
         if i == 8 || i == 13 || i == 18 || i == 23 {
             continue;
         }
-        if !byte.is_ascii_hexdigit() {
+        if !(byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte)) {
             return false;
         }
     }
@@ -87,7 +87,8 @@ fn is_valid_hex(s: &str, expected_len: usize) -> bool {
     if s.len() != expected_len {
         return false;
     }
-    s.bytes().all(|b| b.is_ascii_hexdigit())
+    s.bytes()
+        .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
 }
 
 /// Early raw byte ceiling check before allocating JSON representation in memory.
@@ -113,7 +114,9 @@ pub fn validate_event_shape(envelope: &EventEnvelope) -> Result<(), ValidationEr
 
     // 2. Sequence number bounds check (2^63 - 1 limit)
     if envelope.sequence_num > MAX_SEQUENCE_NUM {
-        return Err(ValidationError::SequenceNumberExceeded(envelope.sequence_num));
+        return Err(ValidationError::SequenceNumberExceeded(
+            envelope.sequence_num,
+        ));
     }
 
     // 3. UUID format checks
@@ -182,15 +185,19 @@ pub fn validate_event_shape(envelope: &EventEnvelope) -> Result<(), ValidationEr
     Ok(())
 }
 
-fn validate_payload(event_type: EventType, payload_val: &serde_json::Value) -> Result<(), ValidationError> {
+fn validate_payload(
+    event_type: EventType,
+    payload_val: &serde_json::Value,
+) -> Result<(), ValidationError> {
     match event_type {
         EventType::IncidentReport => {
-            let p: IncidentReportPayload = serde_json::from_value(payload_val.clone()).map_err(|e| {
-                ValidationError::PayloadDeserialization {
-                    event_type,
-                    reason: format!("{e}"),
-                }
-            })?;
+            let p: IncidentReportPayload =
+                serde_json::from_value(payload_val.clone()).map_err(|e| {
+                    ValidationError::PayloadDeserialization {
+                        event_type,
+                        reason: format!("{e}"),
+                    }
+                })?;
             let chars = p.raw_text.chars().count();
             if chars == 0 || chars > MAX_RAW_TEXT_CHARS {
                 return Err(ValidationError::RawTextLength(chars));
@@ -331,12 +338,13 @@ fn validate_payload(event_type: EventType, payload_val: &serde_json::Value) -> R
             }
         }
         EventType::Unreachable => {
-            let p: UnreachablePayload = serde_json::from_value(payload_val.clone()).map_err(|e| {
-                ValidationError::PayloadDeserialization {
-                    event_type,
-                    reason: format!("{e}"),
-                }
-            })?;
+            let p: UnreachablePayload =
+                serde_json::from_value(payload_val.clone()).map_err(|e| {
+                    ValidationError::PayloadDeserialization {
+                        event_type,
+                        reason: format!("{e}"),
+                    }
+                })?;
             if !is_valid_hex(&p.target_pubkey, PUBKEY_HEX_LEN) {
                 return Err(ValidationError::InvalidHex {
                     field: "target_pubkey",
@@ -354,12 +362,13 @@ fn validate_payload(event_type: EventType, payload_val: &serde_json::Value) -> R
             })?;
         }
         EventType::StandDownReq => {
-            let p: StandDownReqPayload = serde_json::from_value(payload_val.clone()).map_err(|e| {
-                ValidationError::PayloadDeserialization {
-                    event_type,
-                    reason: format!("{e}"),
-                }
-            })?;
+            let p: StandDownReqPayload =
+                serde_json::from_value(payload_val.clone()).map_err(|e| {
+                    ValidationError::PayloadDeserialization {
+                        event_type,
+                        reason: format!("{e}"),
+                    }
+                })?;
             if !is_valid_uuid(&p.incident_id) {
                 return Err(ValidationError::InvalidUuid {
                     field: "incident_id",
@@ -375,12 +384,13 @@ fn validate_payload(event_type: EventType, payload_val: &serde_json::Value) -> R
             }
         }
         EventType::StandDownAck => {
-            let p: StandDownAckPayload = serde_json::from_value(payload_val.clone()).map_err(|e| {
-                ValidationError::PayloadDeserialization {
-                    event_type,
-                    reason: format!("{e}"),
-                }
-            })?;
+            let p: StandDownAckPayload =
+                serde_json::from_value(payload_val.clone()).map_err(|e| {
+                    ValidationError::PayloadDeserialization {
+                        event_type,
+                        reason: format!("{e}"),
+                    }
+                })?;
             if !p.acknowledged {
                 return Err(ValidationError::MissingHumanAcceptance);
             }
