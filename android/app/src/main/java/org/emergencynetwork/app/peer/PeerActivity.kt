@@ -32,6 +32,7 @@ class PeerActivity:LocalAccessActivity() {
     private lateinit var connection:TextView
     private lateinit var identity:TextView
     private var working=false
+    private val clauseSummaries=linkedMapOf<String,String>()
     private var showingProfile=false
     private lateinit var triage:org.emergencynetwork.app.triage.TriagePanel
     private var showResolved=false
@@ -164,22 +165,15 @@ class PeerActivity:LocalAccessActivity() {
         val location=field(body,t("Location / landmark (manual, unverified)","स्थान / पहचान (खुद लिखा, अप्रमाणित)"),256)
         val urgency=Spinner(this);val levels=arrayOf("LOW","MEDIUM","HIGH","CRITICAL")
         urgency.adapter=ArrayAdapter(this,android.R.layout.simple_spinner_dropdown_item,levels);urgency.setSelection(2);body.addView(urgency)
-        val previewLabel=label(body,"",12f)
-        button(body,t("Preview language interpretation","ऑफ़लाइन समझ की समीक्षा")){
-            val raw=text.text.toString()
-            if(raw.isNotBlank()){
-                try {
-                    val analysis=NativeCore.analyze(raw,filesDir)
-                    previewLabel.text=org.emergencynetwork.app.nativecore.ClausePresentation.format(analysis,resources.configuration.locales[0].language=="hi")
-                }catch(e:Exception){previewLabel.text=e.message?:""}
-            }
-        }
+        label(body,t("Understood automatically — review before sharing","अपने आप समझा गया अर्थ — साझा करने से पहले जाँचें"),14f)
+        val previewLabel=label(body,"",14f)
+        val cancelPreview=org.emergencynetwork.app.nativecore.ClausePreview.bind(text,previewLabel,worker,filesDir,resources.configuration.locales[0].language=="hi")
         label(body,t("You select urgency. The app does not diagnose or verify the emergency. Approved connected group members receive the report.","गंभीरता आप चुनते हैं। ऐप निदान या घटना की पुष्टि नहीं करता। अनुमति दिए समूह को रिपोर्ट मिलेगी।"),14f)
         AlertDialog.Builder(this).setTitle(t("Report a need","मदद की रिपोर्ट" )).setView(ScrollView(this).apply{addView(body)})
             .setPositiveButton(t("Save and share","सहेजें और साझा करें")){_,_->
                 val raw=text.text.toString();val place=location.text.toString();val level=levels[urgency.selectedItemPosition]
                 action {require(raw.isNotBlank());NativeCore.analyze(raw,filesDir);session!!.publish("REPORT",text=raw,detail=place,level=level)}
-            }.setNegativeButton(t("Cancel","रद्द"),null).show()
+            }.setNegativeButton(t("Cancel","रद्द"),null).create().also{it.setOnDismissListener{cancelPreview()};it.show()}
     }
     private fun prompt(title:String,hint:String,max:Int=256,submit:(String)->Unit) {
         val body=column();val field=field(body,hint,max)
@@ -237,6 +231,10 @@ class PeerActivity:LocalAccessActivity() {
             NetworkUi.badge(this,card,t("${view.report.level} · reporter-selected urgency","${view.report.level} · रिपोर्टर की चुनी गंभीरता"),view.report.level in setOf("HIGH","CRITICAL"))
             label(card,t("From: ","रिपोर्टर: ")+named(view.report.actor),13f)
             label(card,view.report.text,21f)
+            val interpretation=clauseSummaries[view.report.id]?:runCatching{
+                org.emergencynetwork.app.nativecore.ClausePresentation.summary(NativeCore.analyze(view.report.text,filesDir),resources.configuration.locales[0].language=="hi")
+            }.getOrNull()?.also{if(clauseSummaries.size>=32)clauseSummaries.remove(clauseSummaries.keys.first());clauseSummaries[view.report.id]=it}
+            NetworkUi.notice(this,card,t("App interpretation — confirm with reporter:\n","ऐप का समझा अर्थ — रिपोर्टर से पुष्टि करें:\n")+(interpretation?:t("Unavailable — ask for clarification","उपलब्ध नहीं — स्पष्टीकरण माँगें")))
             label(card,t("Location (unverified): ","स्थान (अप्रमाणित): ")+view.report.detail.ifBlank{t("Unknown","अज्ञात")})
             label(card,view.status)
             val official=org.emergencynetwork.app.authority.AuthorityPolicy.dispatches(view,events,trust)

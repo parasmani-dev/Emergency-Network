@@ -456,9 +456,21 @@ pub fn interpret_claim_text(raw_text: &str) -> ClaimInterpretation {
         let tail: String=lower[index..].iter().collect();
         let pronoun_continuation=[" but it "," but this "," but that "," and it "," lekin woh "," par woh "].iter().any(|p|tail.starts_with(p));
         let before: String=lower[start..index].iter().collect();
+        let location_postposition=tail.starts_with(" par ") && ["floor","roof","road","terrace","ground","ghar","sadak","chhat"].iter().any(|w|before.trim_end().split_whitespace().last()==Some(*w));
+        // Independent negative propositions need no typed conjunction: "flooded no medical help needed".
+        // Keep "I have no boat" intact: there is no preceding recognized object to split off.
+        let negative_subject = [" no "," not "].iter().find(|p|tail.starts_with(**p));
+        let implicit_negative = negative_subject.is_some_and(|prefix| {
+            let object=tail[prefix.len()..].trim_start();
+            SEMANTIC_PATTERNS.iter().any(|p|contains_cue(&before,p.pattern))
+                && SEMANTIC_PATTERNS.iter().any(|p|object.starts_with(p.pattern) && contains_cue(object,p.pattern))
+                && !["have","has","need","needs","want","is","are","was","were","with","of"].iter().any(|w|before.trim_end().split_whitespace().last()==Some(*w))
+        });
+        let medical_subject=[" medical assistance "," medical help "," medical madad "," चिकित्सा सहायता "," मेडिकल सहायता "].iter().any(|p|tail.starts_with(p))
+            && ["flooded","flooding","submerged","inundated","waterlogged","paani bhar","pani bhar","पानी भर","जलमग्न","बाढ़"].iter().any(|p|contains_cue(&before,p));
         let subject_boundary=[" mujhe "," hume "," मुझे "," हमें "," i need "," we need "]
             .iter().any(|s|tail.starts_with(s)) && ["hai","है","full"].iter().any(|s|before.trim_end().ends_with(s));
-        let delimiter = if subject_boundary {1} else if pronoun_continuation {0} else if [',', ';', '.', '!', '?', '\n', '।'].contains(&chars[index]) { 1 }
+        let delimiter = if subject_boundary || implicit_negative || medical_subject {1} else if pronoun_continuation || location_postposition {0} else if [',', ';', '.', '!', '?', '\n', '।'].contains(&chars[index]) { 1 }
             else { delimiters.iter().find(|d| index+d.len()<=lower.len() && lower[index..index+d.len()]==d[..]).map_or(0, |d| d.len()) };
         if delimiter > 0 { spans.push((start,index)); index+=delimiter; start=index; }
         else { index+=1; }
@@ -471,6 +483,9 @@ pub fn interpret_claim_text(raw_text: &str) -> ClaimInterpretation {
         let text: String = chars[a..b].iter().collect();
         let parsed=if a==0 && b==chars.len() {result.clone()} else {interpret_claim_fragment(&text)};
         let mut claims=parsed.extracted_claims;
+        if ["flooded","flooding","submerged","inundated","waterlogged","paani bhar","pani bhar","पानी भर","जलमग्न","बाढ़"].iter().any(|p|contains_cue(&text.to_lowercase(),p)) {
+            for c in &mut claims {if c.tag=="FLOOD_WATER" && c.negation_status==NegationStatus::Affirmed {c.role=ClaimRole::Observation;c.explanation=format!("FLOOD_WATER: Reported observation ('{}'); not an independently verified measurement.",c.matched_fragment);}}
+        }
         // A full storage tank is not by itself evidence of floodwater or danger.
         if claims.iter().any(|c|c.tag=="WATER_STORAGE") {
             claims.retain(|c|c.tag!="FLOOD_WATER");

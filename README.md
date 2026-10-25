@@ -4,7 +4,9 @@
 
 An Android-first research project for coordinating victims and volunteer responders over peer-to-peer radio links during disasters. The goal is **human-confirmed assistance** despite uncertain information, hazards, limited batteries and malicious participants.
 
-**Current stage: version 0.10.0 offline casualty census research build.** The Hub now has a pinned color census, English/Hindi/Hinglish assessment wizard, signed anonymous casualty tags, causal reassessments, and offline QR handover/import. Clinical decisions run in Rust through real JNI. Unknown, pediatric and conflicting cases require trained review; the app does not declare death. [Usage and limits](docs/MCI-TRIAGE.md) · [Verification](docs/qa/MCI-V010-CHECKPOINT.md). **Update every phone together without uninstalling.**
+**Latest update: version 0.11.0 — visible clauses.** Reports now show their interpretation automatically while typing and directly on saved cards. The sentence “ground floor is flooded with water no medical assistance needed” separates into a flood observation and explicitly negated medical need, even without punctuation. Original signed wording is preserved. [Correction and verification](docs/qa/VISIBLE-CLAUSES-V011.md).
+
+**Included from version 0.10.0: offline casualty census.** The Hub now has a pinned color census, English/Hindi/Hinglish assessment wizard, signed anonymous casualty tags, causal reassessments, and offline QR handover/import. Clinical decisions run in Rust through real JNI. Unknown, pediatric and conflicting cases require trained review; the app does not declare death. [Usage and limits](docs/MCI-TRIAGE.md) · [Verification](docs/qa/MCI-V010-CHECKPOINT.md). **Update every phone together without uninstalling.**
 
 Version 0.9 Easy Connect remains included: one phone chooses **Find nearby phones**, the other **Make this phone visible**. Android handles discovery/pairing inside the flow; approved keys are remembered. [Connection guide](docs/EASY-CONNECT.md). Physical radio quality/range still requires phone testing.
 
@@ -37,13 +39,13 @@ The latest combined build passed these checks locally:
 | Component | Evidence |
 | --- | --- |
 | Kotlin protocol, lifecycle, profiles, alerts, group routing and transport regressions | 109 JVM tests |
-| Android UI, real JNI, Keystore, storage, profiles and notifications | 27 emulator instrumentation tests |
-| Rust domain, core, simulator, transport and native bridge | 115 tests |
+| Android UI, real JNI, Keystore, storage, profiles and notifications | 29 emulator instrumentation tests |
+| Rust domain, core, simulator, transport and native bridge | 118 tests |
 | Shared structural/policy fixtures | 60 Python checks |
 | APK packaging | ARM64 + x86_64, ELF/ZIP 16-KiB alignment and signing passed |
 | Physical multi-phone groups, configured phone PIN/biometrics and audible sound | Still require phone checks |
 
-Tests cover specific cases, not proof of zero bugs. [Exact commands, fixes and limits](docs/qa/MCI-V010-CHECKPOINT.md).
+Tests cover specific cases, not proof of zero bugs. [Exact commands, fixes and limits](docs/qa/VISIBLE-CLAUSES-V011.md).
 
 [Phone installation and test checklist](docs/PHONE-CHECKLIST.md) · [Integration review and fixes](docs/build/ANDROID-INTEGRATION.md)
 

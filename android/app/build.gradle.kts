@@ -11,8 +11,8 @@ android {
         applicationId = "org.emergencynetwork.app"
         minSdk = 26
         targetSdk = 34
-        versionCode = 10
-        versionName = "0.10.0-mci-triage"
+        versionCode = 11
+        versionName = "0.11.0-visible-clauses"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         ndk { abiFilters += listOf("arm64-v8a", "x86_64") }

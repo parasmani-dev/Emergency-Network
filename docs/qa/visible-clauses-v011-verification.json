@@ -1,0 +1,29 @@
+{
+  "base_commit": "cc8a64c8b05a2f313e20d1996a2eae5028821b8c",
+  "version_name": "0.11.0-visible-clauses",
+  "version_code": 11,
+  "apk_bytes": 9504564,
+  "apk_sha256": "4645eff1f33801e10645b6a476fdf2c53c41787a194239ddd513a04e8bc9cada",
+  "rust_tests_passed": 118,
+  "python_checks_passed": 60,
+  "android_jvm": {
+    "tests": 109,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "lint": "0 errors, 71 warnings",
+  "native_abis": [
+    "arm64-v8a",
+    "x86_64"
+  ],
+  "elf_zip_16k_alignment": "PASS",
+  "apk_signature_v2": "PASS",
+  "emulator": {
+    "status": "PASS",
+    "tests": 29,
+    "seconds": 300.752,
+    "serial": "emulator-5556"
+  },
+  "scope": "Exact owner-input regression, Hindi/Hinglish equivalents, automatic composer interpretation and ordinary report-card summary. Original signed report text is preserved. Bounded rule/phrase engine, not universal language understanding. Physical radio remains unverified."
+}

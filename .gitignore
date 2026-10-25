@@ -9,6 +9,7 @@ local.properties
 # Build and editor output
 target/
 .gradle/
+.kotlin/
 build/
 !docs/build/
 !docs/build/**
