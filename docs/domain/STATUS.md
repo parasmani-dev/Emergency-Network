@@ -1,10 +1,12 @@
+> Reconciled host result: 43 Rust tests, standalone cargo check, and 60 Python checks pass. See [fix handoff](CODEX-BLOCKER-FIX.md). Python probes do not execute Rust; matching Rust unit tests are separate evidence.
+
 # Domain Workstream Status (Complete Product Phases 1, 5, 7, 8 & 9)
 
-Status: ALL CONTRIBUTOR PRODUCT PHASES (1, 5, 7, 8, 9) IMPLEMENTED, COMPILING & TESTED  
+Status: DOMAIN COMPONENTS IMPLEMENTED AND HOST-TESTED; FULL PHASE / APP INTEGRATION NOT VERIFIED  
 Branch: `team/domain`  
 Contract Version: `0.1.0`  
 Owner: Contributor  
-Reviewed with: Codex (`team/platform`) Checkpoint Review (`ca17759`)
+Review status: limited Codex checkpoint reviews plus reconciled host checks; not full integration approval. See CODEX-BLOCKER-FIX.md.
 
 ---
 
@@ -67,7 +69,7 @@ Output:
    - Added automated parity probes in `test-vectors/runner.py` and integration tests in `domain/tests/validation_tests.rs` verifying identical rejection of `sequence_num = 2^63`, `2^64`, and `protocol_version = "9.9.9"`.
 4. **R4 (Evidence Labeling)**:
    - Labeled scenario tests in `test-vectors/runner.py` strictly as "Structural & Shape Validation Only".
-   - Explicitly documented that dynamic state lifecycle transitions, reducer dispatch, and physical arrival protections are evaluated by the platform reducer in Phase 2/6.
+   - Explicitly documented that dynamic state lifecycle transitions, reducer dispatch, and physical arrival protections require the planned Phase 2/6 reducer. The current platform slice supplies storage and message simulation, not a complete lifecycle reducer.
 5. **R5 (Bilateral Handover Evidence)**:
    - Added required field `new_responder_accept_event_id` to `HandoverPayload` in both Rust domain crate and `schemas/events.schema.json`.
    - Updated `test-vectors/valid/valid_handover.json` and added negative vector `invalid_handover_missing_accept_ref.json`.

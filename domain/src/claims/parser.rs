@@ -35,6 +35,15 @@ const POST_NEGATIONS: &[&str] = &["nahi", "nahin", "mat"];
 pub fn interpret_claim_text(raw_text: &str) -> ClaimInterpretation {
     let lower_text = raw_text.to_lowercase();
     let words: Vec<&str> = lower_text.split_whitespace().collect();
+    // Locate each original token once, keeping repeated words and Unicode offsets distinct.
+    let mut cursor = 0;
+    let spans: Vec<_> = raw_text.split_whitespace().map(|token| {
+        let start = cursor + raw_text[cursor..].find(token).unwrap_or(0);
+        cursor = start + token.len();
+        let trimmed = token.trim_matches(|c: char| !c.is_alphanumeric());
+        let leading = token.len() - token.trim_start_matches(|c: char| !c.is_alphanumeric()).len();
+        [start + leading, start + leading + trimmed.len()]
+    }).collect();
     let mut extracted_claims = Vec::new();
 
     for (w_idx, word) in words.iter().enumerate() {
@@ -59,6 +68,14 @@ pub fn interpret_claim_text(raw_text: &str) -> ClaimInterpretation {
                         is_negated = true;
                     }
                 }
+                // Cover separated negation such as "do not have a boat" without
+                // carrying it across an explicit clause boundary.
+                for prior in words[..w_idx].iter().rev().take(4) {
+                    let cleaned = prior.trim_matches(|c: char| !c.is_alphanumeric());
+                    if ["but", "and", "par", "lekin"].contains(&cleaned)
+                        || prior.ends_with([',', '.', ';', '!', '?']) { break; }
+                    if PRE_NEGATIONS.contains(&cleaned) { is_negated = true; break; }
+                }
 
                 // Following negations (e.g. "boat nahi hai")
                 if w_idx + 1 < words.len() && !is_negated {
@@ -75,8 +92,7 @@ pub fn interpret_claim_text(raw_text: &str) -> ClaimInterpretation {
                 }
 
                 // Calculate approximate character span in raw_text
-                let start_idx = raw_text.to_lowercase().find(clean_word).unwrap_or(0);
-                let end_idx = start_idx + clean_word.len();
+                let [start_idx, end_idx] = spans[w_idx];
 
                 let status = if is_negated {
                     NegationStatus::Negated
@@ -101,8 +117,8 @@ pub fn interpret_claim_text(raw_text: &str) -> ClaimInterpretation {
     // Required if no claims were found, or claims include specialized procedures like dialysis, or raw text is short/ambiguous
     let requires_human_confirmation = extracted_claims.is_empty()
         || extracted_claims.iter().any(|c| c.tag == "DIALYSIS_PROCEDURE")
-        || raw_text.contains("something")
-        || raw_text.contains("leak");
+        || lower_text.contains("something")
+        || lower_text.contains("leak");
 
     ClaimInterpretation {
         raw_text: raw_text.into(),

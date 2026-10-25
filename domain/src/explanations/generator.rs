@@ -58,7 +58,7 @@ pub fn generate_grounded_explanation(
 
     let urgency_str = format!("{:?}", incident.urgency_claim).to_uppercase();
     let one_line_summary = format!(
-        "Incident {}: {} urgency. {}{}. Limitation: {}. Action: Accept or Decline.",
+        "Incident {}: {} urgency (reported). {}{}. Limitation: {}. Action: Accept or Decline.",
         incident.incident_id,
         urgency_str,
         route_summary,

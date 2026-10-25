@@ -1,9 +1,11 @@
+> Implementation scope: reducer behavior below is a required specification. The current core/simulator slice does not implement the complete lifecycle reducer or partition reconciliation.
+
 # Emergency Network Protocol Specification (v0.1.0)
 
 Status: PROPOSED / IMPLEMENTED (Phase 1 Domain Contract)  
 Workstream: Domain (`team/domain`)  
 Owner: Contributor  
-Reviewed by: Codex (Platform Integration)
+Review status: specification with limited Codex checks; full platform integration is not approved
 
 ---
 
