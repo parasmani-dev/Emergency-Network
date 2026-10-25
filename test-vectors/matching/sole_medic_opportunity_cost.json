@@ -1,0 +1,94 @@
+{
+  "scenario_name": "sole_medic_opportunity_cost",
+  "description": "Sole known medic in local mesh is reserved for a visible critical trauma incident rather than assigned to a minor cut.",
+  "target_incident": {
+    "incident_id": "11111111-aaaa-4111-8111-111111111111",
+    "raw_text": "Minor cut on hand, needs adhesive bandage.",
+    "urgency_claim": "LOW",
+    "required_capabilities": ["FIRST_AID"],
+    "required_equipment": [],
+    "location": {
+      "latitude": 28.6139,
+      "longitude": 77.2090,
+      "uncertainty_radius_m": 10.0,
+      "source": "GPS_RAW"
+    },
+    "reported_monotonic_ms": 1000,
+    "previously_declined_responders": []
+  },
+  "competing_incidents": [
+    {
+      "incident_id": "22222222-bbbb-4222-8222-222222222222",
+      "raw_text": "Severe trauma from collapsed wall, heavy arterial bleeding.",
+      "urgency_claim": "CRITICAL",
+      "required_capabilities": ["MEDIC_ADVANCED"],
+      "required_equipment": ["TRAUMA_KIT"],
+      "location": {
+        "latitude": 28.6145,
+        "longitude": 77.2095,
+        "uncertainty_radius_m": 15.0,
+        "source": "GPS_RAW"
+      },
+      "reported_monotonic_ms": 1200,
+      "previously_declined_responders": []
+    }
+  ],
+  "responders": [
+    {
+      "responder_pubkey": "1111111111111111111111111111111111111111111111111111111111111111",
+      "availability_status": "AVAILABLE",
+      "last_heartbeat_monotonic_ms": 95000,
+      "capabilities": [
+        { "tag": "FIRST_AID", "evidence_level": "CRYPTOGRAPHIC_CREDENTIAL" },
+        { "tag": "MEDIC_ADVANCED", "evidence_level": "CRYPTOGRAPHIC_CREDENTIAL" }
+      ],
+      "equipment": ["TRAUMA_KIT"],
+      "location": {
+        "latitude": 28.6140,
+        "longitude": 77.2091,
+        "uncertainty_radius_m": 5.0,
+        "source": "GPS_RAW"
+      }
+    },
+    {
+      "responder_pubkey": "2222222222222222222222222222222222222222222222222222222222222222",
+      "availability_status": "AVAILABLE",
+      "last_heartbeat_monotonic_ms": 96000,
+      "capabilities": [
+        { "tag": "FIRST_AID", "evidence_level": "PEER_WITNESSED" }
+      ],
+      "equipment": [],
+      "location": {
+        "latitude": 28.6138,
+        "longitude": 77.2089,
+        "uncertainty_radius_m": 10.0,
+        "source": "GPS_RAW"
+      }
+    }
+  ],
+  "context": {
+    "evaluation_monotonic_ms": 100000,
+    "heartbeat_timeout_ms": 120000
+  },
+  "expected_result": {
+    "incident_id": "11111111-aaaa-4111-8111-111111111111",
+    "ranked_candidates": [
+      {
+        "responder_pubkey": "2222222222222222222222222222222222222222222222222222222222222222",
+        "rank": 1,
+        "suitability_score": 108.9,
+        "match_reasons": ["Peer-witnessed capability 'FIRST_AID'", "Estimated distance: 15 meters"],
+        "evidence_level": "PEER_WITNESSED",
+        "disclaimers": ["LOCAL_RANKING: Based on local observations. Does not guarantee global optimality."]
+      }
+    ],
+    "excluded_candidates": [
+      {
+        "responder_pubkey": "1111111111111111111111111111111111111111111111111111111111111111",
+        "exclusion_reason": "RESERVED_FOR_HIGHER_URGENCY",
+        "details": "Reserved for higher-urgency incident 22222222-bbbb-4222-8222-222222222222: Candidate possesses scarce skill 'MEDIC_ADVANCED' (local pool: 1 providers) required by higher-urgency incident 22222222-bbbb-4222-8222-222222222222"
+      }
+    ],
+    "local_knowledge_disclaimer": "LOCAL_RANKING_ONLY: Based strictly on local mesh observations. Does not guarantee global optimality or physical availability. Responders and dispatchers must confirm in person."
+  }
+}

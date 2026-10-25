@@ -1,0 +1,59 @@
+{
+  "scenario_name": "local_ranking_disclaimer_and_unverified_claim",
+  "description": "Verifies that self-claimed capabilities receive an explicit unverified claim warning and local ranking disclaimer.",
+  "target_incident": {
+    "incident_id": "77777777-aaaa-4777-8777-777777777777",
+    "raw_text": "Need basic first aid",
+    "urgency_claim": "MEDIUM",
+    "required_capabilities": ["FIRST_AID"],
+    "required_equipment": [],
+    "location": {
+      "latitude": 28.6139,
+      "longitude": 77.2090,
+      "uncertainty_radius_m": 10.0,
+      "source": "GPS_RAW"
+    },
+    "reported_monotonic_ms": 1000,
+    "previously_declined_responders": []
+  },
+  "competing_incidents": [],
+  "responders": [
+    {
+      "responder_pubkey": "5555555555555555555555555555555555555555555555555555555555555555",
+      "availability_status": "AVAILABLE",
+      "last_heartbeat_monotonic_ms": 95000,
+      "capabilities": [
+        { "tag": "FIRST_AID", "evidence_level": "SELF_CLAIMED" }
+      ],
+      "equipment": [],
+      "location": {
+        "latitude": 28.6140,
+        "longitude": 77.2090,
+        "uncertainty_radius_m": 10.0,
+        "source": "GPS_RAW"
+      }
+    }
+  ],
+  "context": {
+    "evaluation_monotonic_ms": 100000,
+    "heartbeat_timeout_ms": 120000
+  },
+  "expected_result": {
+    "incident_id": "77777777-aaaa-4777-8777-777777777777",
+    "ranked_candidates": [
+      {
+        "responder_pubkey": "5555555555555555555555555555555555555555555555555555555555555555",
+        "rank": 1,
+        "suitability_score": 98.9,
+        "match_reasons": ["Self-claimed capability 'FIRST_AID'", "Estimated distance: 11 meters"],
+        "evidence_level": "SELF_CLAIMED",
+        "disclaimers": [
+          "UNVERIFIED_SELF_CLAIM: Capability is self-claimed without corroboration",
+          "LOCAL_RANKING: Based on local observations. Does not guarantee global optimality."
+        ]
+      }
+    ],
+    "excluded_candidates": [],
+    "local_knowledge_disclaimer": "LOCAL_RANKING_ONLY: Based strictly on local mesh observations. Does not guarantee global optimality or physical availability. Responders and dispatchers must confirm in person."
+  }
+}

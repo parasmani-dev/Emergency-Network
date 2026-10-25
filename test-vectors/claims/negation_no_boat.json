@@ -1,0 +1,31 @@
+{
+  "scenario_name": "negation_no_boat",
+  "description": "Verifies that 'no boat available' is parsed as NEGATED and never matched as affirmative capability.",
+  "raw_text": "Ground floor flooded, urgent help, no boat available.",
+  "expected_result": {
+    "raw_text": "Ground floor flooded, urgent help, no boat available.",
+    "extracted_claims": [
+      {
+        "tag": "FLOOD_WATER",
+        "negation_status": "AFFIRMED",
+        "confidence": 0.90,
+        "matched_fragment": "flooded",
+        "char_span": [13, 20]
+      },
+      {
+        "tag": "BOAT_TRANSPORT",
+        "negation_status": "NEGATED",
+        "confidence": 0.95,
+        "matched_fragment": "boat",
+        "char_span": [38, 42]
+      }
+    ],
+    "requires_human_confirmation": false,
+    "explanation": {
+      "one_line_summary": "Incident req-01: HIGH urgency. Ground floor flooded, no boat. Limitation: Edge flooded. Action: Accept or Decline.",
+      "facts_cited": ["FLOOD_WATER affirmed", "BOAT_TRANSPORT negated"],
+      "known_limitations": ["No boat available on-scene"],
+      "decline_option_explicit": true
+    }
+  }
+}

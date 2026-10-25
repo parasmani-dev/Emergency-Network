@@ -1,0 +1,84 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://emergency.network/schemas/claims.schema.json",
+  "title": "EmergencyNetworkClaimInterpretationAndExplanation",
+  "description": "Schema for raw text interpretations, code-mixed claims, and grounded explanations (Phase 8)",
+  "type": "object",
+  "required": [
+    "raw_text",
+    "extracted_claims",
+    "requires_human_confirmation",
+    "explanation"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "raw_text": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "extracted_claims": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "tag",
+          "negation_status",
+          "confidence",
+          "matched_fragment",
+          "char_span"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "tag": { "type": "string" },
+          "negation_status": {
+            "type": "string",
+            "enum": ["AFFIRMED", "NEGATED", "AMBIGUOUS"]
+          },
+          "confidence": {
+            "type": "number",
+            "minimum": 0.0,
+            "maximum": 1.0
+          },
+          "matched_fragment": { "type": "string" },
+          "char_span": {
+            "type": "array",
+            "items": { "type": "integer", "minimum": 0 },
+            "minItems": 2,
+            "maxItems": 2
+          }
+        }
+      }
+    },
+    "requires_human_confirmation": {
+      "type": "boolean"
+    },
+    "explanation": {
+      "type": "object",
+      "required": [
+        "one_line_summary",
+        "facts_cited",
+        "known_limitations",
+        "decline_option_explicit"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "one_line_summary": {
+          "type": "string",
+          "maxLength": 256
+        },
+        "facts_cited": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "known_limitations": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "decline_option_explicit": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}

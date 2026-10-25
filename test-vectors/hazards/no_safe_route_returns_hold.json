@@ -1,0 +1,66 @@
+{
+  "scenario_name": "no_safe_route_returns_hold",
+  "description": "When both direct and detour paths are completely blocked, the system returns HOLD_HAZARD_BLOCKED and does not fabricate a path.",
+  "start_node_id": "node_A",
+  "goal_node_id": "node_B",
+  "responder_capabilities": ["FIRST_AID"],
+  "hazards": [
+    {
+      "hazard_id": "11111111-9999-4111-8111-111111111111",
+      "hazard_type": "FLOOD_WATER",
+      "severity": "IMPASSABLE_ON_FOOT",
+      "center_location": {
+        "latitude": 28.6160,
+        "longitude": 77.2090,
+        "uncertainty_radius_m": 10.0,
+        "source": "GPS_RAW"
+      },
+      "radius_meters": 100.0,
+      "reported_monotonic_ms": 50000,
+      "reporter_pubkey": "1111111111111111111111111111111111111111111111111111111111111111",
+      "corroborations": [],
+      "is_all_clear": false
+    },
+    {
+      "hazard_id": "22222222-9999-4222-8222-222222222222",
+      "hazard_type": "DOWNED_POWER_LINE",
+      "severity": "TOTAL_DESTRUCTION",
+      "center_location": {
+        "latitude": 28.6150,
+        "longitude": 77.2120,
+        "uncertainty_radius_m": 10.0,
+        "source": "GPS_RAW"
+      },
+      "radius_meters": 150.0,
+      "reported_monotonic_ms": 51000,
+      "reporter_pubkey": "2222222222222222222222222222222222222222222222222222222222222222",
+      "corroborations": [],
+      "is_all_clear": false
+    }
+  ],
+  "expected_result": {
+    "evaluation_id": "88888888-aaaa-4888-8888-888888888888",
+    "origin_location": {
+      "latitude": 28.6139,
+      "longitude": 77.2090,
+      "uncertainty_radius_m": 5.0,
+      "source": "GPS_RAW"
+    },
+    "target_location": {
+      "latitude": 28.6180,
+      "longitude": 77.2090,
+      "uncertainty_radius_m": 5.0,
+      "source": "GPS_RAW"
+    },
+    "decision": {
+      "decision_type": "HOLD_HAZARD_BLOCKED",
+      "blocking_hazard_id": "11111111-9999-4111-8111-111111111111",
+      "required_capability_for_bypass": "BOAT_TRANSPORT",
+      "warnings": [
+        "Edge blocked by flood hazard 11111111-9999-4111-8111-111111111111"
+      ],
+      "recommendation": "Hold until water recedes or dispatch watercraft"
+    },
+    "safety_disclaimer": "SYNTHETIC_ROUTE_ESTIMATE_ONLY: Synthetic graph routing does not guarantee physical flood or route safety. Responders must observe on-scene physical conditions."
+  }
+}

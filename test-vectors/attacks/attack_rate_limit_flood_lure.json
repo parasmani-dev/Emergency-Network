@@ -1,0 +1,12 @@
+{
+  "attack_id": "33333333-dead-4333-8333-333333333333",
+  "attack_type": "RATE_LIMIT_FLOOD",
+  "threat_model_reference": "T8: Battery & Storage Exhaustion via Flood Lure",
+  "adversary_capability": "Attacker blasts 10 simultaneous bursts per second to drain battery and flood queues.",
+  "expected_outcome": {
+    "decision_expected": "DROP",
+    "drop_reason": "RATE_LIMIT_EXCEEDED",
+    "mitigation_verified": "Token bucket limits ingress to 2 events/sec with burst of 5; drops excess without parsing or crypto overhead.",
+    "invariants_held": ["INV-11"]
+  }
+}

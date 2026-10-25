@@ -1,0 +1,62 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://emergency.network/schemas/attacks.schema.json",
+  "title": "EmergencyNetworkAttackVectorAndRedTeamReport",
+  "description": "Schema for adversarial attack injection vectors and red-team resilience checks (Phase 9)",
+  "type": "object",
+  "required": [
+    "attack_id",
+    "attack_type",
+    "threat_model_reference",
+    "adversary_capability",
+    "expected_outcome"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "attack_id": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "attack_type": {
+      "type": "string",
+      "enum": [
+        "SYBIL_COLLUSION",
+        "FORGED_CREDENTIAL",
+        "RATE_LIMIT_FLOOD",
+        "REPLAY_RESOLVED_INCIDENT",
+        "UNKNOWN_SENDER_SOS_EXHAUSTION"
+      ]
+    },
+    "threat_model_reference": {
+      "type": "string"
+    },
+    "adversary_capability": {
+      "type": "string"
+    },
+    "expected_outcome": {
+      "type": "object",
+      "required": ["decision_expected", "mitigation_verified", "invariants_held"],
+      "additionalProperties": false,
+      "properties": {
+        "decision_expected": {
+          "type": "string",
+          "enum": ["ALLOW", "DEFER", "DROP", "CAPPED"]
+        },
+        "drop_reason": {
+          "type": "string"
+        },
+        "effective_witness_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "mitigation_verified": {
+          "type": "string"
+        },
+        "invariants_held": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      }
+    }
+  }
+}

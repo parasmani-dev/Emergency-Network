@@ -1,0 +1,555 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://emergency.network/schemas/events.schema.json",
+  "title": "EmergencyNetworkEventEnvelope",
+  "description": "Canonical bounded event envelope schema for the Emergency Network protocol (v0.1.0)",
+  "type": "object",
+  "required": [
+    "protocol_version",
+    "event_id",
+    "incident_id",
+    "event_type",
+    "sender_pubkey",
+    "session_id",
+    "sequence_num",
+    "time_record",
+    "causal_parents",
+    "ttl_hops",
+    "disclosure_class",
+    "payload",
+    "signature"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "protocol_version": {
+      "type": "string",
+      "const": "0.1.0",
+      "description": "Semantic protocol version, fixed to 0.1.0 for initial release"
+    },
+    "event_id": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+      "description": "Unique deterministic UUIDv4 for the event"
+    },
+    "incident_id": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+      "description": "Unique UUIDv4 identifying the incident"
+    },
+    "event_type": {
+      "type": "string",
+      "enum": [
+        "incident_report",
+        "offer",
+        "accept",
+        "confirm",
+        "en_route",
+        "arrived",
+        "engaged",
+        "resolved",
+        "declined",
+        "expired",
+        "unreachable",
+        "canceled",
+        "stand_down_req",
+        "stand_down_ack",
+        "handover",
+        "disputed"
+      ]
+    },
+    "sender_pubkey": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "32-byte Ed25519 public key as 64 hex characters"
+    },
+    "session_id": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+      "description": "Sender boot session UUIDv4"
+    },
+    "sequence_num": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9223372036854775807,
+      "description": "Monotonic per-session sequence counter bounded to 2^63 - 1"
+    },
+    "time_record": {
+      "$ref": "#/definitions/TimeRecord"
+    },
+    "causal_parents": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+      },
+      "maxItems": 8,
+      "description": "Up to 8 immediate causal predecessor event IDs"
+    },
+    "ttl_hops": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 7,
+      "description": "Forwarding hop count budget"
+    },
+    "disclosure_class": {
+      "type": "string",
+      "enum": ["PUBLIC", "COMMUNITY", "RESTRICTED"],
+      "description": "Privacy disclosure scope"
+    },
+    "payload": {
+      "type": "object"
+    },
+    "signature": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{128}$",
+      "description": "64-byte Ed25519 signature as 128 hex characters"
+    }
+  },
+  "definitions": {
+    "TimeRecord": {
+      "type": "object",
+      "required": [
+        "timestamp_type",
+        "monotonic_ms",
+        "session_id"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "timestamp_type": {
+          "type": "string",
+          "enum": ["APPROX_WALL_CLOCK", "LOCAL_MONOTONIC_ONLY", "REBOOT_UNCERTAIN"]
+        },
+        "approx_epoch_ms": {
+          "type": ["integer", "null"]
+        },
+        "uncertainty_ms": {
+          "type": ["integer", "null"],
+          "minimum": 0
+        },
+        "monotonic_ms": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "session_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        }
+      }
+    },
+    "LocationEstimate": {
+      "type": "object",
+      "required": ["latitude", "longitude", "uncertainty_radius_m", "source"],
+      "additionalProperties": false,
+      "properties": {
+        "latitude": {
+          "type": "number",
+          "minimum": -90.0,
+          "maximum": 90.0
+        },
+        "longitude": {
+          "type": "number",
+          "minimum": -180.0,
+          "maximum": 180.0
+        },
+        "uncertainty_radius_m": {
+          "type": "number",
+          "minimum": 0.0
+        },
+        "elevation_m": {
+          "type": "number"
+        },
+        "source": {
+          "type": "string",
+          "enum": ["GPS_RAW", "USER_MANUAL", "CELL_APPROX", "ESTIMATED"]
+        }
+      }
+    },
+    "IncidentReportPayload": {
+      "type": "object",
+      "required": ["raw_text", "extracted_claims", "urgency_claim", "location", "reporter_role"],
+      "additionalProperties": false,
+      "properties": {
+        "raw_text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "extracted_claims": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["tag", "confidence", "evidence_provenance"],
+            "additionalProperties": false,
+            "properties": {
+              "tag": { "type": "string", "maxLength": 64 },
+              "confidence": { "type": "number", "minimum": 0.0, "maximum": 1.0 },
+              "evidence_provenance": { "type": "string", "maxLength": 64 }
+            }
+          },
+          "maxItems": 16
+        },
+        "urgency_claim": {
+          "type": "string",
+          "enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL"]
+        },
+        "location": {
+          "$ref": "#/definitions/LocationEstimate"
+        },
+        "reporter_role": {
+          "type": "string",
+          "enum": ["VICTIM_SELF", "WITNESS", "RELAY_SUBMITTED"]
+        }
+      }
+    },
+    "OfferPayload": {
+      "type": "object",
+      "required": ["capabilities", "capability_evidence", "eta_range_seconds", "offer_expires_ms"],
+      "additionalProperties": false,
+      "properties": {
+        "capabilities": {
+          "type": "array",
+          "items": { "type": "string", "maxLength": 32 },
+          "maxItems": 16
+        },
+        "capability_evidence": {
+          "type": "string",
+          "enum": ["SELF_CLAIMED", "PEER_WITNESSED", "CREDENTIAL_PRESENTED"]
+        },
+        "eta_range_seconds": {
+          "type": "array",
+          "items": { "type": "integer", "minimum": 0 },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "offer_expires_ms": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "AcceptPayload": {
+      "type": "object",
+      "required": ["offer_event_id", "human_confirmation_flag", "acknowledged_risks"],
+      "additionalProperties": false,
+      "properties": {
+        "offer_event_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "human_confirmation_flag": {
+          "type": "boolean",
+          "enum": [true]
+        },
+        "acknowledged_risks": {
+          "type": "array",
+          "items": { "type": "string", "maxLength": 64 },
+          "maxItems": 8
+        },
+        "estimated_departure_monotonic_ms": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "ConfirmPayload": {
+      "type": "object",
+      "required": ["responder_pubkey", "accept_event_id"],
+      "additionalProperties": false,
+      "properties": {
+        "responder_pubkey": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "accept_event_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "instructions": {
+          "type": "string",
+          "maxLength": 128
+        }
+      }
+    },
+    "EnRoutePayload": {
+      "type": "object",
+      "required": ["estimated_arrival_ms"],
+      "additionalProperties": false,
+      "properties": {
+        "estimated_arrival_ms": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "last_known_location": {
+          "$ref": "#/definitions/LocationEstimate"
+        }
+      }
+    },
+    "ArrivedPayload": {
+      "type": "object",
+      "required": ["verification_level"],
+      "additionalProperties": false,
+      "properties": {
+        "verification_level": {
+          "type": "string",
+          "enum": ["SELF_REPORTED", "WITNESS_CORROBORATED", "DIRECT_BEACON_ENCOUNTER"]
+        },
+        "witness_pubkeys": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "maxItems": 8
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 256
+        }
+      }
+    },
+    "EngagedPayload": {
+      "type": "object",
+      "required": ["resources_deployed"],
+      "additionalProperties": false,
+      "properties": {
+        "resources_deployed": {
+          "type": "array",
+          "items": { "type": "string", "maxLength": 64 },
+          "maxItems": 16
+        },
+        "on_scene_severity": {
+          "type": "string",
+          "enum": ["STABLE", "MODERATE", "CRITICAL", "RESOLVED_ON_SCENE"]
+        }
+      }
+    },
+    "ResolvedPayload": {
+      "type": "object",
+      "required": ["resolution_type", "summary"],
+      "additionalProperties": false,
+      "properties": {
+        "resolution_type": {
+          "type": "string",
+          "enum": ["ASSISTANCE_COMPLETED", "PATIENT_TRANSFERRED", "SELF_RESOLVED", "FALSE_ALARM"]
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        }
+      }
+    },
+    "DeclinedPayload": {
+      "type": "object",
+      "required": ["decline_reason"],
+      "additionalProperties": false,
+      "properties": {
+        "decline_reason": {
+          "type": "string",
+          "enum": ["CAPABILITY_MISMATCH", "HAZARD_BLOCKED", "EXHAUSTION", "REASSIGNED"]
+        }
+      }
+    },
+    "ExpiredPayload": {
+      "type": "object",
+      "required": ["expired_event_id", "reason"],
+      "additionalProperties": false,
+      "properties": {
+        "expired_event_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "reason": {
+          "type": "string",
+          "enum": ["OFFER_TIMED_OUT", "CONFIRMATION_TIMED_OUT", "INCIDENT_TTL_REACHED"]
+        }
+      }
+    },
+    "UnreachablePayload": {
+      "type": "object",
+      "required": ["target_pubkey", "observation_window_ms"],
+      "additionalProperties": false,
+      "properties": {
+        "target_pubkey": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "observation_window_ms": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "CanceledPayload": {
+      "type": "object",
+      "required": ["cancellation_reason"],
+      "additionalProperties": false,
+      "properties": {
+        "cancellation_reason": {
+          "type": "string",
+          "maxLength": 256
+        }
+      }
+    },
+    "StandDownReqPayload": {
+      "type": "object",
+      "required": ["incident_id", "responder_pubkey", "stand_down_reason"],
+      "additionalProperties": false,
+      "properties": {
+        "incident_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "responder_pubkey": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "stand_down_reason": {
+          "type": "string",
+          "maxLength": 256
+        }
+      }
+    },
+    "StandDownAckPayload": {
+      "type": "object",
+      "required": ["incident_id", "acknowledged", "responder_safe"],
+      "additionalProperties": false,
+      "properties": {
+        "incident_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "acknowledged": {
+          "type": "boolean",
+          "enum": [true]
+        },
+        "responder_safe": {
+          "type": "boolean"
+        }
+      }
+    },
+    "HandoverPayload": {
+      "type": "object",
+      "required": [
+        "previous_responder_pubkey",
+        "new_responder_pubkey",
+        "new_responder_accept_event_id",
+        "handover_reason"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "previous_responder_pubkey": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "new_responder_pubkey": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "new_responder_accept_event_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+          "description": "Explicit causal reference to new responder's independently signed accept event"
+        },
+        "handover_reason": {
+          "type": "string",
+          "maxLength": 256
+        },
+        "patient_status_summary": {
+          "type": "string",
+          "maxLength": 256
+        }
+      }
+    },
+    "DisputedPayload": {
+      "type": "object",
+      "required": ["competing_event_ids", "dispute_type"],
+      "additionalProperties": false,
+      "properties": {
+        "competing_event_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          },
+          "minItems": 2,
+          "maxItems": 8
+        },
+        "dispute_type": {
+          "type": "string",
+          "enum": [
+            "CONCURRENT_CONFIRMATION",
+            "CONCURRENT_CANCELLATION_ARRIVAL",
+            "CONFLICTING_HAZARD"
+          ]
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "event_type": { "const": "incident_report" } } },
+      "then": { "properties": { "payload": { "$ref": "#/definitions/IncidentReportPayload" } } }
+    },
+    {
+      "if": { "properties": { "event_type": { "const": "offer" } } },
+      "then": { "properties": { "payload": { "$ref": "#/definitions/OfferPayload" } } }
+    },
+    {
+      "if": { "properties": { "event_type": { "const": "accept" } } },
+      "then": { "properties": { "payload": { "$ref": "#/definitions/AcceptPayload" } } }
+    },
+    {
+      "if": { "properties": { "event_type": { "const": "confirm" } } },
+      "then": { "properties": { "payload": { "$ref": "#/definitions/ConfirmPayload" } } }
+    },
+    {
+      "if": { "properties": { "event_type": { "const": "en_route" } } },
+      "then": { "properties": { "payload": { "$ref": "#/definitions/EnRoutePayload" } } }
+    },
+    {
+      "if": { "properties": { "event_type": { "const": "arrived" } } },
+      "then": { "properties": { "payload": { "$ref": "#/definitions/ArrivedPayload" } } }
+    },
+    {
+      "if": { "properties": { "event_type": { "const": "engaged" } } },
+      "then": { "properties": { "payload": { "$ref": "#/definitions/EngagedPayload" } } }
+    },
+    {
+      "if": { "properties": { "event_type": { "const": "resolved" } } },
+      "then": { "properties": { "payload": { "$ref": "#/definitions/ResolvedPayload" } } }
+    },
+    {
+      "if": { "properties": { "event_type": { "const": "declined" } } },
+      "then": { "properties": { "payload": { "$ref": "#/definitions/DeclinedPayload" } } }
+    },
+    {
+      "if": { "properties": { "event_type": { "const": "expired" } } },
+      "then": { "properties": { "payload": { "$ref": "#/definitions/ExpiredPayload" } } }
+    },
+    {
+      "if": { "properties": { "event_type": { "const": "unreachable" } } },
+      "then": { "properties": { "payload": { "$ref": "#/definitions/UnreachablePayload" } } }
+    },
+    {
+      "if": { "properties": { "event_type": { "const": "canceled" } } },
+      "then": { "properties": { "payload": { "$ref": "#/definitions/CanceledPayload" } } }
+    },
+    {
+      "if": { "properties": { "event_type": { "const": "stand_down_req" } } },
+      "then": { "properties": { "payload": { "$ref": "#/definitions/StandDownReqPayload" } } }
+    },
+    {
+      "if": { "properties": { "event_type": { "const": "stand_down_ack" } } },
+      "then": { "properties": { "payload": { "$ref": "#/definitions/StandDownAckPayload" } } }
+    },
+    {
+      "if": { "properties": { "event_type": { "const": "handover" } } },
+      "then": { "properties": { "payload": { "$ref": "#/definitions/HandoverPayload" } } }
+    },
+    {
+      "if": { "properties": { "event_type": { "const": "disputed" } } },
+      "then": { "properties": { "payload": { "$ref": "#/definitions/DisputedPayload" } } }
+    }
+  ]
+}

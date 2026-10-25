@@ -1,0 +1,91 @@
+{
+  "scenario_name": "false_arrival_vs_encounter_proof",
+  "description": "Distinguishes uncorroborated self-reported arrival from direct peer beacon encounter proof.",
+  "invariants_tested": ["INV-07", "INV-12"],
+  "events": [
+    {
+      "protocol_version": "0.1.0",
+      "event_id": "f1111111-1111-4111-8111-111111111111",
+      "incident_id": "8888dddd-0000-4aaa-8aaa-aaaaaaaaaaaa",
+      "event_type": "incident_report",
+      "sender_pubkey": "1111111111111111111111111111111111111111111111111111111111111111",
+      "session_id": "bbbbbbbb-5555-4bbb-8bbb-bbbbbbbbbbbb",
+      "sequence_num": 1,
+      "time_record": {
+        "timestamp_type": "APPROX_WALL_CLOCK",
+        "approx_epoch_ms": 1792998000000,
+        "uncertainty_ms": 20000,
+        "monotonic_ms": 10000,
+        "session_id": "bbbbbbbb-5555-4bbb-8bbb-bbbbbbbbbbbb"
+      },
+      "causal_parents": [],
+      "ttl_hops": 7,
+      "disclosure_class": "COMMUNITY",
+      "payload": {
+        "raw_text": "Child trapped in basement, need extraction tools.",
+        "extracted_claims": [],
+        "urgency_claim": "CRITICAL",
+        "location": {
+          "latitude": 28.6142,
+          "longitude": 77.2105,
+          "uncertainty_radius_m": 15.0,
+          "source": "GPS_RAW"
+        },
+        "reporter_role": "VICTIM_SELF"
+      },
+      "signature": "11111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111"
+    },
+    {
+      "protocol_version": "0.1.0",
+      "event_id": "f2222222-2222-4222-8222-222222222222",
+      "incident_id": "8888dddd-0000-4aaa-8aaa-aaaaaaaaaaaa",
+      "event_type": "arrived",
+      "sender_pubkey": "9999999999999999999999999999999999999999999999999999999999999999",
+      "session_id": "99999999-5555-4999-8999-999999999999",
+      "sequence_num": 1,
+      "time_record": {
+        "timestamp_type": "APPROX_WALL_CLOCK",
+        "approx_epoch_ms": 1792998300000,
+        "uncertainty_ms": 30000,
+        "monotonic_ms": 310000,
+        "session_id": "99999999-5555-4999-8999-999999999999"
+      },
+      "causal_parents": ["f1111111-1111-4111-8111-111111111111"],
+      "ttl_hops": 6,
+      "disclosure_class": "COMMUNITY",
+      "payload": {
+        "verification_level": "SELF_REPORTED",
+        "witness_pubkeys": [],
+        "notes": "Mallory claiming arrival remotely without witness."
+      },
+      "signature": "99999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999"
+    },
+    {
+      "protocol_version": "0.1.0",
+      "event_id": "f3333333-3333-4333-8333-333333333333",
+      "incident_id": "8888dddd-0000-4aaa-8aaa-aaaaaaaaaaaa",
+      "event_type": "arrived",
+      "sender_pubkey": "2222222222222222222222222222222222222222222222222222222222222222",
+      "session_id": "cccccccc-5555-4ccc-8ccc-cccccccccccc",
+      "sequence_num": 3,
+      "time_record": {
+        "timestamp_type": "APPROX_WALL_CLOCK",
+        "approx_epoch_ms": 1792998600000,
+        "uncertainty_ms": 15000,
+        "monotonic_ms": 610000,
+        "session_id": "cccccccc-5555-4ccc-8ccc-cccccccccccc"
+      },
+      "causal_parents": ["f1111111-1111-4111-8111-111111111111"],
+      "ttl_hops": 6,
+      "disclosure_class": "COMMUNITY",
+      "payload": {
+        "verification_level": "DIRECT_BEACON_ENCOUNTER",
+        "witness_pubkeys": [
+          "1111111111111111111111111111111111111111111111111111111111111111"
+        ],
+        "notes": "Direct physical encounter verified by victim beacon."
+      },
+      "signature": "33333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333"
+    }
+  ]
+}

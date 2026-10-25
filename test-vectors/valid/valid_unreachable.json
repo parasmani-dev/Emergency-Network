@@ -1,0 +1,22 @@
+{
+  "protocol_version": "0.1.0",
+  "event_id": "a0a0a0a0-a0a0-4a0a-8a0a-a0a0a0a0a0a0",
+  "incident_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+  "event_type": "unreachable",
+  "sender_pubkey": "1111111111111111111111111111111111111111111111111111111111111111",
+  "session_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+  "sequence_num": 5,
+  "time_record": {
+    "timestamp_type": "LOCAL_MONOTONIC_ONLY",
+    "monotonic_ms": 3600000,
+    "session_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"
+  },
+  "causal_parents": [],
+  "ttl_hops": 4,
+  "disclosure_class": "COMMUNITY",
+  "payload": {
+    "target_pubkey": "2222222222222222222222222222222222222222222222222222222222222222",
+    "observation_window_ms": 1800000
+  },
+  "signature": "a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0"
+}

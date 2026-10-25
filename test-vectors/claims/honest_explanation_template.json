@@ -1,0 +1,24 @@
+{
+  "scenario_name": "honest_explanation_template",
+  "description": "Validates that explanations strictly cite facts, disclose limitations, and provide an explicit decline option.",
+  "raw_text": "Need oxygen cylinder for elderly asthma patient.",
+  "expected_result": {
+    "raw_text": "Need oxygen cylinder for elderly asthma patient.",
+    "extracted_claims": [
+      {
+        "tag": "OXYGEN_SUPPLY",
+        "negation_status": "AFFIRMED",
+        "confidence": 0.90,
+        "matched_fragment": "oxygen",
+        "char_span": [5, 11]
+      }
+    ],
+    "requires_human_confirmation": false,
+    "explanation": {
+      "one_line_summary": "Incident oxy-01: HIGH urgency. Oxygen request matched to portable tank. Limitation: Self-claimed skill; no formal credential. Action: Accept or Decline.",
+      "facts_cited": ["OXYGEN_SUPPLY requested", "Distance: ~200m"],
+      "known_limitations": ["Self-claimed skill; no formal credential presented"],
+      "decline_option_explicit": true
+    }
+  }
+}

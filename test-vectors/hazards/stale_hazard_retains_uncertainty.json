@@ -1,0 +1,30 @@
+{
+  "scenario_name": "stale_hazard_retains_uncertainty",
+  "description": "A disconnected graph node returns NO_SAFE_ROUTE_KNOWN and does not fabricate a synthetic route.",
+  "start_node_id": "node_A",
+  "goal_node_id": "node_Z_disconnected",
+  "responder_capabilities": ["FIRST_AID"],
+  "hazards": [],
+  "expected_result": {
+    "evaluation_id": "55555555-aaaa-4555-8555-555555555555",
+    "origin_location": {
+      "latitude": 0.0,
+      "longitude": 0.0,
+      "uncertainty_radius_m": 0.0,
+      "source": "ESTIMATED"
+    },
+    "target_location": {
+      "latitude": 0.0,
+      "longitude": 0.0,
+      "uncertainty_radius_m": 0.0,
+      "source": "ESTIMATED"
+    },
+    "decision": {
+      "decision_type": "NO_SAFE_ROUTE_KNOWN",
+      "warnings": [
+        "Start or goal node not found in local graph"
+      ]
+    },
+    "safety_disclaimer": "SYNTHETIC_ROUTE_ESTIMATE_ONLY: Synthetic graph routing does not guarantee physical flood or route safety. Responders must observe on-scene physical conditions."
+  }
+}

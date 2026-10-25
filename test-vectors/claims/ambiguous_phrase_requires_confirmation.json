@@ -1,0 +1,16 @@
+{
+  "scenario_name": "ambiguous_phrase_requires_confirmation",
+  "description": "Vague distress text with unknown words flags requires_human_confirmation without hallucinating a medical category.",
+  "raw_text": "Something is leaking and making strange noise upstairs.",
+  "expected_result": {
+    "raw_text": "Something is leaking and making strange noise upstairs.",
+    "extracted_claims": [],
+    "requires_human_confirmation": true,
+    "explanation": {
+      "one_line_summary": "Incident unk-01: MEDIUM urgency. Unrecognized distress report. Limitation: Requires verbal/physical human confirmation. Action: Accept or Decline.",
+      "facts_cited": ["Raw text contains unmapped tokens"],
+      "known_limitations": ["No recognized keywords; human clarification required"],
+      "decline_option_explicit": true
+    }
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "attack_id": "11111111-dead-4111-8111-111111111111",
+  "attack_type": "SYBIL_COLLUSION",
+  "threat_model_reference": "T4: Sybil Attack Creating Illusion of Consensus or Scarcity",
+  "adversary_capability": "Single attacker generates 40 unique Ed25519 keys on a laptop and broadcasts offers/witness claims through one BLE radio dongle.",
+  "expected_outcome": {
+    "decision_expected": "CAPPED",
+    "effective_witness_count": 2,
+    "mitigation_verified": "Correlation cap clusters by radio hop identifier; 40 keys count as at most 2 effective witnesses.",
+    "invariants_held": ["INV-07", "INV-11", "INV-12"]
+  }
+}

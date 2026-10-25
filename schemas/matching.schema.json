@@ -1,0 +1,97 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://emergency.network/schemas/matching.schema.json",
+  "title": "EmergencyNetworkMatchingResult",
+  "description": "Schema for candidate ranking proposals, exclusion reasons, and local scarcity outputs (Phase 5)",
+  "type": "object",
+  "required": [
+    "incident_id",
+    "ranked_candidates",
+    "excluded_candidates",
+    "local_knowledge_disclaimer"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "incident_id": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "ranked_candidates": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "responder_pubkey",
+          "rank",
+          "suitability_score",
+          "match_reasons",
+          "evidence_level",
+          "disclaimers"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "responder_pubkey": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "rank": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "suitability_score": {
+            "type": "number"
+          },
+          "match_reasons": {
+            "type": "array",
+            "items": { "type": "string" }
+          },
+          "evidence_level": {
+            "type": "string",
+            "enum": ["SELF_CLAIMED", "PEER_WITNESSED", "CRYPTOGRAPHIC_CREDENTIAL"]
+          },
+          "opportunity_cost_notes": {
+            "type": "string"
+          },
+          "disclaimers": {
+            "type": "array",
+            "items": { "type": "string" }
+          }
+        }
+      }
+    },
+    "excluded_candidates": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["responder_pubkey", "exclusion_reason", "details"],
+        "additionalProperties": false,
+        "properties": {
+          "responder_pubkey": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "exclusion_reason": {
+            "type": "string",
+            "enum": [
+              "STATUS_BUSY",
+              "STATUS_RESTING",
+              "STATUS_UNKNOWN",
+              "STALE_AVAILABILITY",
+              "CAPABILITY_MISMATCH",
+              "EQUIPMENT_MISSING",
+              "RESERVED_FOR_HIGHER_URGENCY",
+              "PREVIOUSLY_DECLINED"
+            ]
+          },
+          "details": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "local_knowledge_disclaimer": {
+      "type": "string",
+      "minLength": 10
+    }
+  }
+}

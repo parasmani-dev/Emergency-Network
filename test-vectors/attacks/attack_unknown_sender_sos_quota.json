@@ -1,0 +1,12 @@
+{
+  "attack_id": "55555555-dead-4555-8555-555555555555",
+  "attack_type": "UNKNOWN_SENDER_SOS_EXHAUSTION",
+  "threat_model_reference": "T8: Battery & Storage Exhaustion via Flood Lure",
+  "adversary_capability": "Attacker generates 100 fake stranger keys sending fake SOS reports to exhaust fast memory buffers.",
+  "expected_outcome": {
+    "decision_expected": "DROP",
+    "drop_reason": "UNKNOWN_SENDER_SOS_BUDGET_EXHAUSTED",
+    "mitigation_verified": "Bounded unknown-sender SOS allowance caps unverified concurrent requests to prevent memory blowup.",
+    "invariants_held": ["INV-11", "INV-12"]
+  }
+}

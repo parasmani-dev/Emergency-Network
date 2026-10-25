@@ -1,0 +1,32 @@
+{
+  "protocol_version": "0.1.0",
+  "event_id": "11111111-1111-4111-8111-111111111111",
+  "incident_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+  "event_type": "incident_report",
+  "sender_pubkey": "1111111111111111111111111111111111111111111111111111111111111111",
+  "session_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+  "sequence_num": 1,
+  "time_record": {
+    "timestamp_type": "APPROX_WALL_CLOCK",
+    "approx_epoch_ms": 1792998000000,
+    "uncertainty_ms": 30000,
+    "monotonic_ms": 15000,
+    "session_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"
+  },
+  "causal_parents": [],
+  "ttl_hops": 8,
+  "disclosure_class": "COMMUNITY",
+  "payload": {
+    "raw_text": "Need insulin",
+    "extracted_claims": [],
+    "urgency_claim": "HIGH",
+    "location": {
+      "latitude": 28.6139,
+      "longitude": 77.2090,
+      "uncertainty_radius_m": 15.0,
+      "source": "GPS_RAW"
+    },
+    "reporter_role": "VICTIM_SELF"
+  },
+  "signature": "11111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111"
+}

@@ -1,0 +1,29 @@
+{
+  "protocol_version": "0.1.0",
+  "event_id": "e0e0e0e0-e0e0-4e0e-8e0e-e0e0e0e0e0e0",
+  "incident_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+  "event_type": "handover",
+  "sender_pubkey": "2222222222222222222222222222222222222222222222222222222222222222",
+  "session_id": "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+  "sequence_num": 7,
+  "time_record": {
+    "timestamp_type": "APPROX_WALL_CLOCK",
+    "approx_epoch_ms": 1792999200000,
+    "uncertainty_ms": 20000,
+    "monotonic_ms": 1215000,
+    "session_id": "cccccccc-cccc-4ccc-8ccc-cccccccccccc"
+  },
+  "causal_parents": [
+    "77777777-7777-4777-8777-777777777777"
+  ],
+  "ttl_hops": 6,
+  "disclosure_class": "COMMUNITY",
+  "payload": {
+    "previous_responder_pubkey": "2222222222222222222222222222222222222222222222222222222222222222",
+    "new_responder_pubkey": "4444444444444444444444444444444444444444444444444444444444444444",
+    "new_responder_accept_event_id": "33333333-3333-4333-8333-333333333333",
+    "handover_reason": "Responder battery critically low (4%); ambulance team arrived to take over patient.",
+    "patient_status_summary": "Insulin administered 15 mins prior. Glucose steady at 110 mg/dL."
+  },
+  "signature": "e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0"
+}

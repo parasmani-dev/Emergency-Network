@@ -1,0 +1,241 @@
+{
+  "scenario_name": "normal_full_lifecycle",
+  "description": "Full end-to-end lifecycle from initial request to resolution with verified human consent and physical arrival.",
+  "invariants_tested": ["INV-01", "INV-02", "INV-05"],
+  "events": [
+    {
+      "protocol_version": "0.1.0",
+      "event_id": "a1111111-1111-4111-8111-111111111111",
+      "incident_id": "deadbeef-1111-4aaa-8aaa-aaaaaaaaaaaa",
+      "event_type": "incident_report",
+      "sender_pubkey": "1111111111111111111111111111111111111111111111111111111111111111",
+      "session_id": "bbbbbbbb-1111-4bbb-8bbb-bbbbbbbbbbbb",
+      "sequence_num": 1,
+      "time_record": {
+        "timestamp_type": "APPROX_WALL_CLOCK",
+        "approx_epoch_ms": 1792998000000,
+        "uncertainty_ms": 30000,
+        "monotonic_ms": 10000,
+        "session_id": "bbbbbbbb-1111-4bbb-8bbb-bbbbbbbbbbbb"
+      },
+      "causal_parents": [],
+      "ttl_hops": 7,
+      "disclosure_class": "COMMUNITY",
+      "payload": {
+        "raw_text": "Need insulin for dad, ground floor flooded.",
+        "extracted_claims": [
+          {
+            "tag": "MEDICATION_INSULIN",
+            "confidence": 0.95,
+            "evidence_provenance": "RAW_TEXT_KEYWORD"
+          }
+        ],
+        "urgency_claim": "HIGH",
+        "location": {
+          "latitude": 28.6139,
+          "longitude": 77.2090,
+          "uncertainty_radius_m": 15.0,
+          "elevation_m": 215.0,
+          "source": "GPS_RAW"
+        },
+        "reporter_role": "VICTIM_SELF"
+      },
+      "signature": "11111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111"
+    },
+    {
+      "protocol_version": "0.1.0",
+      "event_id": "a2222222-2222-4222-8222-222222222222",
+      "incident_id": "deadbeef-1111-4aaa-8aaa-aaaaaaaaaaaa",
+      "event_type": "offer",
+      "sender_pubkey": "2222222222222222222222222222222222222222222222222222222222222222",
+      "session_id": "cccccccc-1111-4ccc-8ccc-cccccccccccc",
+      "sequence_num": 1,
+      "time_record": {
+        "timestamp_type": "APPROX_WALL_CLOCK",
+        "approx_epoch_ms": 1792998060000,
+        "uncertainty_ms": 30000,
+        "monotonic_ms": 70000,
+        "session_id": "cccccccc-1111-4ccc-8ccc-cccccccccccc"
+      },
+      "causal_parents": [
+        "a1111111-1111-4111-8111-111111111111"
+      ],
+      "ttl_hops": 6,
+      "disclosure_class": "COMMUNITY",
+      "payload": {
+        "capabilities": ["FIRST_AID", "BOAT_TRANSPORT"],
+        "capability_evidence": "SELF_CLAIMED",
+        "eta_range_seconds": [600, 1200],
+        "offer_expires_ms": 1792999000000
+      },
+      "signature": "22222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222"
+    },
+    {
+      "protocol_version": "0.1.0",
+      "event_id": "a3333333-3333-4333-8333-333333333333",
+      "incident_id": "deadbeef-1111-4aaa-8aaa-aaaaaaaaaaaa",
+      "event_type": "accept",
+      "sender_pubkey": "2222222222222222222222222222222222222222222222222222222222222222",
+      "session_id": "cccccccc-1111-4ccc-8ccc-cccccccccccc",
+      "sequence_num": 2,
+      "time_record": {
+        "timestamp_type": "APPROX_WALL_CLOCK",
+        "approx_epoch_ms": 1792998120000,
+        "uncertainty_ms": 30000,
+        "monotonic_ms": 130000,
+        "session_id": "cccccccc-1111-4ccc-8ccc-cccccccccccc"
+      },
+      "causal_parents": [
+        "a2222222-2222-4222-8222-222222222222"
+      ],
+      "ttl_hops": 6,
+      "disclosure_class": "COMMUNITY",
+      "payload": {
+        "offer_event_id": "a2222222-2222-4222-8222-222222222222",
+        "human_confirmation_flag": true,
+        "acknowledged_risks": ["FLOOD_WATER"],
+        "estimated_departure_monotonic_ms": 140000
+      },
+      "signature": "33333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333"
+    },
+    {
+      "protocol_version": "0.1.0",
+      "event_id": "a4444444-4444-4444-8444-444444444444",
+      "incident_id": "deadbeef-1111-4aaa-8aaa-aaaaaaaaaaaa",
+      "event_type": "confirm",
+      "sender_pubkey": "1111111111111111111111111111111111111111111111111111111111111111",
+      "session_id": "bbbbbbbb-1111-4bbb-8bbb-bbbbbbbbbbbb",
+      "sequence_num": 2,
+      "time_record": {
+        "timestamp_type": "APPROX_WALL_CLOCK",
+        "approx_epoch_ms": 1792998180000,
+        "uncertainty_ms": 30000,
+        "monotonic_ms": 190000,
+        "session_id": "bbbbbbbb-1111-4bbb-8bbb-bbbbbbbbbbbb"
+      },
+      "causal_parents": [
+        "a3333333-3333-4333-8333-333333333333"
+      ],
+      "ttl_hops": 6,
+      "disclosure_class": "COMMUNITY",
+      "payload": {
+        "responder_pubkey": "2222222222222222222222222222222222222222222222222222222222222222",
+        "accept_event_id": "a3333333-3333-4333-8333-333333333333",
+        "instructions": "Enter via side window."
+      },
+      "signature": "44444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444"
+    },
+    {
+      "protocol_version": "0.1.0",
+      "event_id": "a5555555-5555-4555-8555-555555555555",
+      "incident_id": "deadbeef-1111-4aaa-8aaa-aaaaaaaaaaaa",
+      "event_type": "en_route",
+      "sender_pubkey": "2222222222222222222222222222222222222222222222222222222222222222",
+      "session_id": "cccccccc-1111-4ccc-8ccc-cccccccccccc",
+      "sequence_num": 3,
+      "time_record": {
+        "timestamp_type": "APPROX_WALL_CLOCK",
+        "approx_epoch_ms": 1792998240000,
+        "uncertainty_ms": 30000,
+        "monotonic_ms": 250000,
+        "session_id": "cccccccc-1111-4ccc-8ccc-cccccccccccc"
+      },
+      "causal_parents": [
+        "a4444444-4444-4444-8444-444444444444"
+      ],
+      "ttl_hops": 6,
+      "disclosure_class": "COMMUNITY",
+      "payload": {
+        "estimated_arrival_ms": 1792999000000,
+        "last_known_location": {
+          "latitude": 28.6145,
+          "longitude": 77.2085,
+          "uncertainty_radius_m": 25.0,
+          "source": "GPS_RAW"
+        }
+      },
+      "signature": "55555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555"
+    },
+    {
+      "protocol_version": "0.1.0",
+      "event_id": "a6666666-6666-4666-8666-666666666666",
+      "incident_id": "deadbeef-1111-4aaa-8aaa-aaaaaaaaaaaa",
+      "event_type": "arrived",
+      "sender_pubkey": "2222222222222222222222222222222222222222222222222222222222222222",
+      "session_id": "cccccccc-1111-4ccc-8ccc-cccccccccccc",
+      "sequence_num": 4,
+      "time_record": {
+        "timestamp_type": "APPROX_WALL_CLOCK",
+        "approx_epoch_ms": 1792998900000,
+        "uncertainty_ms": 20000,
+        "monotonic_ms": 910000,
+        "session_id": "cccccccc-1111-4ccc-8ccc-cccccccccccc"
+      },
+      "causal_parents": [
+        "a5555555-5555-4555-8555-555555555555"
+      ],
+      "ttl_hops": 6,
+      "disclosure_class": "COMMUNITY",
+      "payload": {
+        "verification_level": "DIRECT_BEACON_ENCOUNTER",
+        "witness_pubkeys": [
+          "1111111111111111111111111111111111111111111111111111111111111111"
+        ],
+        "notes": "Arrived at building. Flood water 0.4m. Contact made."
+      },
+      "signature": "66666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666"
+    },
+    {
+      "protocol_version": "0.1.0",
+      "event_id": "a7777777-7777-4777-8777-777777777777",
+      "incident_id": "deadbeef-1111-4aaa-8aaa-aaaaaaaaaaaa",
+      "event_type": "engaged",
+      "sender_pubkey": "2222222222222222222222222222222222222222222222222222222222222222",
+      "session_id": "cccccccc-1111-4ccc-8ccc-cccccccccccc",
+      "sequence_num": 5,
+      "time_record": {
+        "timestamp_type": "APPROX_WALL_CLOCK",
+        "approx_epoch_ms": 1792999020000,
+        "uncertainty_ms": 20000,
+        "monotonic_ms": 1030000,
+        "session_id": "cccccccc-1111-4ccc-8ccc-cccccccccccc"
+      },
+      "causal_parents": [
+        "a6666666-6666-4666-8666-666666666666"
+      ],
+      "ttl_hops": 6,
+      "disclosure_class": "COMMUNITY",
+      "payload": {
+        "resources_deployed": ["INSULIN_MEDICATION", "FOOD_RATION"],
+        "on_scene_severity": "STABLE"
+      },
+      "signature": "77777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777"
+    },
+    {
+      "protocol_version": "0.1.0",
+      "event_id": "a8888888-8888-4888-8888-888888888888",
+      "incident_id": "deadbeef-1111-4aaa-8aaa-aaaaaaaaaaaa",
+      "event_type": "resolved",
+      "sender_pubkey": "1111111111111111111111111111111111111111111111111111111111111111",
+      "session_id": "bbbbbbbb-1111-4bbb-8bbb-bbbbbbbbbbbb",
+      "sequence_num": 3,
+      "time_record": {
+        "timestamp_type": "APPROX_WALL_CLOCK",
+        "approx_epoch_ms": 1792999800000,
+        "uncertainty_ms": 30000,
+        "monotonic_ms": 1810000,
+        "session_id": "bbbbbbbb-1111-4bbb-8bbb-bbbbbbbbbbbb"
+      },
+      "causal_parents": [
+        "a7777777-7777-4777-8777-777777777777"
+      ],
+      "ttl_hops": 6,
+      "disclosure_class": "COMMUNITY",
+      "payload": {
+        "resolution_type": "ASSISTANCE_COMPLETED",
+        "summary": "Insulin received and administered. Patient recovered."
+      },
+      "signature": "88888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888"
+    }
+  ]
+}

@@ -1,0 +1,65 @@
+{
+  "scenario_name": "reboot_clock_uncertainty",
+  "description": "Verifies that after node reboot, session resets sequence counter and widens uncertainty window without being rejected by replay filters.",
+  "invariants_tested": ["INV-09"],
+  "events": [
+    {
+      "protocol_version": "0.1.0",
+      "event_id": "de111111-1111-4111-8111-111111111111",
+      "incident_id": "9999cccc-0000-4aaa-8aaa-aaaaaaaaaaaa",
+      "event_type": "incident_report",
+      "sender_pubkey": "2222222222222222222222222222222222222222222222222222222222222222",
+      "session_id": "11111111-aaaa-4111-8111-111111111111",
+      "sequence_num": 5,
+      "time_record": {
+        "timestamp_type": "APPROX_WALL_CLOCK",
+        "approx_epoch_ms": 1792998000000,
+        "uncertainty_ms": 20000,
+        "monotonic_ms": 400000,
+        "session_id": "11111111-aaaa-4111-8111-111111111111"
+      },
+      "causal_parents": [],
+      "ttl_hops": 7,
+      "disclosure_class": "COMMUNITY",
+      "payload": {
+        "raw_text": "Generator drowned, need portable lighting.",
+        "extracted_claims": [],
+        "urgency_claim": "MEDIUM",
+        "location": {
+          "latitude": 28.6140,
+          "longitude": 77.2100,
+          "uncertainty_radius_m": 20.0,
+          "source": "GPS_RAW"
+        },
+        "reporter_role": "VICTIM_SELF"
+      },
+      "signature": "22222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222"
+    },
+    {
+      "protocol_version": "0.1.0",
+      "event_id": "de222222-2222-4222-8222-222222222222",
+      "incident_id": "9999cccc-0000-4aaa-8aaa-aaaaaaaaaaaa",
+      "event_type": "offer",
+      "sender_pubkey": "2222222222222222222222222222222222222222222222222222222222222222",
+      "session_id": "22222222-bbbb-4222-8222-222222222222",
+      "sequence_num": 1,
+      "time_record": {
+        "timestamp_type": "REBOOT_UNCERTAIN",
+        "approx_epoch_ms": 1792998300000,
+        "uncertainty_ms": 120000,
+        "monotonic_ms": 15000,
+        "session_id": "22222222-bbbb-4222-8222-222222222222"
+      },
+      "causal_parents": ["de111111-1111-4111-8111-111111111111"],
+      "ttl_hops": 6,
+      "disclosure_class": "COMMUNITY",
+      "payload": {
+        "capabilities": ["PORTABLE_POWER"],
+        "capability_evidence": "SELF_CLAIMED",
+        "eta_range_seconds": [300, 900],
+        "offer_expires_ms": 1792999500000
+      },
+      "signature": "22222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222"
+    }
+  ]
+}

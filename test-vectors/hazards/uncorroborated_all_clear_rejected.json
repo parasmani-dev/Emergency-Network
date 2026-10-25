@@ -1,0 +1,65 @@
+{
+  "scenario_name": "uncorroborated_all_clear_rejected",
+  "description": "An uncorroborated all-clear from a stranger key cannot erase flood danger; system produces UNCERTAIN_PASSABILITY.",
+  "start_node_id": "node_A",
+  "goal_node_id": "node_B",
+  "responder_capabilities": ["FIRST_AID"],
+  "hazards": [
+    {
+      "hazard_id": "11111111-9999-4111-8111-111111111111",
+      "hazard_type": "FLOOD_WATER",
+      "severity": "IMPASSABLE_ON_FOOT",
+      "center_location": {
+        "latitude": 28.6160,
+        "longitude": 77.2090,
+        "uncertainty_radius_m": 10.0,
+        "source": "GPS_RAW"
+      },
+      "radius_meters": 100.0,
+      "reported_monotonic_ms": 60000,
+      "reporter_pubkey": "9999999999999999999999999999999999999999999999999999999999999999",
+      "corroborations": [],
+      "is_all_clear": true
+    },
+    {
+      "hazard_id": "22222222-9999-4222-8222-222222222222",
+      "hazard_type": "DOWNED_POWER_LINE",
+      "severity": "TOTAL_DESTRUCTION",
+      "center_location": {
+        "latitude": 28.6150,
+        "longitude": 77.2120,
+        "uncertainty_radius_m": 10.0,
+        "source": "GPS_RAW"
+      },
+      "radius_meters": 150.0,
+      "reported_monotonic_ms": 51000,
+      "reporter_pubkey": "2222222222222222222222222222222222222222222222222222222222222222",
+      "corroborations": [],
+      "is_all_clear": false
+    }
+  ],
+  "expected_result": {
+    "evaluation_id": "77777777-aaaa-4777-8777-777777777777",
+    "origin_location": {
+      "latitude": 28.6139,
+      "longitude": 77.2090,
+      "uncertainty_radius_m": 5.0,
+      "source": "GPS_RAW"
+    },
+    "target_location": {
+      "latitude": 28.6180,
+      "longitude": 77.2090,
+      "uncertainty_radius_m": 5.0,
+      "source": "GPS_RAW"
+    },
+    "decision": {
+      "decision_type": "UNCERTAIN_PASSABILITY",
+      "blocking_hazard_id": "11111111-9999-4111-8111-111111111111",
+      "warnings": [
+        "Uncorroborated all-clear received for hazard 11111111-9999-4111-8111-111111111111; passability uncertain"
+      ],
+      "recommendation": "Hold assignment or send physical reconnaissance before entry"
+    },
+    "safety_disclaimer": "SYNTHETIC_ROUTE_ESTIMATE_ONLY: Synthetic graph routing does not guarantee physical flood or route safety. Responders must observe on-scene physical conditions."
+  }
+}
