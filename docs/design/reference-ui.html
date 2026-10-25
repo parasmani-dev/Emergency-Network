@@ -1,0 +1,993 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Emergency Network — UI Design Pack</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@400;600&family=Noto+Sans+Devanagari:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --page:#0b0b0c; --page2:#141416; --pborder:#26262a; --ptext:#ececec; --ptext2:#a8a8ad;
+  --amber:#FFB300;
+  --font:"Atkinson Hyperlegible","Noto Sans Devanagari",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box;margin:0}
+html{scroll-behavior:smooth}
+body{background:var(--page);color:var(--ptext);font-family:var(--font);line-height:1.5}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid #fff;outline-offset:2px;box-shadow:0 0 0 5px #000}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ---------- Page chrome ---------- */
+.top{position:sticky;top:0;z-index:30;background:rgba(11,11,12,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--pborder);display:flex;flex-wrap:wrap;gap:12px 28px;align-items:center;padding:12px 24px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:.2px}
+.brand i{width:28px;height:28px;border-radius:8px;background:var(--amber);display:grid;place-items:center;color:#1a1200;font-style:normal;font-weight:700}
+.brand small{display:block;font-weight:400;color:var(--ptext2);font-size:12px;margin-top:-3px}
+.tabs{display:flex;gap:4px;flex-wrap:wrap}
+.tabs button{background:none;border:1px solid transparent;color:var(--ptext2);padding:8px 14px;border-radius:10px;cursor:pointer;font-weight:700}
+.tabs button[aria-selected=true]{color:#1a1200;background:var(--amber)}
+.tabs button:hover:not([aria-selected=true]){border-color:var(--pborder);color:var(--ptext)}
+main{max-width:1280px;margin:0 auto;padding:28px 24px 80px}
+.pane{display:none}.pane.on{display:block}
+h2.pt{font-size:30px;line-height:1.15;margin-bottom:6px}
+p.lede{color:var(--ptext2);max-width:70ch;margin-bottom:24px}
+h3.sec{font-size:13px;letter-spacing:1.4px;text-transform:uppercase;color:var(--amber);margin:34px 0 12px}
+.card-p{background:var(--page2);border:1px solid var(--pborder);border-radius:16px;padding:18px}
+.grid{display:grid;gap:14px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.g4{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+code,.mono{font-family:var(--mono);font-size:.88em}
+a{color:#FFD54F}
+
+/* ---------- Prototype layout ---------- */
+.proto{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:36px;align-items:start}
+@media (max-width:900px){.proto{grid-template-columns:1fr}}
+.side{display:grid;gap:14px;position:sticky;top:84px}
+@media (max-width:900px){.side{position:static}}
+.side h4{font-size:12px;letter-spacing:1.2px;text-transform:uppercase;color:var(--ptext2);margin-bottom:10px}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button,.mini{border:1px solid var(--pborder);background:#1a1a1d;border-radius:10px;padding:8px 12px;cursor:pointer;font-size:14px}
+.seg button[aria-pressed=true]{background:var(--amber);color:#1a1200;border-color:var(--amber);font-weight:700}
+.mini:hover,.seg button:hover{border-color:#555}
+.hint{font-size:13.5px;color:var(--ptext2)}
+.hint b{color:var(--ptext)}
+
+/* ---------- Phone ---------- */
+.phone{
+  --bg:#121212; --surface:#1E1E1E; --surface2:#262626; --border:#2C2C2C; --border2:#3d3d3d;
+  --text:#F2F2F2; --text2:#C2C2C2; --text3:#9A9A9A; --amber:#FFB300; --on-amber:#1A1200;
+  --red:211,47,47;--orange:245,124,0;--amberc:255,179,0;--blue:25,118,210;--green:56,142,60;--purple:123,31,162;--teal:0,137,123;--cyan:0,172,193;--gray:117,117,117;
+  --red-t:#FF9A92;--orange-t:#FFB74D;--amberc-t:#FFD54F;--blue-t:#90CAF9;--green-t:#81C784;--purple-t:#D8A0E6;--teal-t:#80CBC4;--cyan-t:#80DEEA;--gray-t:#C4C4C4;
+  --a-bg:.17;--a-b:.6;
+  --btn-red:#D32F2F;--btn-red-t:#fff;
+  font-size:15px;width:390px;height:812px;margin:0 auto;border-radius:44px;border:10px solid #050505;box-shadow:0 0 0 2px #2b2b2e,0 30px 80px rgba(0,0,0,.6);
+  background:var(--bg);color:var(--text);position:relative;overflow:hidden;display:flex;flex-direction:column;font-family:var(--font)
+}
+.phone[data-theme=sun]{
+  --bg:#F7F6F1; --surface:#FFFFFF; --surface2:#EFEEE8; --border:#CFCDC3; --border2:#9E9C92;
+  --text:#101010; --text2:#33332F; --text3:#55554F;
+  --red-t:#8E1212;--orange-t:#7A3F00;--amberc-t:#6B4700;--blue-t:#0A3C86;--green-t:#14501A;--purple-t:#44115F;--teal-t:#004D43;--cyan-t:#005157;--gray-t:#3A3A3A;
+  --a-bg:.13;--a-b:.7;
+}
+.phone[data-size=large]{font-size:17.5px}
+.statusbar{display:flex;justify-content:space-between;padding:10px 26px 4px;font-size:.8em;font-weight:700;color:var(--text2);flex:none}
+.appbar{flex:none;padding:6px 16px 12px;border-bottom:1px solid var(--border);background:var(--bg)}
+.appbar .row{display:flex;align-items:center;gap:8px;justify-content:space-between}
+.appbar h1{font-size:1.18em;line-height:1.2;font-weight:700}
+.appbar .sub{font-size:.78em;color:var(--text3);letter-spacing:.3px}
+.content{flex:1;overflow-y:auto;padding:14px 14px 22px;scroll-behavior:smooth}
+.content::-webkit-scrollbar{width:0}
+.cta{flex:none;padding:10px 14px;background:linear-gradient(to top,var(--bg) 70%,transparent)}
+.bnav{flex:none;display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--border);background:var(--surface);padding-bottom:10px}
+.bnav button{background:none;border:0;color:var(--text3);padding:9px 4px 7px;display:grid;justify-items:center;gap:3px;cursor:pointer;font-size:.78em;font-weight:700;min-height:56px}
+.bnav button svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.bnav button[aria-current=page]{color:var(--amber)}
+.phone[data-theme=sun] .bnav button[aria-current=page]{color:#7a5200}
+.bnav button[aria-current=page] span{border-bottom:2px solid currentColor}
+
+.blk{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:14px;margin-bottom:12px}
+.blk.tight{padding:10px 12px}
+.lbl{font-size:.74em;letter-spacing:1px;text-transform:uppercase;color:var(--text3);font-weight:700;margin-bottom:6px}
+.small{font-size:.82em;color:var(--text2)}
+.xs{font-size:.74em;color:var(--text3)}
+.keyline{font-family:var(--mono);font-size:.74em;word-break:break-all;background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:8px 10px;color:var(--text);margin:6px 0}
+.notice{border-left:4px solid var(--amber);background:rgba(255,179,0,.08);border-radius:0 12px 12px 0;padding:10px 12px;font-size:.85em;color:var(--text2)}
+.phone[data-theme=sun] .notice{background:rgba(255,179,0,.18)}
+.notice b{color:var(--text)}
+
+/* buttons */
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:52px;padding:12px 16px;border-radius:14px;border:2px solid transparent;font-weight:700;font-size:1em;cursor:pointer;text-align:center;line-height:1.2;transition:transform .08s}
+.btn:active{transform:scale(.985)}
+.btn.pri{background:var(--amber);color:var(--on-amber)}
+.btn.sec{background:transparent;border-color:var(--amber);color:var(--amber)}
+.phone[data-theme=sun] .btn.sec{color:#6b4700;border-color:#8a5d00}
+.btn.ter{background:var(--surface2);color:var(--text);border-color:var(--border2)}
+.btn.dng{background:var(--btn-red);color:var(--btn-red-t)}
+.btn.ghost{background:transparent;color:var(--text2);border-color:var(--border2);min-height:48px;font-weight:400}
+.btn.sm{min-height:48px;font-size:.92em;padding:10px 12px;justify-content:flex-start;text-align:left}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.btn small{display:block;font-weight:400;opacity:.85;font-size:.8em}
+.stack{display:grid;gap:8px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.step{display:flex;gap:10px;align-items:center}
+.step .n{flex:none;width:30px;height:30px;border-radius:50%;background:var(--amber);color:var(--on-amber);display:grid;place-items:center;font-weight:700;font-size:.9em}
+
+/* badges */
+.badge{display:inline-flex;align-items:flex-start;gap:7px;padding:5px 10px;border-radius:10px;font-weight:700;font-size:.74em;line-height:1.25;border:1.5px solid;letter-spacing:.2px;text-align:left}
+.badge .ic{flex:none;font-size:1.05em;line-height:1.1}
+.b-red{background:rgba(var(--red),var(--a-bg));color:var(--red-t);border-color:rgba(var(--red),var(--a-b))}
+.b-orange{background:rgba(var(--orange),var(--a-bg));color:var(--orange-t);border-color:rgba(var(--orange),var(--a-b))}
+.b-amber{background:rgba(var(--amberc),var(--a-bg));color:var(--amberc-t);border-color:rgba(var(--amberc),var(--a-b))}
+.b-blue{background:rgba(var(--blue),var(--a-bg));color:var(--blue-t);border-color:rgba(var(--blue),var(--a-b))}
+.b-green{background:rgba(var(--green),var(--a-bg));color:var(--green-t);border-color:rgba(var(--green),var(--a-b))}
+.b-purple{background:rgba(var(--purple),var(--a-bg));color:var(--purple-t);border-color:rgba(var(--purple),var(--a-b))}
+.b-teal{background:rgba(var(--teal),var(--a-bg));color:var(--teal-t);border-color:rgba(var(--teal),var(--a-b))}
+.b-cyan{background:rgba(var(--cyan),var(--a-bg));color:var(--cyan-t);border-color:rgba(var(--cyan),var(--a-b))}
+.b-gray{background:rgba(var(--gray),var(--a-bg));color:var(--gray-t);border-color:rgba(var(--gray),var(--a-b))}
+.b-solid-red{background:var(--btn-red);color:#fff;border-color:var(--btn-red)}
+.meter{display:inline-flex;gap:2px;align-items:flex-end;height:11px;margin-top:1px}
+.meter i{width:4px;background:currentColor;opacity:.28;border-radius:1px}
+.meter i:nth-child(1){height:4px}.meter i:nth-child(2){height:6px}.meter i:nth-child(3){height:8px}.meter i:nth-child(4){height:11px}
+.meter i.on{opacity:1}
+.pulse{width:9px;height:9px;border-radius:50%;background:currentColor;display:inline-block;animation:pl 1.4s infinite}
+@keyframes pl{50%{opacity:.3}}
+
+/* peers */
+.peer{display:grid;gap:5px;padding:12px;border:1px solid var(--border);border-radius:14px;background:var(--bg);margin-top:8px}
+.peer .top2{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.peer .nm{font-weight:700}
+.slots{display:flex;gap:6px;margin:6px 0 2px}
+.slots i{flex:1;height:8px;border-radius:4px;background:var(--border2)}
+.slots i.on{background:rgb(var(--green))}
+.phone[data-theme=sun] .slots i.on{background:#2e7d32}
+
+/* incident */
+.inc{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:14px;margin-bottom:12px;display:grid;gap:9px;border-left-width:6px}
+.inc.u-CRITICAL{border-left-color:rgb(var(--red))}.inc.u-HIGH{border-left-color:rgb(var(--orange))}.inc.u-MEDIUM{border-left-color:rgb(var(--amberc))}.inc.u-LOW{border-left-color:rgb(var(--blue))}
+.inc .txt{font-size:1.08em;font-weight:700;line-height:1.35}
+.inc .why{font-size:.82em;color:var(--text2);background:var(--bg);border-radius:10px;padding:8px 10px;border:1px dashed var(--border2)}
+.code-card{border:2px dashed var(--amber);border-radius:14px;padding:12px;text-align:center;background:rgba(255,179,0,.07)}
+.code-card .c{font-family:var(--mono);font-size:2em;font-weight:600;letter-spacing:6px;color:var(--amber)}
+.phone[data-theme=sun] .code-card .c{color:#6b4700}
+.prov{font-size:.78em;color:var(--text2);display:flex;gap:8px;align-items:flex-start}
+.prov .d{flex:none;width:10px;height:10px;border-radius:50%;margin-top:4px;border:2px solid var(--text3)}
+.prov.ok .d{background:rgb(var(--blue));border-color:rgb(var(--blue))}
+
+/* forms */
+.fld{display:grid;gap:5px;margin-bottom:12px}
+.fld label{font-size:.85em;font-weight:700;color:var(--text)}
+.in{width:100%;background:var(--bg);border:2px solid var(--border2);border-radius:12px;padding:12px;min-height:48px;color:var(--text);font-size:1em}
+textarea.in{min-height:92px;resize:vertical}
+.in:focus{outline:none;border-color:var(--amber)}
+.hlp{font-size:.76em;color:var(--text3)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+
+/* sheet */
+.scrim{position:absolute;inset:0;background:rgba(0,0,0,.62);display:none;align-items:flex-end;z-index:20}
+.scrim.on{display:flex}
+.sheet{width:100%;max-height:90%;overflow-y:auto;background:var(--surface);border-radius:26px 26px 0 0;border-top:2px solid var(--amber);padding:8px 16px 22px;animation:up .22s ease-out}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+.sheet .grab{width:44px;height:5px;border-radius:3px;background:var(--border2);margin:4px auto 12px}
+.sheet h3{font-size:1.2em;margin-bottom:6px}
+.toast{position:absolute;left:14px;right:14px;bottom:86px;background:#f2f2f2;color:#111;border-radius:14px;padding:12px 14px;font-weight:700;font-size:.88em;z-index:30;display:none;box-shadow:0 8px 30px rgba(0,0,0,.5)}
+.toast.on{display:block;animation:up .2s}
+.ev{font-family:var(--mono);font-size:.7em;color:var(--text2);border-left:2px solid var(--border2);padding:3px 0 3px 9px;margin:5px 0;word-break:break-all}
+.span-hl{background:rgba(255,179,0,.25);padding:0 3px;border-radius:4px}
+.claim{padding:10px;border:1px solid var(--border);border-radius:12px;background:var(--bg);margin:8px 0;font-size:.88em}
+.engine{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.map{width:100%;height:auto;background:var(--bg);border:1px solid var(--border);border-radius:12px;display:block}
+.hdiv{height:1px;background:var(--border);margin:10px 0}
+
+/* ---------- design-system page ---------- */
+.sw{border:1px solid var(--pborder);border-radius:14px;overflow:hidden;background:var(--page2)}
+.sw .chip{height:64px;display:flex;align-items:flex-end;padding:8px 10px;font-family:var(--mono);font-size:12px;font-weight:600}
+.sw .inf{padding:10px 12px;font-size:13px;color:var(--ptext2)}
+.sw .inf b{color:var(--ptext);display:block;font-size:14px}
+.pass{color:#81C784;font-weight:700}.fail{color:#FF9A92;font-weight:700}
+table.t{width:100%;border-collapse:collapse;font-size:14px}
+table.t th,table.t td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--pborder);vertical-align:top}
+table.t th{color:var(--ptext2);font-size:12px;letter-spacing:1px;text-transform:uppercase}
+.showcase{background:#121212;border:1px solid var(--pborder);border-radius:16px;padding:18px}
+.showcase .phone-like{--bg:#121212;--surface:#1E1E1E;--surface2:#262626;--border:#2C2C2C;--border2:#3d3d3d;--text:#F2F2F2;--text2:#C2C2C2;--text3:#9A9A9A;--amber:#FFB300;--on-amber:#1A1200;
+  --red:211,47,47;--orange:245,124,0;--amberc:255,179,0;--blue:25,118,210;--green:56,142,60;--purple:123,31,162;--teal:0,137,123;--cyan:0,172,193;--gray:117,117,117;
+  --red-t:#FF9A92;--orange-t:#FFB74D;--amberc-t:#FFD54F;--blue-t:#90CAF9;--green-t:#81C784;--purple-t:#D8A0E6;--teal-t:#80CBC4;--cyan-t:#80DEEA;--gray-t:#C4C4C4;--a-bg:.17;--a-b:.6;--btn-red:#D32F2F;--btn-red-t:#fff;font-size:15px;color:var(--text);font-family:var(--font)}
+.showcase.sunc .phone-like{--bg:#F7F6F1;--surface:#FFFFFF;--surface2:#EFEEE8;--border:#CFCDC3;--border2:#9E9C92;--text:#101010;--text2:#33332F;--text3:#55554F;--red-t:#8E1212;--orange-t:#7A3F00;--amberc-t:#6B4700;--blue-t:#0A3C86;--green-t:#14501A;--purple-t:#44115F;--teal-t:#004D43;--cyan-t:#005157;--gray-t:#3A3A3A;--a-bg:.13;--a-b:.7}
+.showcase.sunc{background:#F7F6F1}
+.wrap-row{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start}
+.dd{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:700px){.dd{grid-template-columns:1fr}}
+.dd>div{border-radius:14px;padding:16px;border:1px solid var(--pborder);background:var(--page2)}
+.dd h5{font-size:12px;letter-spacing:1.2px;text-transform:uppercase;margin-bottom:10px}
+.dd .do h5{color:#81C784}.dd .dont h5{color:#FF9A92}
+.dd li{margin:0 0 8px 18px;font-size:14px;color:var(--ptext2)}
+.flow{display:flex;flex-wrap:wrap;gap:12px;align-items:stretch}
+.fnode{border:1.5px solid var(--pborder);border-radius:14px;padding:12px 14px;background:var(--page2);min-width:200px;flex:1}
+.fnode.home{border-color:var(--amber)}
+.fnode h5{font-size:15px;margin-bottom:4px}
+.fnode p{font-size:13px;color:var(--ptext2)}
+.fnode ul{margin:8px 0 0 18px;font-size:13px;color:var(--ptext2)}
+.arrow{align-self:center;color:var(--amber);font-size:22px}
+.ref{display:grid;gap:8px}
+.ref h5{font-size:16px}
+.ref .src{font-size:12px;color:var(--ptext2);font-family:var(--mono)}
+.ref .tk{font-size:13.5px;color:var(--ptext2)}
+.ref .tk b{color:#81C784}
+.tag{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;border:1px solid var(--pborder);border-radius:99px;padding:2px 9px;color:var(--ptext2);margin-right:4px}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="brand"><i>⌁</i><div>Emergency Network<small>UI design pack · v1</small></div></div>
+  <nav class="tabs" role="tablist" aria-label="Design pack sections">
+    <button role="tab" data-act="tab" data-t="proto" aria-selected="true">Prototype</button>
+    <button role="tab" data-act="tab" data-t="map" aria-selected="false">Screen map</button>
+    <button role="tab" data-act="tab" data-t="ds" aria-selected="false">Design system</button>
+    <button role="tab" data-act="tab" data-t="states" aria-selected="false">State gallery</button>
+    <button role="tab" data-act="tab" data-t="research" aria-selected="false">Research</button>
+  </nav>
+</header>
+
+<main>
+
+<!-- ================= PROTOTYPE ================= -->
+<section id="pane-proto" class="pane on">
+  <h2 class="pt">Clickable prototype</h2>
+  <p class="lede">All three screens, every dialog, every lifecycle state from the spec. Switch which device you are to see role-gated buttons appear and disappear. Everything runs offline in this one file.</p>
+  <div class="proto">
+    <div>
+      <div class="phone" id="phone" data-theme="dark" data-size="normal">
+        <div class="statusbar"><span id="clock">9:41</span><span>◉ BT · 🔋 71%</span></div>
+        <div class="appbar" id="appbar"></div>
+        <div class="content" id="content"></div>
+        <div class="cta" id="cta"></div>
+        <nav class="bnav" id="bnav" aria-label="Main"></nav>
+        <div class="scrim" id="scrim"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
+        <div class="toast" id="toast" role="status" aria-live="polite"></div>
+      </div>
+    </div>
+    <aside class="side">
+      <div class="card-p">
+        <h4>You are device…</h4>
+        <div class="seg" id="roleSeg">
+          <button data-act="role" data-r="A" aria-pressed="true">A · reporter</button>
+          <button data-act="role" data-r="B" aria-pressed="false">B · responder</button>
+          <button data-act="role" data-r="C" aria-pressed="false">C · observer</button>
+        </div>
+        <p class="hint" style="margin-top:10px">Try: as <b>C</b>, tap <b>Volunteer</b> on the first report → switch to <b>A</b>, select C → switch to <b>C</b>, enter the code shown to A → back to <b>A</b>, confirm arrival → resolve.</p>
+      </div>
+      <div class="card-p">
+        <h4>Display</h4>
+        <div class="seg" id="themeSeg">
+          <button data-act="theme" data-v="dark" aria-pressed="true">Dark (night / battery)</button>
+          <button data-act="theme" data-v="sun" aria-pressed="false">Sunlight (high contrast)</button>
+        </div>
+        <div class="seg" id="sizeSeg" style="margin-top:8px">
+          <button data-act="size" data-v="normal" aria-pressed="true">Normal text</button>
+          <button data-act="size" data-v="large" aria-pressed="false">Large text</button>
+        </div>
+      </div>
+      <div class="card-p">
+        <h4>Simulate the mesh</h4>
+        <div class="seg">
+          <button class="mini" data-act="simDrop">Drop a link</button>
+          <button class="mini" data-act="simAck">Peer storage receipt</button>
+          <button class="mini" data-act="simConflict">Toggle conflict state</button>
+          <button class="mini" data-act="simCap">Toggle capacity conflict</button>
+          <button class="mini" data-act="simEngine">Toggle Rust engine fail</button>
+          <button class="mini" data-act="reset">Reset demo</button>
+        </div>
+      </div>
+      <div class="card-p">
+        <h4>What this prototype proves</h4>
+        <p class="hint">• One thumb-reachable primary action per screen · • Every status has an icon <b>and</b> words (never colour alone) · • Disclaimers are short, always visible, never dismissible · • Parsing is explainable with source spans · • Route assessment is real maths: paths are tested against hazard circles with uncertainty buffers, and clearance claims never lift a hazard.</p>
+      </div>
+    </aside>
+  </div>
+</section>
+
+<!-- ================= SCREEN MAP ================= -->
+<section id="pane-map" class="pane">
+  <h2 class="pt">Screen map &amp; information architecture</h2>
+  <p class="lede">Three screens, one bottom nav, every dialog as a bottom sheet. Hub is home. The research banner and receipt disclaimer follow the user everywhere they could be misread.</p>
+  <div class="flow">
+    <div class="fnode home"><span class="tag">Home</span><h5>1 · Mesh Incident Hub</h5><p>PeerActivity — link phones, see incidents, run the full lifecycle.</p>
+      <ul><li>Identity &amp; research banner</li><li>Direct peers (x/4)</li><li>3-step connect + Stop sharing</li><li>Incident feed</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="fnode"><span class="tag">Sheets</span><h5>Hub dialogs</h5>
+      <ul><li>New report + live parse preview</li><li>Explain parsing &amp; signed history</li><li>Human clarification</li><li>Volunteer · select · arrival code · confirm</li><li>Witness · started helping · resolve · flag</li><li>Bluetooth picker · discoverable</li></ul></div>
+  </div>
+  <div class="flow" style="margin-top:12px">
+    <div class="fnode"><span class="tag">Tab 2</span><h5>2 · Hazards &amp; Path Corridor</h5><p>HazardActivity — crowd-sourced hazards and offline path assessment.</p>
+      <ul><li>Route comparison (Path A / B)</li><li>Assessment verdict + map</li><li>Shared observations feed</li></ul></div>
+    <div class="arrow">→</div>
+    <div class="fnode"><span class="tag">Sheets</span><h5>Hazard dialogs</h5>
+      <ul><li>Report hazard (kind, severity, GPS, radius)</li><li>Update (author only)</li><li>Record clearance claim</li></ul></div>
+    <div class="fnode"><span class="tag">Tab 3</span><h5>3 · Local Offline Triage</h5><p>MainActivity — private journal, never transmitted.</p>
+      <ul><li>Engine status</li><li>Local form</li><li>Accept / Decline / Mark Arrived</li></ul></div>
+  </div>
+
+  <h3 class="sec">Navigation decisions</h3>
+  <div class="grid g3">
+    <div class="card-p"><b>Bottom nav, not drawer</b><p class="hint">Three destinations only. Thumb zone reachable one-handed; same position on every screen.</p></div>
+    <div class="card-p"><b>Primary CTA pinned above nav</b><p class="hint">“New report for the connected group” is sticky on Hub. Hazards pins “Report a hazard to the group”. Local pins “Save local report”.</p></div>
+    <div class="card-p"><b>Spec buttons preserved</b><p class="hint">The three navigation CTAs from PeerActivity are kept as rows in the Hub so nothing in the original flow is lost.</p></div>
+  </div>
+
+  <h3 class="sec">Incident lifecycle</h3>
+  <div class="card-p showcase" id="lifeFlow" style="padding:18px"></div>
+</section>
+
+<!-- ================= DESIGN SYSTEM ================= -->
+<section id="pane-ds" class="pane">
+  <h2 class="pt">Design system</h2>
+  <p class="lede">Built for people who are scared, tired, one-handed, in sunlight or a dark room, with a phone at 20% battery. Contrast figures below are computed live from the actual tokens.</p>
+
+  <h3 class="sec">Colour tokens</h3>
+  <div class="grid g4" id="swatches"></div>
+
+  <h3 class="sec">Typography</h3>
+  <div class="grid g2">
+    <div class="card-p">
+      <p class="hint" style="margin-bottom:12px">Atkinson Hyperlegible for Latin — open letterforms, distinct I/l/1, built by the Braille Institute for low vision. Noto Sans Devanagari for Hindi. JetBrains Mono for keys, codes, event IDs.</p>
+      <div style="font-size:24px;font-weight:700">Screen title 24 / Bold</div>
+      <div style="font-size:19px;font-weight:700;margin-top:8px">Card title &amp; urgency 19 / Bold</div>
+      <div style="font-size:16px;margin-top:8px">Body and explanations 16 / Regular — mixed भाषा and Hinglish ghar mein paani hai.</div>
+      <div style="font-size:12px;color:var(--ptext2);margin-top:8px">Disclaimers &amp; provenance 12 / Regular, ≥ 5:1 contrast</div>
+      <div class="mono" style="margin-top:8px;font-size:13px">e3b0c44298fc · ev_7a1c · 849201</div>
+    </div>
+    <div class="card-p">
+      <b>Mixed-script sample</b>
+      <p style="font-size:20px;margin-top:8px;font-weight:700">आपातकाल — नाव चाहिए, 3 log chhat par</p>
+      <p class="hint" style="margin-top:10px">Devanagari gets +4% line-height automatically via the font stack. User text is shown verbatim, never transliterated or “corrected”.</p>
+      <table class="t" style="margin-top:12px"><tr><th>Role</th><th>Size / weight</th></tr>
+      <tr><td>Screen title</td><td>22–24sp · 700</td></tr><tr><td>Card title</td><td>18–20sp · 700</td></tr><tr><td>Body</td><td>14–16sp · 400</td></tr><tr><td>Disclaimer</td><td>12sp · 400</td></tr></table>
+    </div>
+  </div>
+
+  <h3 class="sec">Components (live)</h3>
+  <div class="grid g2">
+    <div class="showcase"><div class="phone-like" id="compBtns"></div></div>
+    <div class="showcase sunc"><div class="phone-like" id="compBtnsSun"></div></div>
+  </div>
+
+  <h3 class="sec">Sizing &amp; spacing</h3>
+  <div class="grid g3">
+    <div class="card-p"><b>Touch targets</b><p class="hint">Minimum 48dp, primary actions 52dp, full width. Gap between tappable rows ≥ 8dp so a trembling thumb doesn't hit the neighbour.</p>
+      <div style="display:flex;gap:10px;margin-top:12px;align-items:center"><div style="width:48px;height:48px;border:2px dashed var(--amber);border-radius:12px;display:grid;place-items:center;font-size:11px">48</div><div style="width:100%;height:52px;border:2px dashed var(--amber);border-radius:14px;display:grid;place-items:center;font-size:11px">52 × full</div></div></div>
+    <div class="card-p"><b>8-point spacing</b><p class="hint">4 · 8 · 12 · 16 · 24 · 32. Card padding 14, screen gutter 14, radius 14–16 on cards, 10 on badges.</p>
+      <div style="display:flex;gap:6px;align-items:flex-end;margin-top:12px">
+        <div style="width:4px;height:4px;background:var(--amber)"></div><div style="width:8px;height:8px;background:var(--amber)"></div><div style="width:12px;height:12px;background:var(--amber)"></div><div style="width:16px;height:16px;background:var(--amber)"></div><div style="width:24px;height:24px;background:var(--amber)"></div><div style="width:32px;height:32px;background:var(--amber)"></div></div></div>
+    <div class="card-p"><b>Elevation without shadows</b><p class="hint">Dark theme: surfaces get lighter instead of shadowed. #121212 → #1E1E1E → #262626, hairline borders #2C2C2C. Saves OLED power.</p></div>
+  </div>
+
+  <h3 class="sec">Copy rules</h3>
+  <div class="dd">
+    <div class="do"><h5>Do</h5><ul>
+      <li>Start buttons with a verb: “Volunteer — state capability and reason”.</li>
+      <li>Say what a receipt is: “storage receipt only, not consent or rescue”.</li>
+      <li>Label self-reported data: “Location (unverified)”.</li>
+      <li>Attribute outcomes: “Resolved according to reporter”.</li>
+      <li>Use “unknown” for no parse: “No recognized word means unknown, not safe”.</li></ul></div>
+    <div class="dont"><h5>Don't</h5><ul>
+      <li>Never write “Delivered”, “Rescued”, “Verified”, “Safe route”.</li>
+      <li>Never show green as an all-clear without “(Unverified)” beside it.</li>
+      <li>Never hide the research disclaimer behind a menu.</li>
+      <li>Never use colour as the only signal — pair with icon and text.</li>
+      <li>Never auto-translate or silently “fix” what the reporter wrote.</li></ul></div>
+  </div>
+
+  <h3 class="sec">Safety patterns</h3>
+  <div class="grid g3">
+    <div class="card-p"><b>Confirm before irreversible send</b><p class="hint">Reports show the parsed meaning and urgency before “Save and share” — from the crisis-comms practice of confirming a message before it goes out.</p></div>
+    <div class="card-p"><b>Two-way consent, visible</b><p class="hint">Volunteer offer → reporter selects → in-person code → reporter confirms. Each step has its own badge so nobody can think help is coming when it is only offered.</p></div>
+    <div class="card-p"><b>Absence is not safety</b><p class="hint">“No known hazards” is always followed by “(Unverified)”. Clearance claims are recorded but never remove a hazard zone.</p></div>
+  </div>
+</section>
+
+<!-- ================= STATES ================= -->
+<section id="pane-states" class="pane">
+  <h2 class="pt">State gallery</h2>
+  <p class="lede">Every status string in the spec, each with a glyph and a colour. Toggle Sunlight to check legibility on a bright day.</p>
+  <div class="seg" style="margin-bottom:16px"><button class="mini" data-act="galTheme" data-v="dark">Dark</button><button class="mini" data-act="galTheme" data-v="sun">Sunlight</button></div>
+  <div class="showcase" id="galWrap"><div class="phone-like" id="gallery"></div></div>
+</section>
+
+<!-- ================= RESEARCH ================= -->
+<section id="pane-research" class="pane">
+  <h2 class="pt">Research &amp; inspiration</h2>
+  <p class="lede">What was studied, and what was taken from each. I read the text of these sources; I could not view their screenshots, so what follows is pattern-level inspiration, not copied layouts.</p>
+  <div class="grid g2" id="refs"></div>
+  <h3 class="sec">Synthesis: 10 rules this design follows</h3>
+  <div class="card-p"><ol style="margin-left:20px;display:grid;gap:8px;color:var(--ptext2)">
+    <li><b style="color:var(--ptext)">Fewer things on screen, more confident taps</b> — progressive disclosure; evidence and history live behind “Explain”.</li>
+    <li><b style="color:var(--ptext)">Primary action in the thumb zone</b> — full-width, bottom-pinned, 52dp.</li>
+    <li><b style="color:var(--ptext)">Verb-first labels</b> — “Select volunteer”, “Confirm arrival”.</li>
+    <li><b style="color:var(--ptext)">Open-letterform typeface</b> — Atkinson Hyperlegible.</li>
+    <li><b style="color:var(--ptext)">Desaturated colours on #121212</b> with ≥ 4.5:1 text and 3:1 UI contrast.</li>
+    <li><b style="color:var(--ptext)">Colour + glyph + words</b> for every state (colour-blind safe).</li>
+    <li><b style="color:var(--ptext)">Offline vs online made explicit</b> — Briar's own research flagged users confusing the two.</li>
+    <li><b style="color:var(--ptext)">Sync/queue status always visible</b> — “radio sent” vs “storage acknowledged”.</li>
+    <li><b style="color:var(--ptext)">Crowd reports are claims</b> — Ushahidi-style verification problems shape our labelling.</li>
+    <li><b style="color:var(--ptext)">Trauma-informed tone</b> — short, calm, plain; no blame, no jargon in the main path.</li></ol></div>
+</section>
+</main>
+
+<script>
+/* =====================================================================
+   Emergency Network — prototype logic
+   ===================================================================== */
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const hash = s => { let a=2166136261,b=5381; for(let i=0;i<s.length;i++){a^=s.charCodeAt(i);a=Math.imul(a,16777619);b=(b*33)^s.charCodeAt(i);} return ((a>>>0).toString(16).padStart(8,'0')+((b>>>0).toString(16).padStart(8,'0'))); };
+const nowT = () => new Date().toTimeString().slice(0,8);
+const DEV = { A:'e3b0c44298fc', B:'9f86d081884c', C:'2c26b46b68ff' };
+
+const ICON = {
+  hub:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.9 4.9a10 10 0 0 0 0 14.2M19.1 4.9a10 10 0 0 1 0 14.2"/></svg>',
+  haz:'<svg viewBox="0 0 24 24"><path d="M12 3 2 20h20L12 3z"/><path d="M12 10v4M12 17h.01"/></svg>',
+  loc:'<svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7"/></svg>'
+};
+
+/* ---------- Meta tables ---------- */
+const URG = { LOW:{n:1,c:'blue'}, MEDIUM:{n:2,c:'amber'}, HIGH:{n:3,c:'orange'}, CRITICAL:{n:4,c:'red'} };
+const LIFE = {
+  OPEN:{c:'blue',ic:'○',t:'OPEN — no responder assigned'},
+  VOLUNTEER:{c:'purple',ic:'◔',t:'VOLUNTEER OFFER — reporter must choose'},
+  ASSIGNED:{c:'orange',ic:'◑',t:'ASSIGNED — volunteer and reporter agreed'},
+  CLAIMED:{c:'amber',ic:'◕',t:'ARRIVAL CLAIMED — reporter confirmation pending'},
+  CONFIRMED:{c:'teal',ic:'●',t:'ARRIVAL CONFIRMED BY REPORTER — outcome still unknown'},
+  HELP:{c:'cyan',ic:'✚',t:'HELP STARTED ACCORDING TO RESPONDER — outcome unknown'},
+  RESOLVED:{c:'green',ic:'✓',t:'RESOLVED ACCORDING TO REPORTER'},
+  CONFLICT:{c:'red',ic:'⚠',t:'CONFLICT — multiple assignments; 2 arrival record(s) protected'},
+  CAPACITY:{c:'red',ic:'⚠',t:'CAPACITY CONFLICT — this device is assigned to another unresolved report'}
+};
+const PEERST = {
+  CONNECTED:{c:'green',ic:'●',t:'CONNECTED'},
+  CONNECTING:{c:'amber',ic:'◌',t:'CONNECTING…'},
+  RECONNECTING:{c:'orange',ic:'↻',t:'RECONNECTING'},
+  DISCONNECTED:{c:'gray',ic:'○',t:'DISCONNECTED'}
+};
+const VERD = {
+  CLEAR:{c:'green',ic:'○',t:'CLEAR / NO KNOWN HAZARDS (Unverified)',rank:0},
+  UNCERTAIN:{c:'amber',ic:'◐',t:'CAUTION — UNCERTAIN CORRIDOR',rank:1},
+  CAUTION_HAZ:{c:'amber',ic:'⚠',t:'CAUTION — hazard on corridor, passable with caution',rank:2},
+  CAPABILITY:{c:'cyan',ic:'⛵',t:'CAPABILITY REQUIRED — specialized equipment (e.g. boat)',rank:3},
+  HOLD:{c:'red',ic:'⛔',t:'HOLD / BLOCKED',rank:4},
+  DETOUR:{c:'orange',ic:'↪',t:'DETOUR RECOMMENDED',rank:-1}
+};
+const SEV = { PASSABLE_WITH_CAUTION:{c:'amber',ic:'⚠',t:'PASSABLE WITH CAUTION'}, BLOCKED:{c:'red',ic:'⛔',t:'BLOCKED'}, REQUIRES_SPECIALIZED_EQUIPMENT:{c:'cyan',ic:'⛵',t:'REQUIRES BOAT / EQUIPMENT'}, DANGER_DO_NOT_ENTER:{c:'solid-red',ic:'✕',t:'DANGER — DO NOT ENTER'} };
+const KINDS = ['FLOOD','BLOCKED_PATH','STRUCTURE_FIRE','DOWNED_POWER_LINE','STRUCTURAL_COLLAPSE','ROAD_DAMAGE','SUSPICIOUS_REPORT','OTHER'];
+const KIND_COL = { FLOOD:'#1976D2', BLOCKED_PATH:'#D32F2F', STRUCTURE_FIRE:'#F57C00', DOWNED_POWER_LINE:'#D32F2F', STRUCTURAL_COLLAPSE:'#D32F2F', ROAD_DAMAGE:'#FFA000', SUSPICIOUS_REPORT:'#9E9E9E', OTHER:'#9E9E9E' };
+
+const badge = (c,ic,t,extra='') => `<span class="badge b-${c} ${extra}"><span class="ic" aria-hidden="true">${ic}</span><span>${esc(t)}</span></span>`;
+const urgBadge = u => { const m=URG[u]; return `<span class="badge b-${m.c}"><span class="meter" aria-hidden="true">${[1,2,3,4].map(i=>`<i class="${i<=m.n?'on':''}"></i>`).join('')}</span><span>${u}</span></span>`; };
+const lifeBadge = (st,i) => { const m=LIFE[st]; let t=m.t; if(st==='RESOLVED') t+=' — '+(i&&i.outcome||'outcome recorded'); return badge(m.c,m.ic,t); };
+
+/* ---------- Offline rule-based parser ---------- */
+const LEX = [
+  {tag:'BOAT_TRANSPORT', rx:/\b(boat|naav|nav|kashti)\b|नाव|कश्ती/i, rule:'EXACT_KEYWORD'},
+  {tag:'FLOODING', rx:/\b(flood(ed|ing)?|baadh|baarh|(paani|pani|water) (bhar|rising|entering))\b|बाढ़|पानी भर/i, rule:'SEMANTIC_PARAPHRASE'},
+  {tag:'DIALYSIS_PROCEDURE', rx:/\bdialysis\b|डायलिसिस/i, rule:'EXACT_KEYWORD', risk:true},
+  {tag:'MEDICINE', rx:/\b(medicine|dawai|dawa|insulin)\b|दवा|दवाई/i, rule:'EXACT_KEYWORD'},
+  {tag:'FOOD_WATER', rx:/\b(food|khana|bhookh|drinking water)\b|खाना|भूख/i, rule:'EXACT_KEYWORD'},
+  {tag:'POWER_LINE_DOWN', rx:/\b(wire|tar|current)\b[^.]{0,16}\b(gir|down|fallen|gira)\b|तार[^.]{0,12}गिर|करंट/i, rule:'SEMANTIC_PARAPHRASE', risk:true},
+  {tag:'EVACUATION', rx:/\b(evacuat\w*|nikalna|rescue|bachao)\b|बचाओ|निकाल/i, rule:'EXACT_KEYWORD'},
+  {tag:'VEHICLE_TRANSPORT', rx:/\b(ambulance|vehicle|transport|gaadi)\b|गाड़ी|एम्बुलेंस/i, rule:'EXACT_KEYWORD'}
+];
+function parseText(text){
+  const dev = /[\u0900-\u097F]/.test(text);
+  const hing = /\b(hai|hain|nahi|nahin|chahiye|ghar|mein|paani|pani|ko|ka|ki|log|chhat|bhar|gaya|gira|mere|hamare)\b/i.test(text);
+  const lang = dev ? 'hi' : hing ? 'hinglish' : 'en';
+  const claims=[];
+  LEX.forEach(L=>{
+    const m = L.rx.exec(text); if(!m) return;
+    const start=m.index, end=m.index+m[0].length;
+    const win = text.slice(Math.max(0,start-24), start) + ' ' + text.slice(end, end+16);
+    const neg = /\b(no|not|without|nahi|nahin|nhi)\b|नहीं|बिना/i.test(win);
+    const offer = /\b(i have|we have|mere paas|hamare paas)\b/i.test(text.slice(Math.max(0,start-24),start));
+    claims.push({tag:L.tag,status:neg?'Negated':'Affirmed',role:offer?'OfferedCapability':'RequestedHelp',start,end,span:m[0],rule:dev&&/[\u0900-\u097F]/.test(m[0])?'HINDI_SCRIPT':L.rule,risk:!!L.risk});
+  });
+  const reasons=[];
+  if(!claims.length) reasons.push('No recognized word — this means unknown, not safe.');
+  claims.filter(c=>c.risk).forEach(c=>reasons.push(c.tag+' is a high-risk topic — a person should confirm.'));
+  claims.filter(c=>c.status==='Negated').forEach(c=>reasons.push('Negation detected near '+c.tag+' — not treated as a need.'));
+  return {lang,claims,needsConfirm:reasons.length>0,reasons};
+}
+function parseHtml(p){
+  const rows = p.claims.length ? p.claims.map(c=>`<div class="claim"><b>${c.tag}</b>: ${c.status} <span class="xs">(Role: ${c.role})</span><br><span class="small">Matched [${c.start}..${c.end}]: ‘<span class="span-hl">${esc(c.span)}</span>’</span><br><span class="xs">Rule path: ${c.rule}</span></div>`).join('') : `<div class="claim">No claims extracted.</div>`;
+  return `<div class="lbl">Detected language: ${p.lang}</div>${rows}${p.needsConfirm?`<div class="notice" style="margin-top:8px"><b>⚠️ Human confirmation recommended.</b> ${p.reasons.map(esc).join(' ')}</div>`:''}`;
+}
+
+/* ---------- State ---------- */
+let S;
+function seed(){
+  S = {
+    me:'A', tab:'hub', pathA:'19.0700,72.8780,15\n19.0730,72.8805,15\n19.0760,72.8830,15', pathB:'19.0670,72.8790,15\n19.0665,72.8860,15\n19.0700,72.8920,15',
+    assess:null, engineOk:true, noticeConn:'No active connection. Follow steps 1–3 to link a paired phone.', visUntil:0, prevConflict:null, prevCap:null,
+    peers:[
+      {name:'Pixel 7',mac:'94:E6:86:11:22:33',state:'CONNECTED',key:'a1b2c3d4e5f6',sent:41,recv:38},
+      {name:'Galaxy A54',mac:'58:CB:52:AA:10:7F',state:'RECONNECTING',backoff:12,try:2,key:'77de09c1a3b8',sent:12,recv:9}
+    ],
+    paired:[{name:'Redmi Note 12',mac:'3C:A5:81:90:4D:11'},{name:'OnePlus Nord',mac:'B8:27:EB:1F:62:0A'}],
+    inc:[
+      {id:'ev_7a1c', by:'A', text:'Ghar mein paani bhar gaya hai, boat chahiye. 3 log chhat par.', loc:'Near the school, Ward 12', urg:'CRITICAL', state:'OPEN', vols:[], assigned:null, code:null, wit:2, acks:['9f86d081'], hist:[{t:'19:58:02',d:'A',ty:'REPORT_CREATED'},{t:'20:01:40',d:'B',ty:'WITNESS'},{t:'20:03:12',d:'C',ty:'WITNESS'}]},
+      {id:'ev_3d90', by:'B', text:'Mother needs dialysis tomorrow, no transport available.', loc:'Station Road, 2nd lane', urg:'HIGH', state:'VOLUNTEER', vols:['C'], assigned:null, code:null, wit:0, acks:[], hist:[{t:'19:40:51',d:'B',ty:'REPORT_CREATED'},{t:'19:52:10',d:'C',ty:'VOLUNTEER_OFFER'}]},
+      {id:'ev_b2e4', by:'C', text:'बिजली का तार गिरा है, गली में करंट है', loc:'Unknown', urg:'MEDIUM', state:'ASSIGNED', vols:['A'], assigned:'A', code:'849201', wit:1, acks:['9f86d081','2c26b46b'], hist:[{t:'19:12:33',d:'C',ty:'REPORT_CREATED'},{t:'19:20:08',d:'A',ty:'VOLUNTEER_OFFER'},{t:'19:21:45',d:'C',ty:'ASSIGNED_TO_A'}]},
+      {id:'ev_55f0', by:'A', text:'Need insulin and drinking water for two elderly neighbours.', loc:'Block C, ground floor', urg:'LOW', state:'RESOLVED', vols:['C'], assigned:'C', code:'104377', wit:0, outcome:'neighbours received supplies', acks:['9f86d081'], hist:[{t:'17:02:00',d:'A',ty:'REPORT_CREATED'},{t:'18:15:41',d:'A',ty:'RESOLVED_BY_REPORTER'}]}
+    ],
+    haz:[
+      {id:'hz_a1',by:'B',desc:'Underpass near Ward 12 flooded chest-deep, current moving',kind:'FLOOD',sev:'REQUIRES_SPECIALIZED_EQUIPMENT',lat:19.0728,lon:72.8800,unc:25,rad:300,src:'GPS',fixAge:12,ageMin:18,claims:[]},
+      {id:'hz_c7',by:'C',desc:'Bridge approach collapsed, one lane left',kind:'ROAD_DAMAGE',sev:'BLOCKED',lat:19.0760,lon:72.8870,unc:40,rad:80,src:'MANUAL',fixAge:null,ageMin:95,claims:[{by:'A',txt:'Saw it from 200 m, not sure if still blocked.',t:'19:44:10'}]},
+      {id:'hz_e2',by:'A',desc:'Live wire hanging at lane corner',kind:'DOWNED_POWER_LINE',sev:'DANGER_DO_NOT_ENTER',lat:19.0690,lon:72.8830,unc:15,rad:50,src:'GPS',fixAge:5,ageMin:9,claims:[]}
+    ],
+    local:[
+      {id:1,text:'Water pump not working, need help',loc:'Home',urg:'MEDIUM',st:'NEW'}
+    ]
+  };
+}
+seed();
+
+/* ---------- Rendering: phone ---------- */
+const content=$('#content');
+function setTab(t){ S.tab=t; render(); content.scrollTop=0; }
+function render(keep=true){
+  const sc = keep?content.scrollTop:0;
+  const connected = S.peers.filter(p=>p.state==='CONNECTED').length;
+  const titles = {hub:['Mesh Emergency Sharing','No Cloud / Server'], haz:['Shared hazards &amp; proposed paths','Offline corridor assessment'], loc:['Emergency Network','Offline Local Triage']};
+  $('#appbar').innerHTML = `<div class="row"><div><h1>${titles[S.tab][0]}</h1><div class="sub">${titles[S.tab][1]}</div></div>${S.tab==='hub'?badge(connected?'green':'gray',connected?'●':'○',connected+'/4 linked'):''}</div>`;
+  $('#bnav').innerHTML = [['hub','Hub',ICON.hub],['haz','Hazards',ICON.haz],['loc','Local',ICON.loc]].map(([k,l,i])=>`<button data-act="ptab" data-t="${k}" ${S.tab===k?'aria-current="page"':''}>${i}<span>${l}</span></button>`).join('');
+  $('#cta').innerHTML = S.tab==='hub' ? `<button class="btn pri" data-act="dReport">＋ New report for the connected group</button>` :
+                         S.tab==='haz' ? `<button class="btn pri" data-act="dHazard">⚠ Report a hazard to the group</button>` :
+                         `<button class="btn pri" data-act="saveLocal">Save Local Report</button>`;
+  content.innerHTML = S.tab==='hub'?viewHub(connected):S.tab==='haz'?viewHaz():viewLoc();
+  content.scrollTop = sc;
+}
+
+function viewHub(connected){
+  const peers = S.peers.map((p,i)=>{
+    const m=PEERST[p.state]; let t=m.t; if(p.state==='RECONNECTING') t+=` (backoff ${p.backoff}s, try ${p.try}/5)`;
+    return `<div class="peer"><div class="top2"><div><div class="nm">${esc(p.name)} · <span class="mono">${p.mac}</span></div></div></div>${badge(m.c,m.ic,t)}<div class="xs mono">Device key: ${p.key}…</div><div class="xs">Frames: sent ${p.sent} | received ${p.recv}</div></div>`;
+  }).join('') || '<div class="small" style="margin-top:8px">No paired phone linked yet.</div>';
+  const me=DEV[S.me];
+  return `
+  <div class="notice"><b>Explicit foreground sharing with paired phones only.</b> Device keys are cryptographic research identities, not verified human names. A receipt only means storage on another phone — never rescue or confirmation.</div>
+  <div style="margin:10px 0;display:flex;gap:8px;align-items:flex-start">${badge('amber','◈','Research Network')}<span class="small">Foreground active mesh. App must stay open on all relay phones. <b>Relays see plaintext.</b></span></div>
+
+  <div class="blk"><div class="lbl">This device key (compare in person)</div><div class="keyline">${me}c1fc149afbf4c8996fb92427ae41e4649b934ca495991b7852b855</div><div class="xs">You are device ${S.me}. Read the first 8 characters aloud to the person next to you.</div></div>
+
+  <div class="blk"><div class="lbl">Direct Bluetooth peers (${connected}/4 connected)</div><div class="slots" aria-hidden="true">${[0,1,2,3].map(i=>`<i class="${i<connected?'on':''}"></i>`).join('')}</div>${peers}</div>
+
+  <div class="blk"><div class="lbl">Link phones</div>
+    <div class="stack">
+      <button class="btn ter sm" data-act="dVisible"><span class="step"><span class="n">1</span>Make this phone visible (120s)</span></button>
+      <button class="btn ter sm" data-act="btSettings"><span class="step"><span class="n">2</span>Open Bluetooth paired settings</span></button>
+      <button class="btn ter sm" data-act="dPicker"><span class="step"><span class="n">3</span>Connect a paired phone</span></button>
+      <button class="btn dng" data-act="stopShare">■ Stop sharing</button>
+    </div>
+    <div class="small" style="margin-top:10px" role="status">${esc(S.noticeConn)}</div>
+  </div>
+
+  <div class="stack" style="margin-bottom:14px">
+    <button class="btn sec" data-act="ptab" data-t="haz">⚠ Shared hazards and proposed paths</button>
+    <button class="btn ghost" data-act="ptab" data-t="loc">Previous local-only reports (not shared)</button>
+  </div>
+
+  <div class="lbl" style="margin:4px 2px 8px">Shared incident feed · newest first</div>
+  ${S.inc.map(incCard).join('')}
+  <div class="xs" style="text-align:center;padding:6px 0 14px">End of feed · ${S.inc.length} reports</div>`;
+}
+
+function ackLine(i){
+  if(!i.acks.length) return `<div class="prov"><span class="d"></span><span>Radio sent — awaiting storage receipt from peer device</span></div>`;
+  return `<div class="prov ok"><span class="d"></span><span>Storage acknowledged by ${i.acks.length} peer device(s) <span class="mono">[${i.acks.map(a=>a.slice(0,8)).join(', ')}]</span>; storage receipt only, not consent or rescue</span></div>`;
+}
+function whyLine(i){
+  const bits=[`Urgency ${i.urg} chosen by the reporter (not verified)`];
+  bits.push(i.wit?`${i.wit} witness statement${i.wit>1?'s':''}`:'no witness statements yet');
+  if(i.vols.length) bits.push(`volunteer${i.vols.length>1?'s':''}: ${i.vols.map(v=>'device '+DEV[v].slice(0,6)).join(', ')} — each stated capability and reason`);
+  if(i.flags) bits.push(`${i.flags} flag${i.flags>1?'s':''} raised`);
+  return bits.join(' · ');
+}
+function incCard(i){
+  const me=S.me, rep=i.by===me, asg=i.assigned===me;
+  const st = i.state;
+  const A=[];
+  A.push(`<button class="btn ter sm" data-act="dExplain" data-id="${i.id}">🔍 Explain parsing and show signed history</button>`);
+  A.push(`<button class="btn ter sm" data-act="assessFor" data-id="${i.id}">🧭 Assess hazards for a proposed path</button>`);
+  if(!rep && ['OPEN','VOLUNTEER'].includes(st) && !i.vols.includes(me)) A.push(`<button class="btn pri sm" data-act="dVolunteer" data-id="${i.id}">🙋 Volunteer — state capability and reason</button>`);
+  if(rep && st==='VOLUNTEER') i.vols.forEach(v=>A.push(`<button class="btn pri sm" data-act="selectVol" data-id="${i.id}" data-v="${v}">✔ Select volunteer ${DEV[v].slice(0,6)}</button>`));
+  if(asg && st==='ASSIGNED') A.push(`<button class="btn pri sm" data-act="dCode" data-id="${i.id}">📍 At the location — enter reporter's code</button>`);
+  if(rep && st==='CLAIMED') A.push(`<button class="btn pri sm" data-act="confirmArr" data-id="${i.id}">👁 I see the assigned responder — confirm arrival</button>`);
+  if(!rep && st!=='RESOLVED') A.push(`<button class="btn ter sm" data-act="dWitness" data-id="${i.id}">📝 Add firsthand observation (not proof)</button>`);
+  if(asg && st==='CONFIRMED') A.push(`<button class="btn pri sm" data-act="dStarted" data-id="${i.id}">✚ I have started helping — record statement</button>`);
+  if(rep && ['CONFIRMED','HELP'].includes(st)) A.push(`<button class="btn pri sm" data-act="dResolve" data-id="${i.id}">✓ Need resolved — record reporter outcome</button>`);
+  A.push(`<button class="btn ghost sm" data-act="dFlag" data-id="${i.id}">⚑ Flag hazard / suspicious report</button>`);
+  const code = rep && ['ASSIGNED','CLAIMED'].includes(st) && i.code ? `<div class="code-card"><div class="xs">Private arrival code</div><div class="c" aria-label="Private arrival code ${i.code.split('').join(' ')}">${i.code}</div><div class="xs" style="color:var(--text2)">Share in person when the assigned responder reaches you. Never post it in a report.</div></div>`:'';
+  return `<article class="inc u-${i.urg}" aria-label="Incident ${i.id}">
+    <div style="display:flex;gap:8px;flex-wrap:wrap">${urgBadge(i.urg)}</div>
+    <div class="txt" lang="und">${esc(i.text)}</div>
+    <div class="small"><b>Location (unverified):</b> ${esc(i.loc||'Unknown')}</div>
+    ${lifeBadge(st,i)}
+    ${ackLine(i)}
+    <div class="why">${esc(whyLine(i))}</div>
+    <div class="xs mono">Reported by device ${DEV[i.by]} · ${i.id}</div>
+    ${code}
+    <div class="stack">${A.join('')}</div>
+  </article>`;
+}
+
+/* ---------- Hazards view ---------- */
+function ageTxt(h){ return h.ageMin<60?`${h.ageMin} min ago`:`${Math.round(h.ageMin/6)/10} h ago`; }
+function hazCard(h){
+  const s=SEV[h.sev];
+  return `<article class="inc" style="border-left-color:${KIND_COL[h.kind]}">
+    <div class="txt" style="font-size:1em">${esc(h.desc)}</div>
+    <div class="xs mono">Device ${DEV[h.by].slice(0,8)} · ${h.id}</div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap"><span class="badge b-gray"><span class="ic">◆</span><span>${h.kind}</span></span>${badge(s.c,s.ic,s.t)}</div>
+    <div class="small"><b>Location:</b> <span class="mono">${h.lat.toFixed(4)}, ${h.lon.toFixed(4)}</span>; uncertainty ±${h.unc}m; radius ${h.rad}m</div>
+    <div class="small"><b>Source:</b> ${h.src}${h.fixAge!=null?`; fix age ${h.fixAge}s`:''}; observed ${ageTxt(h)}. No independent verification.</div>
+    <div class="why">Clearance claims: ${h.claims.length}. Original/updated zones remain in assessment; self-clearance or multiple keys cannot establish safety.
+      ${h.claims.map(c=>`<div class="ev">${DEV[c.by].slice(0,6)} · ${c.t}: ${esc(c.txt)}</div>`).join('')}</div>
+    <div class="stack">
+      ${h.by===S.me?`<button class="btn ter sm" data-act="dHazard" data-id="${h.id}">✎ Add a new observation / update</button>`:''}
+      <button class="btn ghost sm" data-act="dClear" data-id="${h.id}">☑ Record a clearance claim (does not reopen route)</button>
+    </div></article>`;
+}
+function viewHaz(){
+  return `
+  <div class="notice"><b>Offline corridor assessment, not navigation.</b> The app has no road map and cannot certify a safe route. Approved Bluetooth group members receive hazard observations; your candidate path and GPS fix stay on this phone unless you explicitly submit a hazard.</div>
+
+  <div class="blk" style="margin-top:12px" id="routeBlk"><div class="lbl">Proposed route comparison</div>
+    <div class="small" style="margin-bottom:10px">Enter 2–16 waypoints, one per line: <span class="mono">lat,lon,uncertainty_metres</span>. Limits: 5 km/segment, 20 km total.</div>
+    <div class="fld"><label for="pathA">Path A</label><textarea class="in mono" id="pathA" maxlength="1800" placeholder="lat,lon,uncertainty — one point per line" data-bind="pathA">${esc(S.pathA)}</textarea></div>
+    <div class="fld"><label for="pathB">Path B (optional)</label><textarea class="in mono" id="pathB" maxlength="1800" placeholder="Second route to compare" data-bind="pathB">${esc(S.pathB)}</textarea></div>
+    <div class="small" id="gpsLbl">Current origin: unknown. Manual coordinates are unverified estimates.</div>
+    <div class="stack" style="margin-top:10px">
+      <button class="btn ter sm" data-act="useFix">📡 Use a fresh device fix as route origin</button>
+      <button class="btn pri" data-act="doAssess">Assess / compare paths</button>
+    </div>
+    <div id="assessOut">${S.assess||''}</div>
+  </div>
+
+  <div class="lbl" style="margin:12px 2px 8px">Shared observations (claims, not verified facts)</div>
+  ${S.haz.map(hazCard).join('')}
+  <div style="height:8px"></div>`;
+}
+
+/* ---------- Local view ---------- */
+function viewLoc(){
+  const eng = S.engineOk?badge('green','●','Rust Native Engine: READY'):badge('red','✕','Rust Native Engine: FAILED');
+  const stB = {NEW:badge('blue','○','NEW'),ACC:badge('orange','◑','ACCEPTED (simulated)'),DEC:badge('gray','✕','DECLINED'),ARR:badge('green','✓','ARRIVED (simulated)')};
+  return `
+  <div class="blk"><div class="engine">${eng}</div>
+    ${S.engineOk?'':'<div class="small" style="margin-top:8px">The offline engine could not start. Reports can still be written but will not be parsed. Restart the app; if this repeats, reinstall.</div>'}
+    <div class="notice" style="margin-top:10px"><b>Reports saved here are stored strictly on this phone's encrypted journal.</b> They are never sent over Bluetooth.</div></div>
+  <div class="blk"><div class="lbl">New local report</div>
+    <div class="fld"><label for="lt">Incident description</label><textarea class="in" id="lt" placeholder="Hindi / English / Hinglish"></textarea></div>
+    <div class="fld"><label for="ll">Location description (manual landmark)</label><input class="in" id="ll" placeholder="e.g. next to the water tank"></div>
+    <div class="fld"><label>Urgency</label>
+      <div class="row2" role="radiogroup" aria-label="Urgency" style="grid-template-columns:1fr 1fr">${['LOW','MEDIUM','HIGH','CRITICAL'].map((u,k)=>`<label class="in" style="display:flex;gap:8px;align-items:center;cursor:pointer;font-weight:700"><input type="radio" name="lu" value="${u}" ${u==='MEDIUM'?'checked':''} style="width:20px;height:20px;accent-color:#FFB300"> ${u}</label>`).join('')}</div></div>
+  </div>
+  <div class="lbl" style="margin:12px 2px 8px">Local-only reports</div>
+  ${S.local.map(l=>`<article class="inc u-${l.urg}"><div>${urgBadge(l.urg)}</div><div class="txt">${esc(l.text)}</div><div class="small">Location: ${esc(l.loc||'Unknown')}</div><div>${stB[l.st]}</div><div class="xs">🔒 Local only — not shared</div>
+    <div class="stack"><button class="btn ter sm" data-act="locAct" data-id="${l.id}" data-v="ACC">Accept (Simulate local response)</button><div class="two"><button class="btn ghost sm" data-act="locAct" data-id="${l.id}" data-v="DEC">Decline</button><button class="btn ghost sm" data-act="locAct" data-id="${l.id}" data-v="ARR">Mark Arrived</button></div></div></article>`).join('')}`;
+}
+
+/* ---------- Sheets ---------- */
+const sheet=$('#sheet'), scrim=$('#scrim');
+function openSheet(html){ sheet.innerHTML=`<div class="grab"></div>${html}`; scrim.classList.add('on'); sheet.scrollTop=0; const f=sheet.querySelector('textarea,input,select,button'); if(f) setTimeout(()=>f.focus({preventScroll:true}),30); }
+function closeSheet(){ scrim.classList.remove('on'); sheet.innerHTML=''; }
+let toastT; function toast(m){ const t=$('#toast'); t.textContent=m; t.classList.add('on'); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('on'),3400); }
+scrim.addEventListener('click',e=>{ if(e.target===scrim) closeSheet(); });
+document.addEventListener('keydown',e=>{ if(e.key==='Escape') closeSheet(); });
+const inc = id => S.inc.find(i=>i.id===id);
+const haz = id => S.haz.find(h=>h.id===id);
+const logEv = (i,ty,d=S.me) => i.hist.push({t:nowT(),d,ty});
+const cancelRow = (extra='') => `<div class="two" style="margin-top:6px">${extra}<button class="btn ghost" data-act="closeSheet">Cancel</button></div>`;
+
+const DLG = {
+ report(){
+  openSheet(`<h3>New report</h3>
+  <div class="fld"><label for="rt">What happened? English / Hindi / Hinglish</label><textarea class="in" id="rt" maxlength="500" placeholder="e.g. Ghar mein paani bhar gaya, boat chahiye"></textarea><div class="hlp">Max 500 characters</div></div>
+  <div class="fld"><label for="rl">Location / landmark (manual, unverified)</label><input class="in" id="rl" maxlength="256" placeholder="e.g. near the school gate"></div>
+  <div class="fld"><label for="ru">Urgency (you decide)</label><select class="in" id="ru"><option>LOW</option><option>MEDIUM</option><option selected>HIGH</option><option>CRITICAL</option></select></div>
+  <button class="btn ter" data-act="preview">Preview semantic understanding</button>
+  <div id="prev" style="margin:10px 0"></div>
+  <div class="notice"><b>You select urgency.</b> The app does not diagnose or verify the emergency.</div>
+  <div class="two" style="margin-top:12px"><button class="btn pri" data-act="saveReport">Save and share</button><button class="btn ghost" data-act="closeSheet">Cancel</button></div>`);
+ },
+ explain(id){
+  const i=inc(id), p=parseText(i.text);
+  openSheet(`<h3>Why the app understood this</h3>
+  <p class="small">Urgency <b>${i.urg}</b> was selected by the reporter and has not been verified. ${i.wit} witness statement${i.wit===1?'':'s'} on record.</p>
+  <div class="hdiv"></div>
+  <div class="lbl">Extracted claims &amp; linguistic grounding</div>
+  ${parseHtml(p)}
+  <div class="notice" style="margin:10px 0"><b>Rule-based parsing; no medical diagnosis.</b> Negated claims are not capabilities. No recognized word means unknown, not safe.</div>
+  <div class="lbl">Signed device event history</div>
+  ${i.hist.map(h=>`<div class="ev">${h.t} · ${DEV[h.d]} · ${h.ty}<br>sig ${hash(i.id+h.t+h.ty+h.d)}</div>`).join('')}
+  <div class="two" style="margin-top:12px"><button class="btn ghost" data-act="closeSheet">OK</button><button class="btn pri" data-act="dClarify" data-id="${id}">Submit human clarification</button></div>`);
+ },
+ clarify(id){
+  openSheet(`<h3>Correct the parser</h3><p class="small">Your note is stored as a signed WITNESS clarification. It does not overwrite the original report.</p>
+  <div class="fld"><label for="ct">What did the report actually mean?</label><textarea class="in" id="ct" placeholder="e.g. They need a boat, the water is waist-deep"></textarea></div>
+  ${cancelRow(`<button class="btn pri" data-act="saveClarify" data-id="${id}">Sign &amp; submit</button>`)}`);
+ },
+ volunteer(id){
+  openSheet(`<h3>Volunteer to help</h3><p class="small">This is an offer. Nothing is assigned until the reporter selects you.</p>
+  <div class="fld"><label for="vt">Your capability and reason</label><textarea class="in" id="vt" placeholder="e.g. I have a rubber boat, 10 min away, two people"></textarea></div>
+  ${cancelRow(`<button class="btn pri" data-act="saveVol" data-id="${id}">Send offer</button>`)}`);
+ },
+ code(id){
+  openSheet(`<h3>Enter the reporter's code</h3><p class="small">The reporter reads a 6-digit code to you in person. If you can't be face to face, you can't claim arrival.</p>
+  <div class="fld"><label for="cc">6-digit arrival code</label><input class="in mono" id="cc" inputmode="numeric" maxlength="6" placeholder="••••••" style="font-size:1.6em;letter-spacing:6px;text-align:center"><div class="hlp" id="cerr" style="color:var(--red-t)"></div></div>
+  ${cancelRow(`<button class="btn pri" data-act="saveCode" data-id="${id}">Claim arrival</button>`)}`);
+ },
+ witness(id){
+  openSheet(`<h3>Add firsthand observation</h3><p class="small">Only what you saw yourself. This is a signed statement, not proof.</p>
+  <div class="fld"><label for="wt">What did you personally observe?</label><textarea class="in" id="wt"></textarea></div>
+  ${cancelRow(`<button class="btn pri" data-act="saveWit" data-id="${id}">Sign statement</button>`)}`);
+ },
+ started(id){
+  openSheet(`<h3>Record that you started helping</h3><p class="small">This records your statement only. The outcome stays unknown until the reporter records it.</p>
+  <div class="fld"><label for="st">What are you doing?</label><textarea class="in" id="st" placeholder="e.g. Got three people onto the boat"></textarea></div>
+  ${cancelRow(`<button class="btn pri" data-act="saveStarted" data-id="${id}">Record statement</button>`)}`);
+ },
+ resolve(id){
+  openSheet(`<h3>Record the outcome</h3><p class="small">Only you, the reporter, can close this. The record will read “resolved according to reporter”.</p>
+  <div class="fld"><label for="ot">What happened? (outcome)</label><select class="in" id="ot"><option>help received, need met</option><option>partly met, still need support</option><option>moved to safety</option><option>no longer needed</option></select></div>
+  ${cancelRow(`<button class="btn pri" data-act="saveResolve" data-id="${id}">Record outcome</button>`)}`);
+ },
+ flag(id){
+  openSheet(`<h3>Flag this report</h3><p class="small">Use when conditions are unsafe or a report looks malicious or false. Flags are signed and visible to the group.</p>
+  <div class="fld"><label for="ft">What is wrong?</label><textarea class="in" id="ft"></textarea></div>
+  ${cancelRow(`<button class="btn dng" data-act="saveFlag" data-id="${id}">Flag report</button>`)}`);
+ },
+ visible(){
+  S.visUntil=Date.now()+120000;
+  openSheet(`<h3>Allow Bluetooth discoverability?</h3><p class="small">Android will show this system prompt. Other phones can find this one for 120 seconds.</p>
+  <div class="notice"><b>Nearby phones can see this device name</b> while visible. Turn it off after pairing.</div>
+  ${cancelRow(`<button class="btn pri" data-act="visOk">Allow 120 s</button>`)}`);
+ },
+ picker(){
+  const all=[...S.paired,...S.peers.filter(p=>p.state==='DISCONNECTED'||p.state==='RECONNECTING').map(p=>({name:p.name,mac:p.mac}))];
+  openSheet(`<h3>Connect a paired phone</h3><p class="small">Only phones already paired in Android settings are listed. Max 4 direct peers.</p>
+  <div class="stack">${all.map(p=>`<button class="btn ter sm" data-act="connect" data-mac="${p.mac}" data-name="${esc(p.name)}"><span><b>${esc(p.name)}</b><br><span class="mono xs">${p.mac}</span></span></button>`).join('')}</div>
+  ${cancelRow()}`);
+ },
+ hazard(id){
+  const h=id?haz(id):null;
+  const o=(arr,sel)=>arr.map(k=>`<option ${k===sel?'selected':''}>${k}</option>`).join('');
+  openSheet(`<h3>${h?'Update observation':'Report a hazard'}</h3>
+  <div class="fld"><label for="hd">What did you observe? Landmark and uncertainty</label><textarea class="in" id="hd" maxlength="500">${h?esc(h.desc):''}</textarea></div>
+  <button class="btn ter sm" data-act="fillFix" style="margin-bottom:12px">📡 Fill with a fresh device fix</button>
+  <div class="row2"><div class="fld"><label for="hla">Latitude</label><input class="in mono" id="hla" value="${h?h.lat:''}" placeholder="optional"></div><div class="fld"><label for="hlo">Longitude</label><input class="in mono" id="hlo" value="${h?h.lon:''}" placeholder="optional"></div></div>
+  <div class="row3"><div class="fld"><label for="hu">± m</label><input class="in mono" id="hu" value="${h?h.unc:'?'}"></div><div class="fld"><label for="hr">Radius m</label><input class="in mono" id="hr" value="${h?h.rad:50}"></div><div class="fld"><label for="ha">Min ago</label><input class="in mono" id="ha" value="${h?'0':'?'}"></div></div>
+  <div class="fld"><label for="hk">Hazard kind</label><select class="in" id="hk">${o(KINDS,h&&h.kind)}</select></div>
+  <div class="fld"><label for="hs">Restriction / severity</label><select class="in" id="hs">${o(Object.keys(SEV),h&&h.sev)}</select></div>
+  <div class="two"><button class="btn pri" data-act="saveHaz" data-id="${id||''}">Save and share observation</button><button class="btn ghost" data-act="closeSheet">Cancel</button></div>`);
+ },
+ clear(id){
+  openSheet(`<h3>Record a clearance claim</h3>
+  <div class="fld"><label for="cl">What did you personally observe? Why uncertain?</label><textarea class="in" id="cl"></textarea></div>
+  <div class="notice"><b>This only records a claim.</b> It never deletes hazard history or declares a route safe.</div>
+  <div class="two" style="margin-top:12px"><button class="btn pri" data-act="saveClear" data-id="${id}">Record claim</button><button class="btn ghost" data-act="closeSheet">Cancel</button></div>`);
+ }
+};
+
+/* ---------- Route assessment ---------- */
+const R=6371000, rad=d=>d*Math.PI/180;
+const hav=(a,b)=>{const dl=rad(b[0]-a[0]),dn=rad(b[1]-a[1]);const x=Math.sin(dl/2)**2+Math.cos(rad(a[0]))*Math.cos(rad(b[0]))*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(x));};
+function parsePath(txt,name){
+  const lines=txt.split('\n').map(s=>s.trim()).filter(Boolean);
+  if(lines.length<2||lines.length>16) throw new Error(`${name}: enter 2–16 waypoints (found ${lines.length}).`);
+  const pts=lines.map((l,k)=>{const p=l.split(',').map(s=>parseFloat(s.trim())); if(p.length<3||p.some(isNaN)||Math.abs(p[0])>90||Math.abs(p[1])>180||p[2]<0) throw new Error(`${name} line ${k+1}: use lat,lon,uncertainty_metres (e.g. 19.0700,72.8780,15).`); return p;});
+  let tot=0; for(let k=1;k<pts.length;k++){const d=hav(pts[k-1],pts[k]); if(d>5000) throw new Error(`${name}: segment ${k} is ${(d/1000).toFixed(1)} km — limit is 5 km.`); tot+=d;}
+  if(tot>20000) throw new Error(`${name}: total ${(tot/1000).toFixed(1)} km — limit is 20 km.`);
+  return {pts,total:tot};
+}
+function segDist(px,py,ax,ay,bx,by){const dx=bx-ax,dy=by-ay,l=dx*dx+dy*dy;let t=l?((px-ax)*dx+(py-ay)*dy)/l:0;t=Math.max(0,Math.min(1,t));return Math.hypot(px-(ax+t*dx),py-(ay+t*dy));}
+function proj(lat,lon,lat0,lon0){return [(lon-lon0)*111320*Math.cos(rad(lat0)),(lat-lat0)*110574];}
+function assessPath(path){
+  const pts=path.pts, lat0=pts[0][0], lon0=pts[0][1], P=pts.map(p=>proj(p[0],p[1],lat0,lon0)), maxU=Math.max(...pts.map(p=>p[2]));
+  const hits=[],near=[];
+  S.haz.forEach(h=>{
+    const c=proj(h.lat,h.lon,lat0,lon0); let d=Infinity;
+    for(let k=1;k<P.length;k++) d=Math.min(d,segDist(c[0],c[1],P[k-1][0],P[k-1][1],P[k][0],P[k][1]));
+    const buf=h.rad+h.unc+maxU;
+    if(d<=buf) hits.push({h,d,buf}); else if(d<=buf*1.5) near.push({h,d,buf});
+  });
+  let v='CLEAR';
+  if(hits.some(x=>['DANGER_DO_NOT_ENTER','BLOCKED'].includes(x.h.sev))) v='HOLD';
+  else if(hits.some(x=>x.h.sev==='REQUIRES_SPECIALIZED_EQUIPMENT')) v='CAPABILITY';
+  else if(hits.length) v='CAUTION_HAZ';
+  else if(near.length||maxU>100) v='UNCERTAIN';
+  return {v,hits,near,maxU,P,lat0,lon0,total:path.total};
+}
+function detail(name,r){
+  const m=VERD[r.v]; let L=[];
+  r.hits.forEach(x=>L.push(`<li><b>${x.h.id}</b> ${x.h.kind} · ${SEV[x.h.sev].t}: path passes <b>${Math.round(x.d)} m</b> from centre, inside the ${Math.round(x.buf)} m buffer (radius ${x.h.rad} + hazard ±${x.h.unc} + path ±${r.maxU}). Observed ${ageTxt(x.h)}.${x.h.ageMin>60?' <b>Old observation — may have changed.</b>':''}${x.h.claims.length?` ${x.h.claims.length} clearance claim(s) recorded but <b>not</b> applied.`:''}</li>`));
+  r.near.forEach(x=>L.push(`<li><b>${x.h.id}</b> is ${Math.round(x.d)} m away — just outside its ${Math.round(x.buf)} m buffer. Treat the corridor as uncertain.</li>`));
+  if(r.maxU>100) L.push(`<li>Waypoint uncertainty up to ±${r.maxU} m is wide; hazards could lie inside the real corridor.</li>`);
+  if(!L.length) L.push('<li>No received hazard overlaps this corridor. That only means nobody has reported one — it is <b>not</b> an all-clear.</li>');
+  return `<div style="margin-top:12px"><div class="lbl">${name} · ${(r.total/1000).toFixed(2)} km</div>${badge(m.c,m.ic,m.t)}<ul class="small" style="margin:8px 0 0 18px;display:grid;gap:6px">${L.join('')}</ul></div>`;
+}
+function mapSvg(rs){
+  const all=[]; rs.forEach(r=>r.path.pts.forEach(p=>all.push(proj(p[0],p[1],rs[0].lat0,rs[0].lon0))));
+  const H=S.haz.map(h=>({h,c:proj(h.lat,h.lon,rs[0].lat0,rs[0].lon0)}));
+  let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9; const ex=(x,y,r=0)=>{x0=Math.min(x0,x-r);x1=Math.max(x1,x+r);y0=Math.min(y0,y-r);y1=Math.max(y1,y+r);};
+  all.forEach(p=>ex(p[0],p[1])); H.forEach(o=>ex(o.c[0],o.c[1],o.h.rad));
+  const W=340,Hh=230,pad=14, sc=Math.min((W-2*pad)/(x1-x0||1),(Hh-2*pad)/(y1-y0||1));
+  const X=x=>pad+(x-x0)*sc+((W-2*pad)-(x1-x0)*sc)/2, Y=y=>Hh-(pad+(y-y0)*sc+((Hh-2*pad)-(y1-y0)*sc)/2);
+  const bar=Math.pow(10,Math.floor(Math.log10(150/sc))), barPx=bar*sc;
+  let s=`<svg class="map" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Schematic map: hazard zones and proposed paths. Not a road map."><defs><pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="currentColor" stroke-width="1.4" opacity=".55"/></pattern></defs>`;
+  for(let g=1;g<6;g++){s+=`<line x1="${g*W/6}" y1="0" x2="${g*W/6}" y2="${Hh}" stroke="#888" stroke-opacity=".12"/>`;} for(let g=1;g<4;g++){s+=`<line x1="0" y1="${g*Hh/4}" x2="${W}" y2="${g*Hh/4}" stroke="#888" stroke-opacity=".12"/>`;}
+  H.forEach(o=>{const col=KIND_COL[o.h.kind], r=o.h.rad*sc, ur=(o.h.rad+o.h.unc)*sc; s+=`<circle cx="${X(o.c[0])}" cy="${Y(o.c[1])}" r="${ur}" fill="none" stroke="${col}" stroke-dasharray="3 3" opacity=".7"/><circle cx="${X(o.c[0])}" cy="${Y(o.c[1])}" r="${r}" fill="${col}" fill-opacity=".22" stroke="${col}" stroke-width="2" style="color:${col}"/><circle cx="${X(o.c[0])}" cy="${Y(o.c[1])}" r="${r}" fill="url(#hatch)" style="color:${col}"/><text x="${X(o.c[0])}" y="${Y(o.c[1])+4}" text-anchor="middle" font-size="11" font-weight="700" fill="currentColor">${o.h.id.toUpperCase()}</text>`;});
+  rs.forEach((r,k)=>{const col=k?'#4DD0E1':'#FFB300', P=r.path.pts.map(p=>proj(p[0],p[1],rs[0].lat0,rs[0].lon0)); s+=`<polyline points="${P.map(p=>X(p[0])+','+Y(p[1])).join(' ')}" fill="none" stroke="${col}" stroke-width="3.5" ${k?'stroke-dasharray="9 5"':''} stroke-linejoin="round" stroke-linecap="round"/>`; P.forEach((p,j)=>{s+=`<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="${j===0?6:4}" fill="${j===0?col:'#121212'}" stroke="${col}" stroke-width="2"/>`;}); s+=`<text x="${X(P[0][0])+9}" y="${Y(P[0][1])-8}" font-size="12" font-weight="700" fill="${col}">${k?'B':'A'} start</text>`;});
+  s+=`<line x1="12" y1="${Hh-12}" x2="${12+barPx}" y2="${Hh-12}" stroke="currentColor" stroke-width="2"/><text x="12" y="${Hh-17}" font-size="10" fill="currentColor">${bar>=1000?bar/1000+' km':bar+' m'}</text></svg>`;
+  return `<div style="color:var(--text2);margin-top:12px"><div class="lbl">Schematic only — no roads</div>${s}<div class="xs" style="margin-top:4px">Solid amber = Path A · dashed cyan = Path B · hatched circles = hazard zone, dashed ring = added uncertainty.</div></div>`;
+}
+function doAssess(){
+  const out=[];
+  try{
+    const A=parsePath(S.pathA,'Path A'); const rA=assessPath(A); rA.path=A; const rs=[rA]; let html='';
+    let rB=null;
+    if(S.pathB.trim()){ const B=parsePath(S.pathB,'Path B'); rB=assessPath(B); rB.path=B; rB.lat0=rA.lat0; rB.lon0=rA.lon0; rs.push(rB); }
+    if(rB && VERD[rA.v].rank>=3 && VERD[rB.v].rank<VERD[rA.v].rank){ const m=VERD.DETOUR; html+=`<div style="margin-top:14px">${badge(m.c,m.ic,m.t+' — Path B has fewer known conflicts')}</div>`; }
+    else if(rB && VERD[rB.v].rank>=3 && VERD[rA.v].rank<VERD[rB.v].rank){ html+=`<div style="margin-top:14px">${badge('blue','ℹ','Path A has fewer known conflicts than Path B')}</div>`; }
+    html+=detail('Path A',rA); if(rB) html+=detail('Path B',rB);
+    html+=mapSvg(rs);
+    html+=`<div class="notice" style="margin-top:12px"><b>No route is certified safe.</b> Verdicts use only hazards this phone has received. Reports may be old, wrong, or missing. Check on foot before committing anyone to a path.</div>`;
+    S.assess=`<div class="hdiv"></div><div class="lbl">Assessment</div>${html}`;
+  }catch(e){ S.assess=`<div class="hdiv"></div><div class="notice" style="border-left-color:rgb(var(--red))"><b>Can't assess yet.</b> ${esc(e.message)}</div>`; }
+  render(); const el=document.getElementById('assessOut'); if(el) content.scrollTo({top:el.offsetTop-70,behavior:'smooth'});
+}
+
+/* ---------- Actions ---------- */
+const ACT = {
+  tab(d){ document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===d.t)); document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('on',p.id==='pane-'+d.t)); if(d.t==='ds') buildDS(); if(d.t==='states') buildGallery(); if(d.t==='research') buildRefs(); if(d.t==='map') buildLife(); scrollTo(0,0); },
+  ptab(d){ setTab(d.t); },
+  role(d){ S.me=d.r; document.querySelectorAll('#roleSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.r===d.r)); render(); toast(`You are now device ${d.r} (${DEV[d.r].slice(0,6)}…)`); },
+  theme(d){ $('#phone').dataset.theme=d.v; document.querySelectorAll('#themeSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===d.v)); },
+  size(d){ $('#phone').dataset.size=d.v; document.querySelectorAll('#sizeSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===d.v)); },
+  closeSheet,
+  dReport:DLG.report, dExplain:d=>DLG.explain(d.id), dClarify:d=>DLG.clarify(d.id), dVolunteer:d=>DLG.volunteer(d.id), dCode:d=>DLG.code(d.id), dWitness:d=>DLG.witness(d.id), dStarted:d=>DLG.started(d.id), dResolve:d=>DLG.resolve(d.id), dFlag:d=>DLG.flag(d.id), dVisible:DLG.visible, dPicker:DLG.picker, dHazard:d=>DLG.hazard(d.id), dClear:d=>DLG.clear(d.id),
+  preview(){ const t=$('#rt').value.trim(); $('#prev').innerHTML = t? parseHtml(parseText(t)) : '<div class="small">Type a report first.</div>'; },
+  saveReport(){
+    const t=$('#rt').value.trim(); if(!t){ $('#prev').innerHTML='<div class="notice" style="border-left-color:rgb(var(--red))">Write what happened first — even one line helps.</div>'; return; }
+    const id='ev_'+Math.random().toString(16).slice(2,6);
+    S.inc.unshift({id,by:S.me,text:t,loc:$('#rl').value.trim()||'Unknown',urg:$('#ru').value,state:'OPEN',vols:[],assigned:null,code:null,wit:0,acks:[],hist:[{t:nowT(),d:S.me,ty:'REPORT_CREATED'}]});
+    closeSheet(); render(); content.scrollTop=0; toast('Saved and sent by radio. Waiting for a storage receipt — that is not rescue.');
+    setTimeout(()=>{ const c=S.peers.find(p=>p.state==='CONNECTED'); const i=inc(id); if(c&&i&&!i.acks.length){ i.acks.push(hash(c.key).slice(0,8)); render(); toast(`${c.name} stored your report (receipt only).`);} },3200);
+  },
+  saveVol(d){ const i=inc(d.id); const t=$('#vt').value.trim(); if(!t){ $('#vt').focus(); return;} i.vols.push(S.me); i.state='VOLUNTEER'; logEv(i,'VOLUNTEER_OFFER'); closeSheet(); render(); toast('Offer sent. The reporter must choose — you are not assigned yet.'); },
+  selectVol(d){ const i=inc(d.id); i.assigned=d.v; i.code=String(Math.floor(100000+Math.random()*900000)); i.state='ASSIGNED'; logEv(i,'ASSIGNED_TO_'+d.v); render(); toast('Assigned. Your private arrival code is shown on the card.'); },
+  saveCode(d){ const i=inc(d.id); const v=$('#cc').value.trim(); if(v!==i.code){ $('#cerr').textContent='That code does not match. Ask the reporter to read it again, in person.'; return;} i.state='CLAIMED'; logEv(i,'ARRIVAL_CLAIMED'); closeSheet(); render(); toast('Arrival claimed. Waiting for the reporter to confirm.'); },
+  confirmArr(d){ const i=inc(d.id); i.state='CONFIRMED'; logEv(i,'ARRIVAL_CONFIRMED_BY_REPORTER'); render(); toast('Arrival confirmed. Outcome is still unknown.'); },
+  saveWit(d){ const i=inc(d.id); if(!$('#wt').value.trim()){ $('#wt').focus(); return;} i.wit++; logEv(i,'WITNESS'); closeSheet(); render(); toast('Signed statement added. It is an observation, not proof.'); },
+  saveStarted(d){ const i=inc(d.id); i.state='HELP'; logEv(i,'HELP_STARTED_STATEMENT'); closeSheet(); render(); toast('Statement recorded. Outcome unknown until the reporter closes it.'); },
+  saveResolve(d){ const i=inc(d.id); i.outcome=$('#ot').value; i.state='RESOLVED'; logEv(i,'RESOLVED_BY_REPORTER'); closeSheet(); render(); toast('Closed according to the reporter.'); },
+  saveFlag(d){ const i=inc(d.id); i.flags=(i.flags||0)+1; logEv(i,'FLAG'); closeSheet(); render(); toast('Flag signed and shared with the group.'); },
+  saveClarify(d){ const i=inc(d.id); if(!$('#ct').value.trim()){ $('#ct').focus(); return;} i.wit++; logEv(i,'WITNESS_CLARIFICATION'); closeSheet(); render(); toast('Clarification signed. Original report is unchanged.'); },
+  assessFor(d){ const i=inc(d.id); setTab('haz'); toast('Add waypoints toward '+(i.loc&&i.loc!=='Unknown'?i.loc:'the report')+', then tap Assess.'); },
+  visOk(){ closeSheet(); S.noticeConn='Discoverable for 120 seconds. Now pair from the other phone.'; render(); toast('Visible for 120 s'); },
+  btSettings(){ S.noticeConn='Opened Android Bluetooth settings. Pair the other phone, then come back to step 3.'; render(); toast('Opens Android Bluetooth settings'); },
+  stopShare(){ S.peers.forEach(p=>{p.state='DISCONNECTED';}); S.noticeConn='Sharing stopped. All radio sockets closed and reconnect attempts halted.'; render(); toast('Sharing stopped. Radios freed.'); },
+  connect(d){
+    closeSheet();
+    if(S.peers.filter(p=>p.state==='CONNECTED').length>=4){ toast('4 of 4 peers are already connected.'); return; }
+    let p=S.peers.find(x=>x.mac===d.mac);
+    if(!p){ p={name:d.name,mac:d.mac,state:'CONNECTING',key:hash(d.mac).slice(0,12),sent:0,recv:0}; S.peers.push(p); } else { p.state='CONNECTING'; }
+    S.noticeConn='Connecting to '+d.name+'…'; render();
+    setTimeout(()=>{ p.state='CONNECTED'; S.noticeConn='Connected to '+d.name+'. Encrypted RFCOMM link is up.'; render(); toast(d.name+' connected'); },1600);
+  },
+  saveHaz(d){
+    const desc=$('#hd').value.trim(); if(!desc){ $('#hd').focus(); return; }
+    const lat=parseFloat($('#hla').value), lon=parseFloat($('#hlo').value); const num=(v,def)=>{const n=parseFloat(v);return isNaN(n)?def:n;};
+    const has=!isNaN(lat)&&!isNaN(lon);
+    if(d.id){ const h=haz(d.id); h.desc=desc; h.kind=$('#hk').value; h.sev=$('#hs').value; h.rad=num($('#hr').value,h.rad); h.unc=num($('#hu').value,h.unc); if(has){h.lat=lat;h.lon=lon;} h.ageMin=0; }
+    else { S.haz.unshift({id:'hz_'+Math.random().toString(16).slice(2,5),by:S.me,desc,kind:$('#hk').value,sev:$('#hs').value,lat:has?lat:19.0715,lon:has?lon:72.8815,unc:num($('#hu').value,100),rad:num($('#hr').value,50),src:has&&S.lastFix?'GPS':'MANUAL',fixAge:has&&S.lastFix?3:null,ageMin:num($('#ha').value,0),claims:[]}); if(!has) setTimeout(()=>toast('No coordinates — placed at a default point with wide uncertainty.'),300); }
+    S.lastFix=false; closeSheet(); render(); toast('Observation saved and shared.');
+  },
+  saveClear(d){ const h=haz(d.id); const t=$('#cl').value.trim(); if(!t){ $('#cl').focus(); return;} h.claims.push({by:S.me,txt:t,t:nowT()}); closeSheet(); render(); toast('Claim recorded. The hazard zone stays in every assessment.'); },
+  fillFix(){ $('#hla').value='19.0724'; $('#hlo').value='72.8809'; $('#hu').value='12'; S.lastFix=true; toast('Demo fix: ±12 m. A real phone reads GPS here.'); },
+  useFix(){ const lines=S.pathA.split('\n'); lines[0]='19.0700,72.8780,12'; S.pathA=lines.join('\n'); $('#pathA').value=S.pathA; $('#gpsLbl').textContent='Current origin: fresh device fix, ±12 m, age 3 s (demo).'; toast('First waypoint set from a fresh fix.'); },
+  doAssess,
+  saveLocal(){
+    const t=$('#lt'); if(!t) return; const v=t.value.trim(); if(!v){ t.focus(); toast('Write what happened first.'); return; }
+    S.local.unshift({id:Date.now(),text:v,loc:$('#ll').value.trim()||'Unknown',urg:(document.querySelector('input[name=lu]:checked')||{}).value||'MEDIUM',st:'NEW'}); render(); content.scrollTop=0; toast('Saved on this phone only. Not shared.');
+  },
+  locAct(d){ const l=S.local.find(x=>String(x.id)===d.id); l.st=d.v; render(); },
+  simDrop(){ const p=S.peers.find(x=>x.state==='CONNECTED'); if(!p){ toast('No connected link to drop.'); return;} p.state='RECONNECTING'; p.backoff=8; p.try=1; render(); toast(p.name+' link lost. Retrying with backoff.'); },
+  simAck(){ const i=S.inc.find(x=>!x.acks.length); if(!i){ toast('Every report already has a storage receipt.'); return;} i.acks.push(hash(i.id).slice(0,8)); render(); toast('A peer stored '+i.id+' — receipt only.'); },
+  simConflict(){ const i=inc('ev_7a1c'); if(i.state==='CONFLICT'){ i.state=S.prevConflict||'OPEN'; } else { S.prevConflict=i.state; i.state='CONFLICT'; } render(); },
+  simCap(){ const i=inc('ev_b2e4'); if(i.state==='CAPACITY'){ i.state=S.prevCap||'ASSIGNED'; } else { S.prevCap=i.state; i.state='CAPACITY'; } render(); },
+  simEngine(){ S.engineOk=!S.engineOk; setTab('loc'); },
+  reset(){ closeSheet(); const me=S.me, t=S.tab; seed(); S.me=me; S.tab=t; render(); toast('Demo reset'); },
+  galTheme(d){ document.getElementById('galWrap').classList.toggle('sunc',d.v==='sun'); }
+};
+document.addEventListener('click',e=>{ const el=e.target.closest('[data-act]'); if(!el) return; const f=ACT[el.dataset.act]; if(f) f(el.dataset,el); });
+document.addEventListener('input',e=>{ const k=e.target.dataset&&e.target.dataset.bind; if(k) S[k]=e.target.value; });
+
+/* mesh timer: backoff countdown */
+setInterval(()=>{
+  let ch=false;
+  S.peers.forEach(p=>{ if(p.state==='RECONNECTING'){ p.backoff--; ch=true; if(p.backoff<=0){ p.try++; if(p.try>=3){ p.state='CONNECTED'; toast(p.name+' reconnected'); } else if(p.try>5){ p.state='DISCONNECTED'; } else p.backoff=8; } } });
+  if(ch && S.tab==='hub' && !scrim.classList.contains('on')) render();
+},1000);
+setInterval(()=>{ const d=new Date(); $('#clock').textContent=d.toTimeString().slice(0,5); },5000); $('#clock').textContent=new Date().toTimeString().slice(0,5);
+
+/* ---------- Design system builders ---------- */
+const lum=h=>{const c=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255).map(v=>v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4));return .2126*c[0]+.7152*c[1]+.0722*c[2];};
+const cr=(a,b)=>{const x=lum(a),y=lum(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05);};
+function buildDS(){
+  const T=[
+    ['Background','#121212','App background. Near-black, not pure black (less halation, OLED friendly).','#F2F2F2'],
+    ['Surface','#1E1E1E','Cards, sheets. Elevation = lighter, not shadowed.','#F2F2F2'],
+    ['Border','#2C2C2C','Hairlines between surfaces.','#F2F2F2'],
+    ['Safety Amber','#FFB300','Primary accent, primary CTA, focus. 10:1 on background.','#1A1200'],
+    ['Critical','#D32F2F','CRITICAL urgency, stop, blocked. Fill with white text; as text use #FF9A92.','#FFFFFF'],
+    ['High','#F57C00','HIGH urgency, assigned. As text use #FFB74D.','#1A0F00'],
+    ['Medium','#FFA000','MEDIUM urgency, caution. As text use #FFD54F.','#1A1200'],
+    ['Low / Info','#1976D2','LOW urgency, open, stored receipt. As text use #90CAF9.','#FFFFFF'],
+    ['Connected','#388E3C','Connected, resolved, no-known-hazard (unverified). As text #81C784.','#FFFFFF'],
+    ['Text high','#F2F2F2','Primary text — 15:1 on background.','#121212'],
+    ['Text mid','#C2C2C2','Secondary text.','#121212'],
+    ['Text low','#9A9A9A','Disclaimers, provenance. Keep ≥ 5:1 on #1E1E1E.','#121212']
+  ];
+  $('#swatches').innerHTML=T.map(([n,h,u,fg])=>{
+    const onBg=cr(h,'#121212'), onSurf=cr(h,'#1E1E1E'), fgc=cr(fg,h);
+    const pass=x=>x>=4.5?`<span class="pass">${x.toFixed(1)}:1 ✓</span>`:`<span class="fail">${x.toFixed(1)}:1 ✕ (fill only)</span>`;
+    return `<div class="sw"><div class="chip" style="background:${h};color:${fg}">${h}</div><div class="inf"><b>${n}</b>${u}<div style="margin-top:6px">As text on #1E1E1E: ${pass(onSurf)}<br>Label on this fill: ${pass(fgc)}</div></div></div>`;
+  }).join('');
+  const comp=`
+   <div class="lbl">Buttons</div><div class="stack" style="margin-bottom:14px">
+   <button class="btn pri">Primary — New report</button><button class="btn sec">Secondary — Shared hazards</button><button class="btn ter">Tertiary — Previous local-only reports</button><button class="btn dng">■ Stop sharing</button><button class="btn pri" disabled>Disabled — nothing to send</button></div>
+   <div class="lbl">Urgency</div><div class="wrap-row" style="margin-bottom:14px">${Object.keys(URG).map(urgBadge).join('')}</div>
+   <div class="lbl">Input</div><div class="fld"><label>Location / landmark (manual, unverified)</label><input class="in" value="Near the school gate"><div class="hlp">Max 256 characters</div></div>
+   <div class="lbl">Notice</div><div class="notice"><b>You select urgency.</b> The app does not diagnose or verify the emergency.</div>
+   <div class="lbl" style="margin-top:14px">Code card</div><div class="code-card"><div class="xs">Private arrival code</div><div class="c">849201</div></div>`;
+  $('#compBtns').innerHTML=comp; $('#compBtnsSun').innerHTML=comp;
+}
+function buildGallery(){
+  const sect=(t,arr)=>`<div class="lbl" style="margin:18px 0 8px">${t}</div><div class="stack" style="gap:8px">${arr.join('')}</div>`;
+  $('#gallery').innerHTML=
+    sect('Incident lifecycle',Object.keys(LIFE).map(k=>lifeBadge(k,{outcome:'need met, help received'}))) +
+    sect('Urgency',[`<div class="wrap-row">${Object.keys(URG).map(urgBadge).join('')}</div>`]) +
+    sect('Peer connection',Object.keys(PEERST).map(k=>{const m=PEERST[k];return badge(m.c,m.ic,m.t+(k==='RECONNECTING'?' (backoff 12s, try 2/5)':''));})) +
+    sect('Path verdicts',['CLEAR','UNCERTAIN','CAUTION_HAZ','CAPABILITY','HOLD','DETOUR'].map(k=>{const m=VERD[k];return badge(m.c,m.ic,m.t);})) +
+    sect('Hazard severity',Object.keys(SEV).map(k=>{const m=SEV[k];return badge(m.c,m.ic,m.t);})) +
+    sect('Delivery provenance',[`<div class="prov"><span class="d"></span><span>Radio sent — awaiting storage receipt from peer device</span></div>`,`<div class="prov ok"><span class="d"></span><span>Storage acknowledged by 2 peer device(s) [9f86d081, 2c26b46b]; storage receipt only, not consent or rescue</span></div>`]) +
+    sect('Engine',[badge('green','●','Rust Native Engine: READY'),badge('red','✕','Rust Native Engine: FAILED')]) +
+    sect('Local triage',[badge('blue','○','NEW'),badge('orange','◑','ACCEPTED (simulated)'),badge('gray','✕','DECLINED'),badge('green','✓','ARRIVED (simulated)')]);
+}
+function buildLife(){
+  const order=['OPEN','VOLUNTEER','ASSIGNED','CLAIMED','CONFIRMED','HELP','RESOLVED'];
+  const who={OPEN:'Reporter posts',VOLUNTEER:'Other phone offers',ASSIGNED:'Reporter selects',CLAIMED:'Responder enters code',CONFIRMED:'Reporter confirms',HELP:'Responder states',RESOLVED:'Reporter closes'};
+  $('#lifeFlow').innerHTML=`<div class="phone-like" style="--bg:#121212;--surface:#1E1E1E;--text:#F2F2F2;--text2:#C2C2C2;--text3:#9A9A9A;--red:211,47,47;--orange:245,124,0;--amberc:255,179,0;--blue:25,118,210;--green:56,142,60;--purple:123,31,162;--teal:0,137,123;--cyan:0,172,193;--gray:117,117,117;--red-t:#FF9A92;--orange-t:#FFB74D;--amberc-t:#FFD54F;--blue-t:#90CAF9;--green-t:#81C784;--purple-t:#D8A0E6;--teal-t:#80CBC4;--cyan-t:#80DEEA;--gray-t:#C4C4C4;--a-bg:.17;--a-b:.6;font-size:15px;color:var(--text);font-family:var(--font)"><div style="display:grid;gap:10px">${order.map((k,j)=>`<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><span style="width:26px;height:26px;border-radius:50%;background:#FFB300;color:#1a1200;display:grid;place-items:center;font-weight:700;font-size:13px">${j+1}</span><span style="min-width:170px;font-weight:700">${who[k]}</span>${lifeBadge(k,{outcome:'need met'})}</div>`).join('')}<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:6px"><span style="width:26px;height:26px"></span><span style="min-width:170px;font-weight:700;color:var(--red-t)">Side states</span>${lifeBadge('CONFLICT')}${lifeBadge('CAPACITY')}</div></div></div>`;
+}
+const REFS=[
+ ['Briar — style guide & user research','briarproject.org/styleguide · code.briarproject.org issue #2385',['Offline-first','Mesh'],'Briar\'s own team wrote that users confuse offline and online behaviour and proposed a stronger UX split plus onboarding. They also noted people expect both sides to scan QR codes.','Persistent “Research Network / foreground mesh” banner; device-key card meant to be compared in person; plain explanation that receipts are not delivery.'],
+ ['Meshtastic Android & community clients','github.com/meshtastic/Meshtastic-Android · LimitlezzOS · MeshAnd',['Mesh','Status'],'Node lists with SNR colour-coding, last-heard, battery; message states shown as sending / delivered / failed; “GPS not updating” warnings; a search box for long node lists; outdoor-legible text; light/dark/follow-phone theme.','Peer cards with state + counters; fix-age and observation-age on every hazard; Sunlight theme; three delivery states in plain words.'],
+ ['RAPIDA UI — trauma-informed design system (Festa × UNDP)','rapida-main-6sutvc.laravel.cloud/rapida-ui',['Crisis','Design system'],'Map-first home, floating report action, offline-queue sync molecule, 3-option critical tap for damage classification, a “dignity moment” confirmation, Safe Exit in the header, report version history, language switcher.','Single bottom-pinned primary CTA; sync/provenance line on every card; signed history that never overwrites; calm, blameless confirmation toasts.'],
+ ['Intersec — UX tips for disaster applications','intersec.com/blog/top-ux-design-tips-for-disaster-management-applications',['Crisis','Alerting'],'Reduce immediately visible elements so each click is a “confident click”; keep help text concise; strategic colour (red = not live, blue = floods); confirmation before sending; consistent components.','Evidence and history behind “Explain”; flood hazards in blue; preview-before-send; one component vocabulary across all three screens.'],
+ ['Life and Death Design (K. Swindler) — via Built In','builtin.com/design-ux/life-and-death-design',['Stress','Typography'],'Full-width bottom buttons reachable with either thumb; verb-first labels; open, generously spaced letterforms; run a contrast checker; break complex info into chunks and slide-outs.','52dp full-width buttons in the thumb zone; Atkinson Hyperlegible; verb-first copy; sheets instead of long pages.'],
+ ['Material Design dark theme guidance','m2.material.io/design/color/dark-theme',['Accessibility','Dark'],'Use #121212 not black; desaturate accents; keep body text ≥ 4.5:1 on every elevation surface; don\'t convey information by colour alone.','Token set with live contrast table; every badge carries a glyph and words; tonal elevation instead of shadows.'],
+ ['FEMA mobile app (digital.gov case study)','digital.gov/2016/01/28/how-fema-delivers-anytime-anywhere-information-during-disasters',['Public alerting','Maps'],'Disaster Reporter crowdsourced photos on a numbered-marker map with screening for personal information; shelter lists; single consistent navigation menu in the 2022 redesign.','Three-destination bottom nav; hazard feed as claims, with a reminder never to include identifying details in free text.'],
+ ['Ushahidi and crisis-mapping research (MIS Quarterly 2025; MIT Tech Review)','researchconnect.buffalo.edu · technologyreview.com',['Crowd reports','Verification'],'Crowd-sourced reports vary in accuracy and duplicate each other; research on categorising victim messages into actionable reports stresses structured templates.','“Claims, not verified facts” labelling; structured kind/severity dropdowns; clearance claims separate from the original record.'],
+ ['Bridgefy & the Root-Net concept paper','alchemistaccelerator.com blog · github.com user-attachments Off-Grid Mesh Network Project Idea',['Mesh','Security'],'Bridgefy popularised ~100 m Bluetooth hop messaging but was analysed for security flaws; the Root-Net paper argues for QR/in-person trust and stress-aware UX in disasters.','Plain statement that relays see plaintext; in-person code exchange as the consent step; no claim of anonymity or verification.']
+];
+function buildRefs(){
+  $('#refs').innerHTML=REFS.map(r=>`<div class="card-p ref"><div>${r[2].map(t=>`<span class="tag">${t}</span>`).join('')}</div><h5>${r[0]}</h5><div class="src">${r[1]}</div><div class="tk"><b>Learned</b> — ${r[3]}</div><div class="tk"><b>Applied here</b> — ${r[4]}</div></div>`).join('');
+}
+
+/* ---------- boot ---------- */
+render(false);
+</script>
+</body>
+</html>

@@ -32,7 +32,8 @@ class IntegratedAppTest {
                     scenario.onActivity { activity ->
                         val background = activity.getColor(R.color.card_background)
                         val foreground = activity.findViewById<EditText>(R.id.editIncidentText).currentTextColor
-                        readable = background == 0xFF242424.toInt() && ColorUtils.calculateContrast(foreground, background) >= 4.5
+                        val night = activity.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK == android.content.res.Configuration.UI_MODE_NIGHT_YES
+                        readable = night && ColorUtils.calculateContrast(foreground, background) >= 4.5
                     }
                     if (!readable) SystemClock.sleep(100)
                 }

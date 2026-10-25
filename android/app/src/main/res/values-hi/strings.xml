@@ -1,9 +1,9 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_launcher_name">आपातकालीन नेटवर्क स्थानीय</string>
+    <string name="app_launcher_name">आपातकालीन नेटवर्क</string>
     <string name="app_name">आपातकालीन नेटवर्क</string>
     <string name="tagline">स्थानीय आपदा समन्वय प्रोटोटाइप</string>
-    <string name="prototype_disclaimer">अनुसंधान प्रोटोटाइप। रिपोर्ट केवल इस फ़ोन पर रहती हैं। रेडियो और दूरस्थ सहायता अभी जुड़े नहीं हैं।</string>
+    <string name="prototype_disclaimer">स्थानीय नोटबुक · इस स्क्रीन की रिपोर्ट केवल इस फ़ोन पर रहती हैं। अनुमति दिए ब्लूटूथ साझाकरण के लिए समूह खोलें।</string>
     <string name="report_incident_title">आपातकाल रिपोर्ट दर्ज करें</string>
     <string name="incident_text_hint">आपातकाल का विवरण</string>
     <string name="location_hint">स्थान या पहचान</string>

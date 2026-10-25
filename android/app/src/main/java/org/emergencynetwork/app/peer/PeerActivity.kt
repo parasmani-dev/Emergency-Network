@@ -14,6 +14,7 @@ import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import org.emergencynetwork.app.MainActivity
 import org.emergencynetwork.app.R
+import org.emergencynetwork.app.ui.NetworkUi
 import org.emergencynetwork.app.nativecore.NativeCore
 import org.emergencynetwork.app.hazards.HazardActivity
 import org.emergencynetwork.app.hazards.HazardBridge
@@ -28,40 +29,53 @@ class PeerActivity:AppCompatActivity() {
     private lateinit var connection:TextView
     private lateinit var identity:TextView
     private var working=false
+    private lateinit var summary:TextView
+    private lateinit var peersContainer:LinearLayout
+    private val expandedReports=mutableSetOf<String>()
     private fun t(en:String,hi:String)=if(resources.configuration.locales[0].language=="hi")hi else en
-    private fun column()=LinearLayout(this).apply {orientation=LinearLayout.VERTICAL;setPadding(24,16,24,16)}
-    private fun label(parent:LinearLayout,text:String,size:Float=16f)=TextView(this).also {
-        it.text=text;it.textSize=size;it.setTextColor(getColor(R.color.on_surface));it.setPadding(0,12,0,12);it.setTextIsSelectable(true);parent.addView(it)
-    }
-    private fun button(parent:LinearLayout,text:String,action:()->Unit)=Button(this).also {it.text=text;parent.addView(it);it.setOnClickListener{action()}}
+    private fun column()=LinearLayout(this).apply {orientation=LinearLayout.VERTICAL;setPadding(NetworkUi.dp(this@PeerActivity,16),NetworkUi.dp(this@PeerActivity,8),NetworkUi.dp(this@PeerActivity,16),NetworkUi.dp(this@PeerActivity,8))}
+    private fun label(parent:LinearLayout,text:String,size:Float=16f)=NetworkUi.text(this,text,size).also {it.setTextIsSelectable(true);parent.addView(it)}
+    private fun button(parent:LinearLayout,text:String,action:()->Unit)=NetworkUi.button(this,parent,text,action=action)
     private fun notice(message:String){if(!isDestroyed)Toast.makeText(this,message,Toast.LENGTH_LONG).show()}
     override fun onCreate(state:Bundle?) {
         super.onCreate(state)
-        val scroll=ScrollView(this);val root=column();scroll.addView(root);setContentView(scroll)
-        label(root,t("Emergency Network · Bluetooth","आपातकालीन नेटवर्क · ब्लूटूथ"),24f)
-        label(root,t("Research build. Foreground sharing only. Keep this screen open while sharing. Only share fictional test data with phones you trust. Connected group members can read the reports and signed history; there is no end-to-end relay encryption yet.","परीक्षण ऐप। केवल फ़ोरग्राउंड साझाकरण। साझा करते समय यह स्क्रीन खुली रखें। केवल भरोसेमंद फ़ोन से काल्पनिक रिपोर्ट साझा करें। जुड़े समूह में रिपोर्ट और इतिहास पढ़ा जा सकता है; रिले एन्क्रिप्शन अभी नहीं है।"),14f)
-        identity=label(root,t("Loading device identity…","डिवाइस पहचान लोड हो रही है…"),12f)
-        connection=label(root,t("Bluetooth sharing stopped. Reports are queued locally.","ब्लूटूथ साझाकरण बंद है। रिपोर्ट इस फ़ोन पर सहेजी जाएँगी।"))
-        button(root,t("1 · Pair phones in Bluetooth settings","1 · सेटिंग्स में फ़ोन पेयर करें")){startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS))}
-        button(root,t("2 · Start / allow Bluetooth sharing","2 · ब्लूटूथ साझाकरण शुरू करें")){startSharing()}
-        button(root,t("3 · Connect a paired phone","3 · पेयर किए फ़ोन से जुड़ें")){choosePeer()}
-        button(root,t("Stop sharing","साझाकरण बंद करें")){peers?.close();peers=null;connection.text=t("Stopped. History is retained; reconnect to sync.","बंद। इतिहास सुरक्षित है; सिंक करने के लिए फिर जुड़ें।");render()}
-        button(root,t("New report for the connected group","जुड़े समूह के लिए नई रिपोर्ट")){reportDialog()}
-        button(root,t("Shared hazards and proposed paths","साझा खतरे और प्रस्तावित रास्ते")){startActivity(Intent(this,HazardActivity::class.java))}
-        button(root,t("Previous local-only reports (not shared)","पुरानी स्थानीय रिपोर्ट (साझा नहीं)")){startActivity(Intent(this,MainActivity::class.java))}
-        label(root,t("Shared incident timeline","साझा घटना का इतिहास"),22f)
-        list=column();root.addView(list)
+        val scroll=ScrollView(this);val root=column();scroll.addView(root)
+        NetworkUi.notice(this,root,t("Research build · Keep the app open while sharing. Group members can read reports. Receipt ≠ rescue.","परीक्षण ऐप · साझा करते समय ऐप खुला रखें। समूह रिपोर्ट पढ़ सकता है। प्राप्ति ≠ बचाव।"))
+        val network=NetworkUi.card(this,root)
+        NetworkUi.badge(this,network,t("BLUETOOTH · APPROVED PHONES ONLY","ब्लूटूथ · केवल अनुमति दिए फ़ोन"))
+        connection=label(network,t("Bluetooth sharing stopped. Reports are queued locally.","ब्लूटूथ साझाकरण बंद है। रिपोर्ट इस फ़ोन पर सहेजी जाएँगी।"))
+        button(network,t("Connect phones / manage sharing","फ़ोन जोड़ें / साझाकरण प्रबंधित करें")){connectionDialog()}
+        val peersDisclosure=NetworkUi.disclosure(this,network,t("Direct peer connections","सीधे जुड़े फ़ोन"),false)
+        peersContainer=NetworkUi.column(this);peersDisclosure.addView(peersContainer)
+        val identityPanel=NetworkUi.disclosure(this,network,t("Device identity & privacy","डिवाइस पहचान और गोपनीयता"))
+        identity=label(identityPanel,t("Loading device identity…","डिवाइस पहचान लोड हो रही है…"),12f)
+        label(identityPanel,t("Compare the device key in person. Keys do not verify identity or qualifications. No end-to-end relay encryption yet. Use fictional test data only.","डिवाइस कुंजी सामने मिलाएँ। कुंजी पहचान या योग्यता साबित नहीं करती। रिले एन्क्रिप्शन अभी नहीं है। केवल काल्पनिक परीक्षण डेटा इस्तेमाल करें।"),13f)
+        label(root,t("Shared reports","साझा रिपोर्ट"),22f)
+        summary=label(root,t("Loading saved reports…","सहेजी रिपोर्ट लोड हो रही हैं…"),13f)
+        list=NetworkUi.column(this);root.addView(list)
+        NetworkUi.shell(this,t("Your community, connected","आपका समूह, एक साथ"),t("Offline help • Human decisions • Shared evidence","ऑफलाइन मदद • मानवीय निर्णय • साझा प्रमाण"),0,scroll,
+            t("New report for the connected group","जुड़े समूह के लिए नई रिपोर्ट") to {reportDialog()})
         worker.execute {
             try {
                 NativeCore.selfTest(filesDir)
                 val loaded=PeerSession(applicationContext)
                 loaded.changed={HazardBridge.changed();runOnUiThread{if(!isDestroyed)render()}}
-                loaded.meshOutgoing={event,sourceAddr->peers?.broadcast(event,excludeAddress=sourceAddr)}
                 loaded.outgoing={peers?.broadcast(it)}
+                loaded.meshOutgoing={event,source->peers?.broadcast(event,source)}
                 runOnUiThread {if(!isDestroyed){session=loaded;HazardBridge.attach(loaded);identity.text=t("This device key (compare in person):\n","इस डिवाइस की कुंजी (सामने मिलाएँ):\n")+loaded.signer.actor;render()}}
             }catch(e:Exception){runOnUiThread{connection.text=t("History/identity could not load. Existing data is preserved. ","इतिहास/पहचान लोड नहीं हुई। पुराना डेटा सुरक्षित है। ")+e.message}}
              catch(_:LinkageError){runOnUiThread{connection.text=t("Native library unavailable. Actions disabled.","नेटिव लाइब्रेरी उपलब्ध नहीं। कार्रवाई बंद है।")}}
         }
+    }
+    private fun connectionDialog() {
+        val body=column()
+        label(body,t("On both phones: pair in Android settings, start sharing, then connect and approve. Keep both apps open.","दोनों फ़ोन पर: एंड्रॉइड सेटिंग्स में पेयर करें, साझाकरण शुरू करें, फिर जुड़ें और अनुमति दें। दोनों ऐप खुले रखें।"),14f)
+        button(body,t("1 · Pair phones in Bluetooth settings","1 · सेटिंग्स में फ़ोन पेयर करें")){startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS))}
+        button(body,t("2 · Start / allow Bluetooth sharing","2 · ब्लूटूथ साझाकरण शुरू करें")){startSharing()}
+        button(body,t("3 · Connect a paired phone","3 · पेयर किए फ़ोन से जुड़ें")){choosePeer()}
+        button(body,t("Stop sharing","साझाकरण बंद करें")){peers?.close();peers=null;connection.text=t("Stopped. History is retained; reconnect to sync.","बंद। इतिहास सुरक्षित है; सिंक करने के लिए फिर जुड़ें।")}
+        val scroll=ScrollView(this);scroll.addView(body)
+        AlertDialog.Builder(this).setTitle(t("Connect nearby phones","पास के फ़ोन जोड़ें")).setView(scroll).setPositiveButton(t("Done","हो गया"),null).show()
     }
     private fun action(announce:Boolean=true,block:()->Unit) {
         if(session==null || working){notice(t("Wait for the current action to finish.","वर्तमान कार्रवाई पूरी होने दें।"));return}
@@ -80,16 +94,16 @@ class PeerActivity:AppCompatActivity() {
         if(adapter==null){notice(t("This device has no Bluetooth adapter.","इस डिवाइस में ब्लूटूथ नहीं है।"));return}
         if(!adapter.isEnabled){notice(t("Turn Bluetooth on in settings, then tap Start again.","सेटिंग्स में ब्लूटूथ चालू करें, फिर शुरू करें।"));startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS));return}
         try {
-            val network=BluetoothPeers(adapter,{session!!.snapshot()},
-                {event,sourceAddr->session!!.receive(event,sourceAddr)},
-                {message->runOnUiThread{if(!isDestroyed){connection.text=message;render()}}},
+            val network=BluetoothPeers(adapter,{session!!.snapshot()},{event,source->session!!.receive(event,source)},
+                {message->runOnUiThread{if(!isDestroyed){connection.text=message;renderPeers()}}},
                 {device,reply->runOnUiThread {
                     if(isDestroyed)reply(false) else AlertDialog.Builder(this)
                         .setTitle(t("Allow this paired phone?","इस पेयर किए फ़ोन को अनुमति दें?"))
                         .setMessage("${device.name?:"Paired phone"}\n${device.address}\n"+t("All group reports and history will be shared. Compare device key fingerprints in person. Pairing is not proof of identity or credentials.","समूह की सभी रिपोर्ट और इतिहास साझा होंगे। डिवाइस कुंजियाँ सामने मिलाएँ। पेयरिंग पहचान या योग्यता का प्रमाण नहीं है।"))
                         .setPositiveButton(t("Allow group sharing","समूह साझाकरण की अनुमति")){_,_->reply(true)}
                         .setNegativeButton(t("Reject","अस्वीकार")){_,_->reply(false)}.setOnCancelListener{reply(false)}.show()
-                }})
+                }},
+                createHandshake={session?.signer?.event("WITNESS",session!!.signer.actor,session!!.signer.actor,"PEER_IDENTITY")})
             peers=network;network.start()
         }catch(e:Exception){peers?.close();peers=null;notice(e.message?:"Bluetooth failed")}
     }
@@ -138,7 +152,7 @@ class PeerActivity:AppCompatActivity() {
             }
         }
         label(body,t("You select urgency. The app does not diagnose or verify the emergency. Approved connected group members receive the report.","गंभीरता आप चुनते हैं। ऐप निदान या घटना की पुष्टि नहीं करता। अनुमति दिए समूह को रिपोर्ट मिलेगी।"),14f)
-        AlertDialog.Builder(this).setTitle(t("Report a need","मदद की रिपोर्ट" )).setView(body)
+        AlertDialog.Builder(this).setTitle(t("Report a need","मदद की रिपोर्ट" )).setView(ScrollView(this).apply{addView(body)})
             .setPositiveButton(t("Save and share","सहेजें और साझा करें")){_,_->
                 val raw=text.text.toString();val place=location.text.toString();val level=levels[urgency.selectedItemPosition]
                 action {require(raw.isNotBlank());NativeCore.analyze(raw,filesDir);session!!.publish("REPORT",text=raw,detail=place,level=level)}
@@ -150,41 +164,58 @@ class PeerActivity:AppCompatActivity() {
             .setPositiveButton(t("Confirm","पुष्टि")){_,_->val value=field.text.toString();action{require(value.isNotBlank());submit(value)}}
             .setNegativeButton(t("Cancel","रद्द"),null).show()
     }
-    private fun render() {
-        val s=session?:return
-        list.removeAllViews()
-
-        val peerList = peers?.peersList() ?: emptyList()
-        if (peerList.isNotEmpty()) {
-            val connectedCount = peerList.count { it.state == PeerLinkState.CONNECTED }
-            label(list, t("Direct Bluetooth Peers ($connectedCount/4 connected):", "सीधे जुड़े ब्लूटूथ फ़ोन ($connectedCount/4 जुड़े):"), 18f)
-            peerList.forEach { p ->
-                val pCard = column()
-                pCard.setBackgroundColor(getColor(R.color.card_background))
-                list.addView(pCard)
-                val stateStr = when(p.state) {
-                    PeerLinkState.CONNECTED -> t("CONNECTED", "जुड़ा हुआ")
-                    PeerLinkState.CONNECTING -> t("CONNECTING…", "जुड़ रहा है…")
-                    PeerLinkState.RECONNECTING -> t("RECONNECTING (backoff ${p.nextRetrySec}s, try ${p.reconnectAttempt}/5)", "पुनः प्रयास (${p.nextRetrySec}s, प्रयास ${p.reconnectAttempt}/5)")
-                    PeerLinkState.DISCONNECTED -> t("DISCONNECTED", "अलग हुआ")
+    private fun renderPeers() {
+        if(::peersContainer.isInitialized) {
+            peersContainer.removeAllViews()
+            val peerList = peers?.peersList() ?: emptyList()
+            if (peerList.isEmpty()) {
+                label(peersContainer, t("No active direct connections. Stored history retained.", "कोई सीधा कनेक्शन नहीं। सहेजा इतिहास सुरक्षित।"), 13f)
+            } else {
+                peerList.forEach { p ->
+                    val statusText = when (p.state) {
+                        PeerLinkState.CONNECTED -> t("CONNECTED", "सक्रिय")
+                        PeerLinkState.CONNECTING -> t("CONNECTING…", "जुड़ रहा है…")
+                        PeerLinkState.RECONNECTING -> t("RETRY IN ${p.nextRetrySec}s (${p.reconnectAttempt}/5)", "पुनः प्रयास ${p.nextRetrySec}s में (${p.reconnectAttempt}/5)")
+                        PeerLinkState.DISCONNECTED -> t("DISCONNECTED", "विच्छेदित")
+                    }
+                    val keyInfo = p.actor?.take(12)?.let { " · key $it" } ?: ""
+                    label(peersContainer, "• ${p.name.ifBlank { p.address }} · $statusText$keyInfo (↑${p.framesSent} ↓${p.framesReceived})", 13f)
                 }
-                label(pCard, "${p.name} · ${p.address} — $stateStr", 16f)
-                if (p.actor != null) label(pCard, t("Device key: ", "डिवाइस कुंजी: ") + p.actor.take(16) + "…", 12f)
-                label(pCard, t("Frames: sent ${p.framesSent} | received ${p.framesReceived}", "फ़्रेम: भेजा ${p.framesSent} | मिला ${p.framesReceived}"), 12f)
             }
         }
-
-        if(s.views().isEmpty())label(list,t("No shared reports yet. Create one, then connect another phone.","अभी साझा रिपोर्ट नहीं है। रिपोर्ट बनाएँ, फिर दूसरा फ़ोन जोड़ें।"))
-        s.views().reversed().forEach {view->
-            val card=column();card.setBackgroundColor(getColor(R.color.card_background));list.addView(card)
-            label(card,"${view.report.level} · ${view.report.text}",20f)
+    }
+    private fun render() {
+        val s=session?:return
+        renderPeers()
+        val views=s.views()
+        summary.text=t("${views.size} reports · ${views.count{it.outcomes.isEmpty()}} awaiting an outcome","${views.size} रिपोर्ट · ${views.count{it.outcomes.isEmpty()}} का परिणाम लंबित")
+        list.removeAllViews()
+        if(views.isEmpty()) {
+            val empty=NetworkUi.card(this,list)
+            label(empty,t("A little help starts here","मदद की शुरुआत यहाँ से"),22f)
+            label(empty,t("Connect a trusted phone, then share a test need. You decide when to volunteer; the app never dispatches you automatically.","भरोसेमंद फ़ोन जोड़ें, फिर परीक्षण ज़रूरत साझा करें। स्वयंसेवा का निर्णय आपका है; ऐप अपने आप नियुक्त नहीं करता।"),15f)
+        }
+        views.reversed().forEach {view->
+            val card=NetworkUi.card(this,list)
+            NetworkUi.badge(this,card,t("${view.report.level} · reporter-selected urgency","${view.report.level} · रिपोर्टर की चुनी गंभीरता"),view.report.level in setOf("HIGH","CRITICAL"))
+            label(card,view.report.text,21f)
             label(card,t("Location (unverified): ","स्थान (अप्रमाणित): ")+view.report.detail.ifBlank{t("Unknown","अज्ञात")})
             label(card,view.status)
             label(card,t("Delivery status: ","वितरण स्थिति: ")+view.deliveryStatus(),13f)
-            label(card,t("Why / evidence: ","क्यों / प्रमाण: ")+view.explanation(),14f)
-            label(card,t("Reported by device ","रिपोर्ट करने वाली डिवाइस ")+view.report.actor.take(12)+" · "+view.report.id.take(8),12f)
-            button(card,t("Explain parsing and show signed history","पार्सिंग समझें और हस्ताक्षर इतिहास देखें")){details(view)}
-            button(card,t("Assess hazards for a proposed path","प्रस्तावित रास्ते के खतरों का आकलन")){startActivity(Intent(this,HazardActivity::class.java).putExtra("incident",view.report.id))}
+            if(view.unsafe.isNotEmpty())NetworkUi.notice(this,card,t("Concern raised: ","चिंता दर्ज: ")+view.unsafe.last().text)
+            val more=NetworkUi.disclosure(this,card,t("Explain & more actions","समझें और अन्य विकल्प"),view.report.id in expandedReports)
+            val toggle=(more.parent as LinearLayout).getChildAt(0)
+            toggle.setOnClickListener {
+                more.visibility=if(more.visibility==android.view.View.VISIBLE)android.view.View.GONE else android.view.View.VISIBLE
+                val open=more.visibility==android.view.View.VISIBLE
+                if(open)expandedReports.add(view.report.id) else expandedReports.remove(view.report.id)
+                (toggle as Button).text=(if(open) "−  " else "+  ")+t("Explain & more actions","समझें और अन्य विकल्प")
+                toggle.contentDescription=toggle.text.toString()+if(open) t(", expanded",", खुला") else t(", collapsed",", बंद")
+            }
+            label(more,view.explanation(),14f)
+            label(more,t("Reported by device ","रिपोर्ट करने वाली डिवाइस ")+view.report.actor.take(12)+" · "+view.report.id.take(8),12f)
+            button(more,t("Explain parsing and show signed history","पार्सिंग समझें और हस्ताक्षर इतिहास देखें")){details(view)}
+            button(more,t("Assess hazards for a proposed path","प्रस्तावित रास्ते के खतरों का आकलन")){startActivity(Intent(this,HazardActivity::class.java).putExtra("incident",view.report.id))}
             val mine=s.signer.actor==view.report.actor
             if(!mine && view.assignments.isEmpty() && view.unsafe.isEmpty() && view.volunteers.none{it.actor==s.signer.actor}) {
                 button(card,t("Volunteer — state capability and reason","स्वयंसेवा — क्षमता और कारण बताएँ")){
@@ -210,7 +241,7 @@ class PeerActivity:AppCompatActivity() {
                     AlertDialog.Builder(this).setMessage(t("Confirm only if you personally see the assigned responder. This records your statement, not a verified rescue outcome.","केवल सामने नियुक्त व्यक्ति को देखकर पुष्टि करें। यह आपका बयान है, बचाव पूरा होने का प्रमाण नहीं।"))
                         .setPositiveButton(t("Confirm I see them","हाँ, सामने देख रहा हूँ")){_,_->action{s.confirm(view.report.id)}}.setNegativeButton(t("Cancel","रद्द"),null).show()
                 }
-            if(!mine && view.witnesses.none{it.actor==s.signer.actor})button(card,t("Add firsthand observation (not proof)","अपना प्रत्यक्ष अवलोकन जोड़ें (प्रमाण नहीं)")){
+            if(!mine && view.witnesses.none{it.actor==s.signer.actor})button(more,t("Add firsthand observation (not proof)","अपना प्रत्यक्ष अवलोकन जोड़ें (प्रमाण नहीं)")){
                 prompt(t("What did you personally observe?","आपने खुद क्या देखा?"),t("Observation and uncertainty","अवलोकन और अनिश्चितता")){s.publish("WITNESS",view.report.id,view.report.id,it)}
             }
             if(view.chosen?.actor==s.signer.actor && view.confirmations.isNotEmpty() && view.care.isEmpty())
@@ -222,7 +253,7 @@ class PeerActivity:AppCompatActivity() {
                 button(card,t("Need resolved — record reporter outcome","ज़रूरत पूरी — रिपोर्टर का परिणाम दर्ज करें")){
                     prompt(t("What need was resolved?","कौन सी ज़रूरत पूरी हुई?"),t("Your observed outcome; no medical diagnosis","आपने देखा परिणाम; चिकित्सा निदान नहीं")){s.resolve(view.report.id,it)}
                 }
-            button(card,t("Flag hazard / suspicious report","खतरा / संदिग्ध रिपोर्ट बताएँ")){
+            button(more,t("Flag hazard / suspicious report","खतरा / संदिग्ध रिपोर्ट बताएँ")){
                 prompt(t("State the concern","चिंता बताएँ"),t("What is unsafe or uncertain?","क्या असुरक्षित या अनिश्चित है?")){s.publish("UNSAFE",view.report.id,view.report.id,it)}
             }
         }
