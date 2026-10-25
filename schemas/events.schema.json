@@ -23,9 +23,8 @@
   "properties": {
     "protocol_version": {
       "type": "string",
-      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$",
-      "maxLength": 8,
-      "description": "Semantic protocol version, e.g. 0.1.0"
+      "const": "0.1.0",
+      "description": "Semantic protocol version, fixed to 0.1.0 for initial release"
     },
     "event_id": {
       "type": "string",
@@ -71,7 +70,8 @@
     "sequence_num": {
       "type": "integer",
       "minimum": 0,
-      "description": "Monotonic per-session sequence counter"
+      "maximum": 9223372036854775807,
+      "description": "Monotonic per-session sequence counter bounded to 2^63 - 1"
     },
     "time_record": {
       "$ref": "#/definitions/TimeRecord"
@@ -430,7 +430,12 @@
     },
     "HandoverPayload": {
       "type": "object",
-      "required": ["previous_responder_pubkey", "new_responder_pubkey", "handover_reason"],
+      "required": [
+        "previous_responder_pubkey",
+        "new_responder_pubkey",
+        "new_responder_accept_event_id",
+        "handover_reason"
+      ],
       "additionalProperties": false,
       "properties": {
         "previous_responder_pubkey": {
@@ -440,6 +445,11 @@
         "new_responder_pubkey": {
           "type": "string",
           "pattern": "^[0-9a-f]{64}$"
+        },
+        "new_responder_accept_event_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+          "description": "Explicit causal reference to new responder's independently signed accept event"
         },
         "handover_reason": {
           "type": "string",

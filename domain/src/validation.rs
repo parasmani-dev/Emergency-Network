@@ -1,8 +1,5 @@
 //! Structural validation for EventEnvelope and payloads.
 
-extern crate alloc;
-use alloc::format;
-use alloc::string::String;
 use thiserror::Error;
 
 use crate::constants::*;
@@ -12,6 +9,12 @@ use crate::types::*;
 pub enum ValidationError {
     #[error("Incompatible protocol version: expected {expected}, got {got}")]
     IncompatibleVersion { expected: &'static str, got: String },
+
+    #[error("Envelope byte size exceeds maximum review bound: {actual} > {max}")]
+    OversizedEnvelope { actual: usize, max: usize },
+
+    #[error("Sequence number exceeded maximum supported limit (2^63 - 1): {0}")]
+    SequenceNumberExceeded(u64),
 
     #[error("Invalid UUID format for field '{field}': {value}")]
     InvalidUuid { field: &'static str, value: String },
@@ -87,6 +90,17 @@ fn is_valid_hex(s: &str, expected_len: usize) -> bool {
     s.bytes().all(|b| b.is_ascii_hexdigit())
 }
 
+/// Early raw byte ceiling check before allocating JSON representation in memory.
+pub fn validate_event_bytes(raw_bytes: &[u8]) -> Result<(), ValidationError> {
+    if raw_bytes.len() > MAX_ENVELOPE_BYTES {
+        return Err(ValidationError::OversizedEnvelope {
+            actual: raw_bytes.len(),
+            max: MAX_ENVELOPE_BYTES,
+        });
+    }
+    Ok(())
+}
+
 /// Perform complete structural validation on an incoming EventEnvelope.
 pub fn validate_event_shape(envelope: &EventEnvelope) -> Result<(), ValidationError> {
     // 1. Version check
@@ -97,7 +111,12 @@ pub fn validate_event_shape(envelope: &EventEnvelope) -> Result<(), ValidationEr
         });
     }
 
-    // 2. UUID format checks
+    // 2. Sequence number bounds check (2^63 - 1 limit)
+    if envelope.sequence_num > MAX_SEQUENCE_NUM {
+        return Err(ValidationError::SequenceNumberExceeded(envelope.sequence_num));
+    }
+
+    // 3. UUID format checks
     if !is_valid_uuid(&envelope.event_id) {
         return Err(ValidationError::InvalidUuid {
             field: "event_id",
@@ -123,7 +142,7 @@ pub fn validate_event_shape(envelope: &EventEnvelope) -> Result<(), ValidationEr
         });
     }
 
-    // 3. Key and signature hex length checks
+    // 4. Key and signature hex length checks
     if !is_valid_hex(&envelope.sender_pubkey, PUBKEY_HEX_LEN) {
         return Err(ValidationError::InvalidHex {
             field: "sender_pubkey",
@@ -139,7 +158,7 @@ pub fn validate_event_shape(envelope: &EventEnvelope) -> Result<(), ValidationEr
         });
     }
 
-    // 4. Resource bounds
+    // 5. Resource bounds
     if envelope.ttl_hops > MAX_HOPS_TTL {
         return Err(ValidationError::TtlExceeded(envelope.ttl_hops));
     }
@@ -157,7 +176,7 @@ pub fn validate_event_shape(envelope: &EventEnvelope) -> Result<(), ValidationEr
         }
     }
 
-    // 5. Payload-specific structural checks
+    // 6. Payload-specific structural checks
     validate_payload(envelope.event_type, &envelope.payload)?;
 
     Ok(())
@@ -391,6 +410,12 @@ fn validate_payload(event_type: EventType, payload_val: &serde_json::Value) -> R
                     field: "new_responder_pubkey",
                     expected_len: PUBKEY_HEX_LEN,
                     actual_len: p.new_responder_pubkey.len(),
+                });
+            }
+            if !is_valid_uuid(&p.new_responder_accept_event_id) {
+                return Err(ValidationError::InvalidUuid {
+                    field: "new_responder_accept_event_id",
+                    value: p.new_responder_accept_event_id,
                 });
             }
         }

@@ -1,10 +1,10 @@
 # Domain Workstream Status (Complete Product Phases 1, 5, 7, 8 & 9)
 
-Status: ALL CONTRIBUTOR PRODUCT PHASES (1, 5, 7, 8, 9) IMPLEMENTED & TESTED  
+Status: ALL CONTRIBUTOR PRODUCT PHASES (1, 5, 7, 8, 9) IMPLEMENTED, COMPILING & TESTED  
 Branch: `team/domain`  
 Contract Version: `0.1.0`  
 Owner: Contributor  
-Reviewed with: Codex (`team/platform`)
+Reviewed with: Codex (`team/platform`) Checkpoint Review (`ca17759`)
 
 ---
 
@@ -12,39 +12,66 @@ Reviewed with: Codex (`team/platform`)
 
 | Phase | Artifacts & Modules | Status | Verification Evidence |
 |---|---|---|---|
-| **Phase 1: Protocol & Schemas** | `docs/protocol.md`, `docs/threat-model.md`, `docs/invariants.md`, `schemas/events.schema.json`, `test-vectors/valid/`, `test-vectors/invalid/`, `test-vectors/scenarios/` | IMPLEMENTED / TESTED | `python test-vectors/runner.py` ➔ 31/31 checks passed (0 errors) |
-| **Phase 5: Matching & Triage** | `docs/domain/MATCHING-POLICY.md`, `schemas/matching.schema.json`, `domain/src/matching/*`, `test-vectors/matching/*.json` | IMPLEMENTED / TESTED | `python test-vectors/matching_runner.py` ➔ 5/5 fixtures verified (0 errors) |
-| **Phase 7: Hazards & Routing** | `docs/domain/HAZARDS-AND-ROUTING-POLICY.md`, `schemas/hazards.schema.json`, `domain/src/hazards/*`, `test-vectors/hazards/*.json` | IMPLEMENTED / TESTED | `python test-vectors/hazard_runner.py` ➔ 5/5 fixtures verified (0 errors) |
-| **Phase 8: Claims & Explanations** | `docs/domain/CLAIMS-AND-EXPLANATIONS.md`, `schemas/claims.schema.json`, `domain/src/claims/*`, `domain/src/explanations/*`, `test-vectors/claims/*.json` | IMPLEMENTED / TESTED | `python test-vectors/claims_runner.py` ➔ 5/5 fixtures verified (0 errors) |
-| **Phase 9: Trust, Ingress & Abuse** | `docs/domain/TRUST-AND-ABUSE-POLICY.md`, `schemas/attacks.schema.json`, `domain/src/evidence/*`, `domain/src/abuse/*`, `test-vectors/attacks/*.json` | IMPLEMENTED / TESTED | `python test-vectors/attack_runner.py` ➔ 5/5 attack scenarios verified (0 errors) |
-| **Domain Standalone Crate** | `domain/Cargo.toml`, `domain/src/*`, `domain/tests/*` | IMPLEMENTED | Pure `no_std` Rust library containing all types, structural validation, invariant checks, matching, hazard routing, claim parsing, explanation generator, trust evaluation, and abuse filtering. Unit tests in `domain/tests/*.rs`. |
-| **Shared Contracts & Open Issues** | `docs/domain/OPEN-QUESTIONS.md` | IMPLEMENTED | Open decisions on wire serialization, canonical signatures, FFI/UniFFI boundary for Codex review |
+| **Phase 1: Protocol & Schemas** | `docs/protocol.md`, `docs/threat-model.md`, `docs/invariants.md`, `schemas/events.schema.json`, `test-vectors/valid/`, `test-vectors/invalid/`, `test-vectors/scenarios/` | IMPLEMENTED / TESTED | `python test-vectors/runner.py` ➔ **40/40 checks passed** (0 errors)<br>- 16 valid vectors (all <= 2048 bytes)<br>- 12 invalid vectors properly rejected<br>- 6 scenario structural validation checks<br>- 6 schema vs Rust parity probes |
+| **Phase 5: Matching & Triage** | `docs/domain/MATCHING-POLICY.md`, `schemas/matching.schema.json`, `domain/src/matching/*`, `test-vectors/matching/*.json` | IMPLEMENTED / TESTED | `python test-vectors/matching_runner.py` ➔ **5/5 fixtures verified** (0 errors) |
+| **Phase 7: Hazards & Routing** | `docs/domain/HAZARDS-AND-ROUTING-POLICY.md`, `schemas/hazards.schema.json`, `domain/src/hazards/*`, `test-vectors/hazards/*.json` | IMPLEMENTED / TESTED | `python test-vectors/hazard_runner.py` ➔ **5/5 fixtures verified** (0 errors) |
+| **Phase 8: Claims & Explanations** | `docs/domain/CLAIMS-AND-EXPLANATIONS.md`, `schemas/claims.schema.json`, `domain/src/claims/*`, `domain/src/explanations/*`, `test-vectors/claims/*.json` | IMPLEMENTED / TESTED | `python test-vectors/claims_runner.py` ➔ **5/5 fixtures verified** (0 errors) |
+| **Phase 9: Trust, Ingress & Abuse** | `docs/domain/TRUST-AND-ABUSE-POLICY.md`, `schemas/attacks.schema.json`, `domain/src/evidence/*`, `domain/src/abuse/*`, `test-vectors/attacks/*.json` | IMPLEMENTED / TESTED | `python test-vectors/attack_runner.py` ➔ **5/5 attack scenarios verified** (0 errors) |
+| **Domain Standalone Crate** | `domain/Cargo.toml`, `domain/src/*`, `domain/tests/*` | COMPILES & PASSES | `cargo test --manifest-path domain/Cargo.toml --offline` ➔ **31/31 integration tests passed** (0 failures, 0 errors) |
+| **Contract Alignment & Decisions** | `docs/domain/OPEN-QUESTIONS.md` | ALIGNED | Addresses all R1-R5 findings, signing coverage, mutable hop budget, and handover acknowledgment. |
 
 ---
 
 ## 2. Test Execution Summary
 
+### Python Test Runners (60/60 checks passed)
 ```powershell
-python test-vectors/runner.py          # Phase 1: 31 checks PASSED
+python test-vectors/runner.py          # Phase 1 & Parity: 40 checks PASSED
 python test-vectors/matching_runner.py # Phase 5: 5 checks PASSED
 python test-vectors/hazard_runner.py   # Phase 7: 5 checks PASSED
 python test-vectors/claims_runner.py   # Phase 8: 5 checks PASSED
 python test-vectors/attack_runner.py   # Phase 9: 5 checks PASSED
 ```
-**Total: 51/51 automated checks passed (100% pass rate).**
 
-### Toolchain Status
-- Rust source code in `domain/`: IMPLEMENTED (full modular crate structure).
-- Compilation & `cargo test`: UNVERIFIED/BLOCKED.
-- Blocker: `cargo` and `rustc` are not provisioned on host environment (documented by Codex in `docs/build/BASELINE.md` under Phase 0). Domain logic, schemas, and invariants are fully verified via Python test harnesses without blocking.
+### Rust Cargo Test Suite (31/31 tests passed)
+```powershell
+$env:CARGO_HOME = "$PWD\.local\cargo"
+$env:RUSTUP_HOME = "$PWD\.local\rustup"
+$env:PATH = "$PWD\.local\cargo\bin;" + $env:PATH
+cargo test --manifest-path domain/Cargo.toml --offline
+```
+Output:
+- `claims_tests`: 5 passed; 0 failed
+- `hazard_tests`: 4 passed; 0 failed
+- `matching_tests`: 3 passed; 0 failed
+- `trust_abuse_tests`: 5 passed; 0 failed
+- `validation_tests`: 14 passed; 0 failed
+- **Total: 31 passed; 0 failed; 0 warnings in domain code.**
 
 ---
 
-## 3. Coordination Summary for Codex & Platform Integration
+## 3. Phase 1 Review Follow-up & Corrections Addressed
 
-All 5 domain workstream phases allocated to the contributor in `docs/TEAM-SPLIT.md` are complete, verified, and ready on branch `team/domain`:
-1. **Phase 1**: Canonical envelope, 16 typed payloads, explicit human consent requirement (`INV-01`), arrival protection against silent remote cancellation (`INV-03`), silence = unknown (`INV-04`), no auto-merging (`INV-06`).
-2. **Phase 5**: Scarcity-aware matching preserves sole medics for critical cases; rejects stale heartbeats; surfaces explicit local heuristic disclaimers.
-3. **Phase 7**: Asymmetric hazard clearing blocks uncorroborated all-clears; capability-aware edge traversal (`BOAT_TRANSPORT` over floods); returns `HOLD_HAZARD_BLOCKED` when all paths are impassable.
-4. **Phase 8**: Multilingual and code-mixed claim parsing with strict negation ("no boat" / "boat nahi hai" is negated); procedure claims do not fabricate clinical credentials; grounded honest explanations with explicit decline option.
-5. **Phase 9**: 4 orthogonal trust dimensions; Sybil correlation caps (40 keys through 1 relay $\to$ 2 effective witnesses); token-bucket ingress rate limiting; unknown-sender SOS memory caps; tombstone replay filtering.
+1. **R1 (Rust Build Mismatch)**:
+   - Configured `domain/Cargo.toml` with standard library support for Android JNI and UniFFI target environments.
+   - Fixed `thiserror` compilation blocker.
+   - Cleaned up ambiguous glob exports and unused imports across `domain/src/lib.rs` and `domain/src/matching/engine.rs`.
+2. **R2 (Envelope Byte Cap)**:
+   - Increased review-input byte ceiling `MAX_ENVELOPE_BYTES` to 2048 bytes in `constants.rs` and documented in `docs/protocol.md`.
+   - Added early byte ingress boundary check `validate_event_bytes` in `domain/src/validation.rs` executing prior to JSON allocation.
+   - Validated that all 16 valid fixtures measure between 727 and 1,199 compact UTF-8 JSON bytes (well below the 2048 cap).
+   - Added multi-byte UTF-8 Hindi Devanagari text checks.
+3. **R3 (Schema vs Rust Parity)**:
+   - Constrained `sequence_num` in `schemas/events.schema.json` with `minimum: 0` and `maximum: 9223372036854775807` (`2^63 - 1`).
+   - Constrained `protocol_version` in schema to exact `"0.1.0"`.
+   - Added automated parity probes in `test-vectors/runner.py` and integration tests in `domain/tests/validation_tests.rs` verifying identical rejection of `sequence_num = 2^63`, `2^64`, and `protocol_version = "9.9.9"`.
+4. **R4 (Evidence Labeling)**:
+   - Labeled scenario tests in `test-vectors/runner.py` strictly as "Structural & Shape Validation Only".
+   - Explicitly documented that dynamic state lifecycle transitions, reducer dispatch, and physical arrival protections are evaluated by the platform reducer in Phase 2/6.
+5. **R5 (Bilateral Handover Evidence)**:
+   - Added required field `new_responder_accept_event_id` to `HandoverPayload` in both Rust domain crate and `schemas/events.schema.json`.
+   - Updated `test-vectors/valid/valid_handover.json` and added negative vector `invalid_handover_missing_accept_ref.json`.
+   - Enshrined `INV-13: Bilateral Handover Consent` in `docs/invariants.md`.
+6. **Signing vs Mutable Hop Count**:
+   - Specified that cryptographic signatures cover canonical immutable source fields.
+   - Mutable hop budget `ttl_hops` belongs to transport framing and is decremented by forwarding relays without mutating the signed source envelope.

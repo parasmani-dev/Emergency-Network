@@ -90,22 +90,28 @@ Every protocol message is encapsulated in a canonical `EventEnvelope`. To ensure
 | `sequence_num` | Integer | `0 <= seq <= 2^63 - 1` | Monotonic per-session sequence counter |
 | `time_record` | Object | Valid TimeRecord structure | Hybrid monotonic and uncertain time |
 | `causal_parents` | Array[String] | 0 to 8 UUIDv4 strings | Immediate predecessor event IDs in the causal graph |
-| `ttl_hops` | Integer | `0 <= ttl <= 7` | Remaining forwarding hop budget |
+| `ttl_hops` | Integer | `0 <= ttl <= 7` | Remaining forwarding hop budget (transport framing; see Section 4.3) |
 | `disclosure_class` | Enum | `PUBLIC`, `COMMUNITY`, `RESTRICTED` | Privacy & distribution boundary |
-| `payload` | Object | Specific to `event_type`, max 512 bytes | Typed event payload |
-| `signature` | String | Hex string (128 hex chars = 64 bytes) | Ed25519 signature over canonical envelope content |
+| `payload` | Object | Specific to `event_type`, max 1024 bytes | Typed event payload |
+| `signature` | String | Hex string (128 hex chars = 64 bytes) | Ed25519 signature over canonical immutable envelope content |
 
-### 4.2 Numeric Resource Budgets (Provisional Constants)
+### 4.2 Numeric Resource Budgets (Constants)
 
 ```
-MAX_ENVELOPE_BYTES      = 1024 bytes (uncompressed JSON review format)
-MAX_PAYLOAD_BYTES       = 512 bytes
+MAX_ENVELOPE_BYTES      = 2048 bytes (uncompressed JSON review format; accommodates JSON schema overhead and hex signatures)
+MAX_PAYLOAD_BYTES       = 1024 bytes
 MAX_RAW_TEXT_CHARS      = 256 unicode characters
 MAX_CAUSAL_PARENTS      = 8 parent references
 MAX_HOPS_TTL            = 7 hops
+MAX_SEQUENCE_NUM        = 9223372036854775807 (2^63 - 1)
 MAX_ACTIVE_EVENTS_NODE  = 500 events (FIFO prune of expired resolved events)
 MAX_INGRESS_RATE_SENDER = 2 events / second (burst up to 5)
 ```
+
+### 4.3 Signing Coverage and Hop Budget Separation
+- **Immutable Source Envelope**: The originator signs the canonical source representation (version, event_id, incident_id, event_type, sender_pubkey, session_id, sequence_num, time_record, causal_parents, disclosure_class, and payload).
+- **Mutable Transport Framing**: Forwarding relays decrement `ttl_hops` as packet transport framing across BLE/Wi-Fi Direct hops. The mutable `ttl_hops` counter is managed in transport framing so that mesh relays can decrement the hop budget without invalidating the originator's Ed25519 cryptographic signature.
+- **Wire Codec vs Review Interchange**: JSON serialization with `MAX_ENVELOPE_BYTES = 2048` is used for review, debugging, and schema contract interchange. Binary over-the-air packet fragmentation is handled at the platform transport layer in Phase 4.
 
 ---
 
@@ -246,10 +252,11 @@ MAX_INGRESS_RATE_SENDER = 2 events / second (burst up to 5)
 
 #### 14. `handover`
 - **Issuer**: Currently assigned Responder.
-- **Preconditions**: Current responder must transfer duties to another responder (e.g., triage escalation, battery failure).
+- **Preconditions**: Current responder must transfer duties to another responder (e.g., triage escalation, battery failure). Requires explicit causal acceptance reference from the new responder to prevent unilateral assignment fabrication.
 - **Payload**:
   - `previous_responder_pubkey`: Handing over responder.
   - `new_responder_pubkey`: Receiving responder.
+  - `new_responder_accept_event_id`: UUIDv4 referencing the new responder's independently signed `accept` event (establishes bilateral consent).
   - `handover_reason`: Reason for transfer.
   - `patient_status_summary`: Condition at handover.
 
@@ -318,7 +325,7 @@ When two radio islands form during a flood:
 | `ARRIVED` | `canceled` | Signed by originator | **REJECTED / DISPUTED** | **Cannot cancel arrived responder directly! Emits `stand_down_req`** |
 | `ARRIVED` | `stand_down_ack` | Signed by arrived responder | `CANCELED` | Stand-down acknowledged by responder |
 | Any | `declined` | Signed by candidate responder | Previous State | Unlocks responder; leaves incident open |
-| Any | `handover` | Signed by active responder & new responder | `CONFIRMED` (New) | Reject if signatures missing |
+| Any | `handover` | Signed by active responder referencing new responder's signed accept | `CONFIRMED` (New) | Reject if accept event reference missing or invalid |
 
 ---
 

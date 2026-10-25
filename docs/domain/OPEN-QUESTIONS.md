@@ -1,38 +1,40 @@
-# Open Questions & Design Decisions (Domain Workstream)
+# Contract Alignment & Platform Integration Decisions (Domain Workstream)
 
-Status: ACTIVE  
+Status: ALIGNED / PROPOSED SPECIFICATION  
 Workstream: Domain (`team/domain`)  
 Owner: Contributor  
-For Review By: Codex (`team/platform`)
+Reviewed with: Codex (`team/platform`) Checkpoint Review (`ca17759`)
 
 ---
 
-## 1. Wire Serialization & MTU Alignment
+## 1. Wire Serialization & Envelope Byte Ceiling
 
-- **Current State (v0.1.0)**: Using JSON Schema (`schemas/events.schema.json`) as a development and review interchange format.
-- **Open Question**: Bluetooth Low Energy (BLE) standard MTU is 23 bytes (effective payload ~20 bytes), with BLE 4.2+ data length extensions supporting up to 251 bytes, and higher application-level fragmentation. Should we adopt CBOR or Protobuf for over-the-air wire serialization to keep envelopes under 250 bytes?
-- **Domain Recommendation**: Keep JSON for development fixtures, testing, and simulator; introduce a zero-copy binary serialization (such as `postcard` or `minicbor`) in the domain crate once Codex defines the platform BLE fragmentation adapter in Phase 4.
-
----
-
-## 2. Cryptographic Signature Suite & Envelope Canonicalization
-
-- **Current State**: Specification specifies Ed25519 public keys (32 bytes) and signatures (64 bytes).
-- **Open Question**: What is the canonical byte representation over which the Ed25519 signature is calculated?
-- **Domain Recommendation**: Define a canonical serialization (e.g., sorting JSON keys without whitespace, or serializing a dedicated `SignableEnvelope` struct omitting the `signature` field) so that signature verification is completely deterministic across Rust, Kotlin, and test harnesses.
+- **Review Interchange (Phase 1/5)**: JSON serialization with `MAX_ENVELOPE_BYTES = 2048` and `MAX_PAYLOAD_BYTES = 1024` is used for review, fixtures, and schema contracts. This accommodates JSON schema syntax, multi-field payloads, and 64-character hex keys/signatures without truncation.
+- **Wire Codec & Fragmentation (Phase 4 Platform Gate)**: Logical events are not forced to compress below 250 bytes just to fit unfragmented BLE frames. The platform transport layer in Phase 4 will implement bounded transport packet fragmentation.
 
 ---
 
-## 3. Clock Uncertainty Representation Across Platforms
+## 2. Cryptographic Signing Coverage & Hop Budget Separation
 
-- **Current State**: `TimeRecord` includes `timestamp_type`, `approx_epoch_ms`, `uncertainty_ms`, `monotonic_ms`, and `session_id`.
-- **Open Question**: On Android devices without cell network or GPS lock, what is the platform's mechanism to estimate `uncertainty_ms`?
-- **Domain Recommendation**: Platform adapter should query `SystemClock.elapsedRealtime()` for monotonic time, and calculate `uncertainty_ms` based on time elapsed since last known reliable GPS/NTP fix. Domain crate will treat `uncertainty_ms` purely as an input.
+- **Canonical Signing**: Rather than ad-hoc JSON key sorting, a versioned `SignableEvent` canonical binary representation will cover strictly the originator's immutable source data: `protocol_version`, `event_id`, `incident_id`, `event_type`, `sender_pubkey`, `session_id`, `sequence_num`, `time_record`, `causal_parents`, `disclosure_class`, and `payload`.
+- **Mutable Hop Count (`ttl_hops`)**: The forwarding hop budget is mutable transport framing decremented by mesh relays across hops. Decrementing `ttl_hops` does NOT alter or invalidate the originator's Ed25519 signature.
 
 ---
 
-## 4. DisasterMesh Reuse vs Dedicated Clean Boundary
+## 3. Handover Provenance & Bilateral Consent (INV-13)
 
-- **Current State**: Phase 0 is inspecting DisasterMesh candidate pin.
-- **Open Question**: Does DisasterMesh provide a clean C/FFI or JNI binding that domain types can plug into, or is it cleaner to have Codex implement a lightweight BLE packet transport adapter around the domain crate?
-- **Domain Recommendation**: The domain crate is implemented as a pure, zero-dependency (no network, no OS, no filesystem) Rust library. This guarantees it can compile to any Android target (`aarch64-linux-android`, `x86_64-linux-android`) or be wrapped via UniFFI.
+- **Consensus**: A responder cannot unilaterally assign an emergency responsibility to another peer without evidence of consent.
+- **Implementation**: `HandoverPayload` includes `new_responder_accept_event_id` referencing the new responder's independently signed `accept` event. The platform reducer will verify that the referenced event is a valid human-confirmed acceptance before transitioning the active responder.
+
+---
+
+## 4. Clock Uncertainty & Reboot Handling
+
+- **Clock Bounds**: `TimeRecord.uncertainty_ms` is an explicit input estimate or marked `UNKNOWN`. Elapsed monotonic time alone does not establish absolute wall-clock certainty.
+- **Session Reset**: A fresh `session_id` generated on reboot allows sequence numbers to reset without being rejected by replay filters, while monotonic ordering is strictly enforced within each session.
+
+---
+
+## 5. Domain Crate Runtime Contract
+
+- **Target Runtime**: `domain/Cargo.toml` targets standard library (`std`) support for desktop, Android JNI, and UniFFI integration, resolving `thiserror` compilation blockers while maintaining zero operating-system, network, or filesystem dependencies. All 31 library and integration tests pass cleanly offline.

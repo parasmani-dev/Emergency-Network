@@ -233,6 +233,7 @@ pub struct StandDownAckPayload {
 pub struct HandoverPayload {
     pub previous_responder_pubkey: String,
     pub new_responder_pubkey: String,
+    pub new_responder_accept_event_id: String,
     pub handover_reason: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub patient_status_summary: Option<String>,

@@ -1,10 +1,5 @@
 //! Candidate ranking and local triage matching engine.
 
-extern crate alloc;
-use alloc::format;
-use alloc::string::String;
-use alloc::vec::Vec;
-
 use crate::matching::scarcity::*;
 use crate::matching::types::*;
 

@@ -100,7 +100,7 @@ Every invariant is assigned a stable ID (`INV-01` through `INV-12`), followed by
 ### INV-11: Bounded Resource Budgets
 - **Statement**: All event payloads, string fields, causal parent lists, and in-memory event queues must have fixed, compile-time upper bounds. Any incoming event exceeding any limit must be rejected at the earliest parsing stage before allocation or cryptographic verification.
 - **Rationale**: Battery-constrained Android devices will crash or run out of memory (OOM) if an attacker or malfunctioning node floods the radio with megabyte-sized JSON payloads or millions of causal references.
-- **Positive Example**: A received packet has `payload_length = 1500 bytes`. The byte parser checks `MAX_PAYLOAD_BYTES (512)`, rejects the packet immediately, and does not parse JSON or allocate memory.
+- **Positive Example**: A received packet has `payload_length = 1500 bytes`. The byte parser checks `MAX_PAYLOAD_BYTES (1024)` / `MAX_ENVELOPE_BYTES (2048)`, rejects the packet immediately, and does not parse JSON or allocate memory.
 - **Violation Counterexample**: Node parses an incoming 50 MB JSON payload into memory, causing an Android out-of-memory exception and crashing the emergency app during a hurricane. **Violation: Unbounded resource consumption.**
 
 ---
@@ -110,3 +110,11 @@ Every invariant is assigned a stable ID (`INV-01` through `INV-12`), followed by
 - **Rationale**: A node that faithfully forwards 1,000 radio packets (high routing reliability) may still report false medical claims or fake flood observations (zero claim truth).
 - **Positive Example**: Node X has forwarded 500 BLE messages without packet drops (`ForwardingTrust = 0.98`). Node X submits an uncorroborated report that a main bridge is collapsed. The system treats the report as `UNVERIFIED_HAZARD` (`ClaimTrust = 0.20`), not trusting the claim just because the node is a good router.
 - **Violation Counterexample**: The system maintains a single 1-to-5 star rating for each node. Node X gets 5 stars for routing, so its unverified hazard report is automatically published as ground truth to all rescue teams. **Violation: Collapsing orthogonal trust dimensions.**
+
+---
+
+### INV-13: Bilateral Handover Consent
+- **Statement**: Transferring an active emergency assignment via `handover` requires an explicit causal reference (`new_responder_accept_event_id`) to the receiving responder's independently signed `accept` event.
+- **Rationale**: An assigned responder cannot unilaterally transfer responsibility to another peer or fabricate their consent without the receiving responder's conscious, signed acceptance.
+- **Positive Example**: Responder Alice is on-site but battery is depleted. Responder Bob arrives and signs an `accept` event. Alice emits a `handover` event referencing Bob's `accept` event ID. The system transitions Bob to active responder with bilateral provenance.
+- **Violation Counterexample**: Responder Alice wants to leave, emits a `handover` naming Bob's public key without Bob having accepted or consented. Bob is unaware, and the patient is abandoned. **Violation: Unilateral handover fabrication.**

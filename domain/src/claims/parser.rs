@@ -1,10 +1,5 @@
 //! Deterministic multilingual & code-mixed claim parser with negation awareness.
 
-extern crate alloc;
-use alloc::string::String;
-use alloc::vec;
-use alloc::vec::Vec;
-
 use crate::claims::types::*;
 
 struct KeywordMapping {
@@ -17,6 +12,8 @@ const KEYWORD_MAP: &[KeywordMapping] = &[
     KeywordMapping { token: "kashti", tag: "BOAT_TRANSPORT" },
     KeywordMapping { token: "nao", tag: "BOAT_TRANSPORT" },
     KeywordMapping { token: "flood", tag: "FLOOD_WATER" },
+    KeywordMapping { token: "flooded", tag: "FLOOD_WATER" },
+    KeywordMapping { token: "flooding", tag: "FLOOD_WATER" },
     KeywordMapping { token: "water", tag: "FLOOD_WATER" },
     KeywordMapping { token: "paani", tag: "FLOOD_WATER" },
     KeywordMapping { token: "insulin", tag: "MEDICATION" },
