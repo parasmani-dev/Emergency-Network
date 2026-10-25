@@ -1,0 +1,4 @@
+
+thread 'main' (26360) panicked at C:\Users\paras\OneDrive\Desktop\axtrix\emergency-network-review-59baf28\domain\src\claims\parser.rs:344:61:
+range end index 7 out of range for slice of length 6
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
