@@ -1,0 +1,649 @@
+{
+  "source_commit": "9dea84653f5bf0270eb350bc3aa73c6cf1f4eacb",
+  "review_byte_ceiling": 2048,
+  "scope": "JSON review validation only; not signature, lifecycle, Android or radio verification.",
+  "compiler_stderr": "",
+  "command": [
+    "C:\\Users\\paras\\OneDrive\\Desktop\\axtrix\\emergency-network\\.local\\cargo\\bin\\cargo.exe",
+    "+1.96.0",
+    "run",
+    "--quiet",
+    "--offline",
+    "--manifest-path",
+    "C:\\Users\\paras\\OneDrive\\Desktop\\axtrix\\emergency-network-platform\\.local\\qa-harnesses\\parity-y8bsihyh\\Cargo.toml"
+  ],
+  "status": "NEEDS_FIX",
+  "cases": [
+    {
+      "name": "valid/valid_accept.json",
+      "schema_accepted": true,
+      "schema_errors": [],
+      "fixture_expected": true,
+      "rust_accepted": true,
+      "rust_error": null,
+      "parity": true
+    },
+    {
+      "name": "valid/valid_arrived.json",
+      "schema_accepted": true,
+      "schema_errors": [],
+      "fixture_expected": true,
+      "rust_accepted": true,
+      "rust_error": null,
+      "parity": true
+    },
+    {
+      "name": "valid/valid_canceled.json",
+      "schema_accepted": true,
+      "schema_errors": [],
+      "fixture_expected": true,
+      "rust_accepted": true,
+      "rust_error": null,
+      "parity": true
+    },
+    {
+      "name": "valid/valid_confirm.json",
+      "schema_accepted": true,
+      "schema_errors": [],
+      "fixture_expected": true,
+      "rust_accepted": true,
+      "rust_error": null,
+      "parity": true
+    },
+    {
+      "name": "valid/valid_declined.json",
+      "schema_accepted": true,
+      "schema_errors": [],
+      "fixture_expected": true,
+      "rust_accepted": true,
+      "rust_error": null,
+      "parity": true
+    },
+    {
+      "name": "valid/valid_disputed.json",
+      "schema_accepted": true,
+      "schema_errors": [],
+      "fixture_expected": true,
+      "rust_accepted": true,
+      "rust_error": null,
+      "parity": true
+    },
+    {
+      "name": "valid/valid_en_route.json",
+      "schema_accepted": true,
+      "schema_errors": [],
+      "fixture_expected": true,
+      "rust_accepted": true,
+      "rust_error": null,
+      "parity": true
+    },
+    {
+      "name": "valid/valid_engaged.json",
+      "schema_accepted": true,
+      "schema_errors": [],
+      "fixture_expected": true,
+      "rust_accepted": true,
+      "rust_error": null,
+      "parity": true
+    },
+    {
+      "name": "valid/valid_expired.json",
+      "schema_accepted": true,
+      "schema_errors": [],
+      "fixture_expected": true,
+      "rust_accepted": true,
+      "rust_error": null,
+      "parity": true
+    },
+    {
+      "name": "valid/valid_handover.json",
+      "schema_accepted": true,
+      "schema_errors": [],
+      "fixture_expected": true,
+      "rust_accepted": true,
+      "rust_error": null,
+      "parity": true
+    },
+    {
+      "name": "valid/valid_incident_report.json",
+      "schema_accepted": true,
+      "schema_errors": [],
+      "fixture_expected": true,
+      "rust_accepted": true,
+      "rust_error": null,
+      "parity": true
+    },
+    {
+      "name": "valid/valid_offer.json",
+      "schema_accepted": true,
+      "schema_errors": [],
+      "fixture_expected": true,
+      "rust_accepted": true,
+      "rust_error": null,
+      "parity": true
+    },
+    {
+      "name": "valid/valid_resolved.json",
+      "schema_accepted": true,
+      "schema_errors": [],
+      "fixture_expected": true,
+      "rust_accepted": true,
+      "rust_error": null,
+      "parity": true
+    },
+    {
+      "name": "valid/valid_stand_down_ack.json",
+      "schema_accepted": true,
+      "schema_errors": [],
+      "fixture_expected": true,
+      "rust_accepted": true,
+      "rust_error": null,
+      "parity": true
+    },
+    {
+      "name": "valid/valid_stand_down_req.json",
+      "schema_accepted": true,
+      "schema_errors": [],
+      "fixture_expected": true,
+      "rust_accepted": true,
+      "rust_error": null,
+      "parity": true
+    },
+    {
+      "name": "valid/valid_unreachable.json",
+      "schema_accepted": true,
+      "schema_errors": [],
+      "fixture_expected": true,
+      "rust_accepted": true,
+      "rust_error": null,
+      "parity": true
+    },
+    {
+      "name": "invalid/invalid_accept_missing_human_flag.json",
+      "schema_accepted": false,
+      "schema_errors": [
+        "False is not one of [True]"
+      ],
+      "fixture_expected": false,
+      "rust_accepted": false,
+      "rust_error": "shape: Human acceptance flag must be explicitly true for 'accept' event",
+      "parity": true
+    },
+    {
+      "name": "invalid/invalid_additional_property.json",
+      "schema_accepted": false,
+      "schema_errors": [
+        "Additional properties are not allowed ('exploit_field' was unexpected)"
+      ],
+      "fixture_expected": false,
+      "rust_accepted": true,
+      "rust_error": null,
+      "parity": false
+    },
+    {
+      "name": "invalid/invalid_handover_missing_accept_ref.json",
+      "schema_accepted": false,
+      "schema_errors": [
+        "'new_responder_accept_event_id' is a required property"
+      ],
+      "fixture_expected": false,
+      "rust_accepted": false,
+      "rust_error": "shape: Payload deserialization failed for Handover: missing field `new_responder_accept_event_id`",
+      "parity": true
+    },
+    {
+      "name": "invalid/invalid_malformed_pubkey.json",
+      "schema_accepted": false,
+      "schema_errors": [
+        "'111111111111111111111111111111111111111111111111111111111111111' does not match '^[0-9a-f]{64}$'"
+      ],
+      "fixture_expected": false,
+      "rust_accepted": false,
+      "rust_error": "shape: Invalid hex format for field 'sender_pubkey': expected 64 hex characters, got 63",
+      "parity": true
+    },
+    {
+      "name": "invalid/invalid_missing_signature.json",
+      "schema_accepted": false,
+      "schema_errors": [
+        "'signature' is a required property"
+      ],
+      "fixture_expected": false,
+      "rust_accepted": false,
+      "rust_error": "decode: missing field `signature` at line 1 column 770",
+      "parity": true
+    },
+    {
+      "name": "invalid/invalid_negative_ttl.json",
+      "schema_accepted": false,
+      "schema_errors": [
+        "-1 is less than the minimum of 0"
+      ],
+      "fixture_expected": false,
+      "rust_accepted": false,
+      "rust_error": "decode: invalid value: integer `-1`, expected u8 at line 1 column 528",
+      "parity": true
+    },
+    {
+      "name": "invalid/invalid_oversized_raw_text.json",
+      "schema_accepted": false,
+      "schema_errors": [
+        "'This emergency message is deliberately made excessively long to exceed the protocol bounds of two hundred and fifty-six unicode characters. In an emergency network over BLE, unbounded strings cause memory fragmentation, buffer overflows, and battery depletion across battery-constrained mesh nodes.' is too long"
+      ],
+      "fixture_expected": false,
+      "rust_accepted": false,
+      "rust_error": "shape: Raw text length violation: length 298 not in range 1..=256",
+      "parity": true
+    },
+    {
+      "name": "invalid/invalid_sequence_num_exceeded.json",
+      "schema_accepted": false,
+      "schema_errors": [
+        "9223372036854775808 is greater than the maximum of 9223372036854775807"
+      ],
+      "fixture_expected": false,
+      "rust_accepted": false,
+      "rust_error": "shape: Sequence number exceeded maximum supported limit (2^63 - 1): 9223372036854775808",
+      "parity": true
+    },
+    {
+      "name": "invalid/invalid_too_many_causal_parents.json",
+      "schema_accepted": false,
+      "schema_errors": [
+        "['00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000002', '00000000-0000-4000-8000-000000000003', '00000000-0000-4000-8000-000000000004', '00000000-0000-4000-8000-000000000005', '00000000-0000-4000-8000-000000000006', '00000000-0000-4000-8000-000000000007', '00000000-0000-4000-8000-000000000008', '00000000-0000-4000-8000-000000000009'] is too long"
+      ],
+      "fixture_expected": false,
+      "rust_accepted": false,
+      "rust_error": "shape: Too many causal parents: 9 > 8",
+      "parity": true
+    },
+    {
+      "name": "invalid/invalid_ttl_exceeds_max.json",
+      "schema_accepted": false,
+      "schema_errors": [
+        "8 is greater than the maximum of 7"
+      ],
+      "fixture_expected": false,
+      "rust_accepted": false,
+      "rust_error": "shape: TTL hops exceeded maximum budget: 8 > 7",
+      "parity": true
+    },
+    {
+      "name": "invalid/invalid_unknown_event_type.json",
+      "schema_accepted": false,
+      "schema_errors": [
+        "'teleport_responder' is not one of ['incident_report', 'offer', 'accept', 'confirm', 'en_route', 'arrived', 'engaged', 'resolved', 'declined', 'expired', 'unreachable', 'canceled', 'stand_down_req', 'stand_down_ack', 'handover', 'disputed']"
+      ],
+      "fixture_expected": false,
+      "rust_accepted": false,
+      "rust_error": "decode: unknown variant `teleport_responder`, expected one of `incident_report`, `offer`, `accept`, `confirm`, `en_route`, `arrived`, `engaged`, `resolved`, `declined`, `expired`, `unreachable`, `canceled`, `stand_down_req`, `stand_down_ack`, `handover`, `disputed` at line 1 column 164",
+      "parity": true
+    },
+    {
+      "name": "invalid/invalid_version_9_9_9.json",
+      "schema_accepted": false,
+      "schema_errors": [
+        "'0.1.0' was expected"
+      ],
+      "fixture_expected": false,
+      "rust_accepted": false,
+      "rust_error": "shape: Incompatible protocol version: expected 0.1.0, got 9.9.9",
+      "parity": true
+    },
+    {
+      "name": "mutation/extra_envelope_field",
+      "schema_accepted": false,
+      "schema_errors": [
+        "Additional properties are not allowed ('extra' was unexpected)"
+      ],
+      "fixture_expected": null,
+      "rust_accepted": true,
+      "rust_error": null,
+      "parity": false
+    },
+    {
+      "name": "mutation/extra_time_field",
+      "schema_accepted": false,
+      "schema_errors": [
+        "Additional properties are not allowed ('extra' was unexpected)"
+      ],
+      "fixture_expected": null,
+      "rust_accepted": true,
+      "rust_error": null,
+      "parity": false
+    },
+    {
+      "name": "mutation/extra_payload_field",
+      "schema_accepted": false,
+      "schema_errors": [
+        "Additional properties are not allowed ('extra' was unexpected)"
+      ],
+      "fixture_expected": null,
+      "rust_accepted": true,
+      "rust_error": null,
+      "parity": false
+    },
+    {
+      "name": "mutation/version_unknown",
+      "schema_accepted": false,
+      "schema_errors": [
+        "'0.1.0' was expected"
+      ],
+      "fixture_expected": null,
+      "rust_accepted": false,
+      "rust_error": "shape: Incompatible protocol version: expected 0.1.0, got 9.9.9",
+      "parity": true
+    },
+    {
+      "name": "mutation/sequence_max",
+      "schema_accepted": true,
+      "schema_errors": [],
+      "fixture_expected": null,
+      "rust_accepted": true,
+      "rust_error": null,
+      "parity": true
+    },
+    {
+      "name": "mutation/sequence_over_max",
+      "schema_accepted": false,
+      "schema_errors": [
+        "9223372036854775808 is greater than the maximum of 9223372036854775807"
+      ],
+      "fixture_expected": null,
+      "rust_accepted": false,
+      "rust_error": "shape: Sequence number exceeded maximum supported limit (2^63 - 1): 9223372036854775808",
+      "parity": true
+    },
+    {
+      "name": "mutation/sequence_over_u64",
+      "schema_accepted": false,
+      "schema_errors": [
+        "18446744073709551616 is greater than the maximum of 9223372036854775807"
+      ],
+      "fixture_expected": null,
+      "rust_accepted": false,
+      "rust_error": "decode: invalid type: floating point `1.8446744073709552e+19`, expected u64 at line 1 column 332",
+      "parity": true
+    },
+    {
+      "name": "mutation/sequence_float",
+      "schema_accepted": false,
+      "schema_errors": [
+        "1.5 is not of type 'integer'"
+      ],
+      "fixture_expected": null,
+      "rust_accepted": false,
+      "rust_error": "decode: invalid type: floating point `1.5`, expected u64 at line 1 column 315",
+      "parity": true
+    },
+    {
+      "name": "mutation/sequence_integral_float",
+      "schema_accepted": true,
+      "schema_errors": [],
+      "fixture_expected": null,
+      "rust_accepted": false,
+      "rust_error": "decode: invalid type: floating point `1.0`, expected u64 at line 1 column 315",
+      "parity": false
+    },
+    {
+      "name": "mutation/uppercase_pubkey",
+      "schema_accepted": false,
+      "schema_errors": [
+        "'ABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABAB' does not match '^[0-9a-f]{64}$'"
+      ],
+      "fixture_expected": null,
+      "rust_accepted": true,
+      "rust_error": null,
+      "parity": false
+    },
+    {
+      "name": "mutation/uppercase_uuid",
+      "schema_accepted": false,
+      "schema_errors": [
+        "'ABCDEFAB-AAAA-4AAA-8AAA-ABCDEFABCDEF' does not match '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'"
+      ],
+      "fixture_expected": null,
+      "rust_accepted": true,
+      "rust_error": null,
+      "parity": false
+    },
+    {
+      "name": "mutation/negative_monotonic",
+      "schema_accepted": false,
+      "schema_errors": [
+        "-1 is less than the minimum of 0"
+      ],
+      "fixture_expected": null,
+      "rust_accepted": false,
+      "rust_error": "decode: invalid value: integer `-1`, expected u64 at line 1 column 438",
+      "parity": true
+    },
+    {
+      "name": "mutation/unknown_clock_uncertainty",
+      "schema_accepted": false,
+      "schema_errors": [
+        "None is not of type 'integer'"
+      ],
+      "fixture_expected": null,
+      "rust_accepted": true,
+      "rust_error": null,
+      "parity": false
+    },
+    {
+      "name": "mutation/unknown_clock_epoch",
+      "schema_accepted": false,
+      "schema_errors": [
+        "None is not of type 'integer'"
+      ],
+      "fixture_expected": null,
+      "rust_accepted": true,
+      "rust_error": null,
+      "parity": false
+    },
+    {
+      "name": "missing/protocol_version",
+      "schema_accepted": false,
+      "schema_errors": [
+        "'protocol_version' is a required property"
+      ],
+      "fixture_expected": null,
+      "rust_accepted": false,
+      "rust_error": "decode: missing field `protocol_version` at line 1 column 1024",
+      "parity": true
+    },
+    {
+      "name": "missing/event_id",
+      "schema_accepted": false,
+      "schema_errors": [
+        "'event_id' is a required property"
+      ],
+      "fixture_expected": null,
+      "rust_accepted": false,
+      "rust_error": "decode: missing field `event_id` at line 1 column 1001",
+      "parity": true
+    },
+    {
+      "name": "missing/incident_id",
+      "schema_accepted": false,
+      "schema_errors": [
+        "'incident_id' is a required property"
+      ],
+      "fixture_expected": null,
+      "rust_accepted": false,
+      "rust_error": "decode: missing field `incident_id` at line 1 column 998",
+      "parity": true
+    },
+    {
+      "name": "missing/event_type",
+      "schema_accepted": false,
+      "schema_errors": [
+        "'accept_event_id' is a required property",
+        "'acknowledged' is a required property",
+        "'acknowledged_risks' is a required property",
+        "'cancellation_reason' is a required property",
+        "'capabilities' is a required property",
+        "'capability_evidence' is a required property",
+        "'competing_event_ids' is a required property",
+        "'decline_reason' is a required property",
+        "'dispute_type' is a required property",
+        "'estimated_arrival_ms' is a required property",
+        "'eta_range_seconds' is a required property",
+        "'event_type' is a required property",
+        "'expired_event_id' is a required property",
+        "'handover_reason' is a required property",
+        "'human_confirmation_flag' is a required property",
+        "'incident_id' is a required property",
+        "'incident_id' is a required property",
+        "'new_responder_accept_event_id' is a required property",
+        "'new_responder_pubkey' is a required property",
+        "'observation_window_ms' is a required property",
+        "'offer_event_id' is a required property",
+        "'offer_expires_ms' is a required property",
+        "'previous_responder_pubkey' is a required property",
+        "'reason' is a required property",
+        "'resolution_type' is a required property",
+        "'resources_deployed' is a required property",
+        "'responder_pubkey' is a required property",
+        "'responder_pubkey' is a required property",
+        "'responder_safe' is a required property",
+        "'stand_down_reason' is a required property",
+        "'summary' is a required property",
+        "'target_pubkey' is a required property",
+        "'verification_level' is a required property",
+        "Additional properties are not allowed ('extracted_claims', 'location', 'raw_text', 'reporter_role', 'urgency_claim' were unexpected)",
+        "Additional properties are not allowed ('extracted_claims', 'location', 'raw_text', 'reporter_role', 'urgency_claim' were unexpected)",
+        "Additional properties are not allowed ('extracted_claims', 'location', 'raw_text', 'reporter_role', 'urgency_claim' were unexpected)",
+        "Additional properties are not allowed ('extracted_claims', 'location', 'raw_text', 'reporter_role', 'urgency_claim' were unexpected)",
+        "Additional properties are not allowed ('extracted_claims', 'location', 'raw_text', 'reporter_role', 'urgency_claim' were unexpected)",
+        "Additional properties are not allowed ('extracted_claims', 'location', 'raw_text', 'reporter_role', 'urgency_claim' were unexpected)",
+        "Additional properties are not allowed ('extracted_claims', 'location', 'raw_text', 'reporter_role', 'urgency_claim' were unexpected)",
+        "Additional properties are not allowed ('extracted_claims', 'location', 'raw_text', 'reporter_role', 'urgency_claim' were unexpected)",
+        "Additional properties are not allowed ('extracted_claims', 'location', 'raw_text', 'reporter_role', 'urgency_claim' were unexpected)",
+        "Additional properties are not allowed ('extracted_claims', 'location', 'raw_text', 'reporter_role', 'urgency_claim' were unexpected)",
+        "Additional properties are not allowed ('extracted_claims', 'location', 'raw_text', 'reporter_role', 'urgency_claim' were unexpected)",
+        "Additional properties are not allowed ('extracted_claims', 'location', 'raw_text', 'reporter_role', 'urgency_claim' were unexpected)",
+        "Additional properties are not allowed ('extracted_claims', 'location', 'raw_text', 'reporter_role', 'urgency_claim' were unexpected)",
+        "Additional properties are not allowed ('extracted_claims', 'location', 'raw_text', 'reporter_role', 'urgency_claim' were unexpected)",
+        "Additional properties are not allowed ('extracted_claims', 'location', 'raw_text', 'reporter_role', 'urgency_claim' were unexpected)"
+      ],
+      "fixture_expected": null,
+      "rust_accepted": false,
+      "rust_error": "decode: missing field `event_type` at line 1 column 1020",
+      "parity": true
+    },
+    {
+      "name": "missing/sender_pubkey",
+      "schema_accepted": false,
+      "schema_errors": [
+        "'sender_pubkey' is a required property"
+      ],
+      "fixture_expected": null,
+      "rust_accepted": false,
+      "rust_error": "decode: missing field `sender_pubkey` at line 1 column 968",
+      "parity": true
+    },
+    {
+      "name": "missing/session_id",
+      "schema_accepted": false,
+      "schema_errors": [
+        "'session_id' is a required property"
+      ],
+      "fixture_expected": null,
+      "rust_accepted": false,
+      "rust_error": "decode: missing field `session_id` at line 1 column 999",
+      "parity": true
+    },
+    {
+      "name": "missing/sequence_num",
+      "schema_accepted": false,
+      "schema_errors": [
+        "'sequence_num' is a required property"
+      ],
+      "fixture_expected": null,
+      "rust_accepted": false,
+      "rust_error": "decode: missing field `sequence_num` at line 1 column 1034",
+      "parity": true
+    },
+    {
+      "name": "missing/time_record",
+      "schema_accepted": false,
+      "schema_errors": [
+        "'time_record' is a required property"
+      ],
+      "fixture_expected": null,
+      "rust_accepted": false,
+      "rust_error": "decode: missing field `time_record` at line 1 column 870",
+      "parity": true
+    },
+    {
+      "name": "missing/causal_parents",
+      "schema_accepted": false,
+      "schema_errors": [
+        "'causal_parents' is a required property"
+      ],
+      "fixture_expected": null,
+      "rust_accepted": false,
+      "rust_error": "decode: missing field `causal_parents` at line 1 column 1031",
+      "parity": true
+    },
+    {
+      "name": "missing/ttl_hops",
+      "schema_accepted": false,
+      "schema_errors": [
+        "'ttl_hops' is a required property"
+      ],
+      "fixture_expected": null,
+      "rust_accepted": false,
+      "rust_error": "decode: missing field `ttl_hops` at line 1 column 1038",
+      "parity": true
+    },
+    {
+      "name": "missing/disclosure_class",
+      "schema_accepted": false,
+      "schema_errors": [
+        "'disclosure_class' is a required property"
+      ],
+      "fixture_expected": null,
+      "rust_accepted": false,
+      "rust_error": "decode: missing field `disclosure_class` at line 1 column 1020",
+      "parity": true
+    },
+    {
+      "name": "missing/payload",
+      "schema_accepted": false,
+      "schema_errors": [
+        "'payload' is a required property"
+      ],
+      "fixture_expected": null,
+      "rust_accepted": false,
+      "rust_error": "decode: missing field `payload` at line 1 column 702",
+      "parity": true
+    },
+    {
+      "name": "missing/signature",
+      "schema_accepted": false,
+      "schema_errors": [
+        "'signature' is a required property"
+      ],
+      "fixture_expected": null,
+      "rust_accepted": false,
+      "rust_error": "decode: missing field `signature` at line 1 column 908",
+      "parity": true
+    }
+  ],
+  "total": 55,
+  "mismatch_names": [
+    "invalid/invalid_additional_property.json",
+    "mutation/extra_envelope_field",
+    "mutation/extra_time_field",
+    "mutation/extra_payload_field",
+    "mutation/sequence_integral_float",
+    "mutation/uppercase_pubkey",
+    "mutation/uppercase_uuid",
+    "mutation/unknown_clock_uncertainty",
+    "mutation/unknown_clock_epoch"
+  ],
+  "fixture_expectation_failures": [
+    "invalid/invalid_additional_property.json"
+  ]
+}

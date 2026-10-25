@@ -18,3 +18,7 @@ Remaining:
 - Reproducibility evidence.
 
 No claim of compilation success or hardware verification.
+
+## Latest update
+
+The original statement above concerns the upstream baseline. New independent platform code now compiles and passes 19 tests plus lint/format checks; see docs/platform/STATUS.md. Rust 1.96.0 is installed locally. The pinned upstream host build was attempted and failed in Windows native import-library tooling (exit 101); Android compilation and physical tests remain unverified. Phase 0 remains incomplete.
