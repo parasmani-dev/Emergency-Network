@@ -1,0 +1,27 @@
+{
+  "protocol_version": "0.1.0",
+  "event_id": "44444444-4444-4444-8444-444444444444",
+  "incident_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+  "event_type": "confirm",
+  "sender_pubkey": "1111111111111111111111111111111111111111111111111111111111111111",
+  "session_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+  "sequence_num": 2,
+  "time_record": {
+    "timestamp_type": "APPROX_WALL_CLOCK",
+    "approx_epoch_ms": 1792998180000,
+    "uncertainty_ms": 30000,
+    "monotonic_ms": 195000,
+    "session_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"
+  },
+  "causal_parents": [
+    "33333333-3333-4333-8333-333333333333"
+  ],
+  "ttl_hops": 6,
+  "disclosure_class": "COMMUNITY",
+  "payload": {
+    "responder_pubkey": "2222222222222222222222222222222222222222222222222222222222222222",
+    "accept_event_id": "33333333-3333-4333-8333-333333333333",
+    "instructions": "Enter through rear courtyard gate, front door jammed."
+  },
+  "signature": "44444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444"
+}

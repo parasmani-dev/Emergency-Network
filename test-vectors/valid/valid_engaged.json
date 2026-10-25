@@ -1,0 +1,26 @@
+{
+  "protocol_version": "0.1.0",
+  "event_id": "77777777-7777-4777-8777-777777777777",
+  "incident_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+  "event_type": "engaged",
+  "sender_pubkey": "2222222222222222222222222222222222222222222222222222222222222222",
+  "session_id": "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+  "sequence_num": 5,
+  "time_record": {
+    "timestamp_type": "APPROX_WALL_CLOCK",
+    "approx_epoch_ms": 1792999020000,
+    "uncertainty_ms": 20000,
+    "monotonic_ms": 1035000,
+    "session_id": "cccccccc-cccc-4ccc-8ccc-cccccccccccc"
+  },
+  "causal_parents": [
+    "66666666-6666-4666-8666-666666666666"
+  ],
+  "ttl_hops": 6,
+  "disclosure_class": "COMMUNITY",
+  "payload": {
+    "resources_deployed": ["INSULIN_REFRIGERATED_KIT", "DRY_BLANKET"],
+    "on_scene_severity": "STABLE"
+  },
+  "signature": "77777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777"
+}

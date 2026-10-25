@@ -1,0 +1,29 @@
+{
+  "protocol_version": "0.1.0",
+  "event_id": "66666666-6666-4666-8666-666666666666",
+  "incident_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+  "event_type": "arrived",
+  "sender_pubkey": "2222222222222222222222222222222222222222222222222222222222222222",
+  "session_id": "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+  "sequence_num": 4,
+  "time_record": {
+    "timestamp_type": "APPROX_WALL_CLOCK",
+    "approx_epoch_ms": 1792998900000,
+    "uncertainty_ms": 20000,
+    "monotonic_ms": 915000,
+    "session_id": "cccccccc-cccc-4ccc-8ccc-cccccccccccc"
+  },
+  "causal_parents": [
+    "55555555-5555-4555-8555-555555555555"
+  ],
+  "ttl_hops": 6,
+  "disclosure_class": "COMMUNITY",
+  "payload": {
+    "verification_level": "DIRECT_BEACON_ENCOUNTER",
+    "witness_pubkeys": [
+      "1111111111111111111111111111111111111111111111111111111111111111"
+    ],
+    "notes": "Direct BLE handshake verified with victim device at gate."
+  },
+  "signature": "66666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666"
+}

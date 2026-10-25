@@ -1,0 +1,27 @@
+{
+  "protocol_version": "0.1.0",
+  "event_id": "c0c0c0c0-c0c0-4c0c-8c0c-c0c0c0c0c0c0",
+  "incident_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+  "event_type": "stand_down_req",
+  "sender_pubkey": "1111111111111111111111111111111111111111111111111111111111111111",
+  "session_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+  "sequence_num": 7,
+  "time_record": {
+    "timestamp_type": "APPROX_WALL_CLOCK",
+    "approx_epoch_ms": 1792999100000,
+    "uncertainty_ms": 20000,
+    "monotonic_ms": 1115000,
+    "session_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"
+  },
+  "causal_parents": [
+    "66666666-6666-4666-8666-666666666666"
+  ],
+  "ttl_hops": 6,
+  "disclosure_class": "COMMUNITY",
+  "payload": {
+    "incident_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+    "responder_pubkey": "2222222222222222222222222222222222222222222222222222222222222222",
+    "stand_down_reason": "Secondary rescue boat with intensive care unit has arrived on scene."
+  },
+  "signature": "c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0"
+}

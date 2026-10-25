@@ -1,0 +1,27 @@
+{
+  "protocol_version": "0.1.0",
+  "event_id": "33333333-3333-4333-8333-333333333333",
+  "incident_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+  "event_type": "accept",
+  "sender_pubkey": "2222222222222222222222222222222222222222222222222222222222222222",
+  "session_id": "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+  "sequence_num": 2,
+  "time_record": {
+    "timestamp_type": "APPROX_WALL_CLOCK",
+    "approx_epoch_ms": 1792998120000,
+    "uncertainty_ms": 30000,
+    "monotonic_ms": 135000,
+    "session_id": "cccccccc-cccc-4ccc-8ccc-cccccccccccc"
+  },
+  "causal_parents": [
+    "22222222-2222-4222-8222-222222222222"
+  ],
+  "ttl_hops": 6,
+  "disclosure_class": "COMMUNITY",
+  "payload": {
+    "offer_event_id": "22222222-2222-4222-8222-222222222222",
+    "human_confirmation_flag": false,
+    "acknowledged_risks": ["FLOOD_WATER"]
+  },
+  "signature": "33333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333333"
+}

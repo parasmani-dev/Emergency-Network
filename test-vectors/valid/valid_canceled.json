@@ -1,0 +1,25 @@
+{
+  "protocol_version": "0.1.0",
+  "event_id": "b0b0b0b0-b0b0-4b0b-8b0b-b0b0b0b0b0b0",
+  "incident_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+  "event_type": "canceled",
+  "sender_pubkey": "1111111111111111111111111111111111111111111111111111111111111111",
+  "session_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+  "sequence_num": 6,
+  "time_record": {
+    "timestamp_type": "APPROX_WALL_CLOCK",
+    "approx_epoch_ms": 1792998300000,
+    "uncertainty_ms": 30000,
+    "monotonic_ms": 315000,
+    "session_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"
+  },
+  "causal_parents": [
+    "55555555-5555-4555-8555-555555555555"
+  ],
+  "ttl_hops": 6,
+  "disclosure_class": "COMMUNITY",
+  "payload": {
+    "cancellation_reason": "Neighbor arrived with spare insulin kit; responder may stand down before arrival."
+  },
+  "signature": "b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0"
+}

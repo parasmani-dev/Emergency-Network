@@ -1,0 +1,75 @@
+{
+  "scenario_name": "nearby_households_distinct_tracking",
+  "description": "Two distinct emergency incidents reported at virtually the same coordinates must remain separate incidents to prevent stranding victims.",
+  "invariants_tested": ["INV-06"],
+  "events": [
+    {
+      "protocol_version": "0.1.0",
+      "event_id": "ba111111-1111-4111-8111-111111111111",
+      "incident_id": "1111aaaa-0000-4aaa-8aaa-aaaaaaaaaaaa",
+      "event_type": "incident_report",
+      "sender_pubkey": "1111111111111111111111111111111111111111111111111111111111111111",
+      "session_id": "bbbbbbbb-4444-4bbb-8bbb-bbbbbbbbbbbb",
+      "sequence_num": 1,
+      "time_record": {
+        "timestamp_type": "APPROX_WALL_CLOCK",
+        "approx_epoch_ms": 1792998000000,
+        "uncertainty_ms": 15000,
+        "monotonic_ms": 10000,
+        "session_id": "bbbbbbbb-4444-4bbb-8bbb-bbbbbbbbbbbb"
+      },
+      "causal_parents": [],
+      "ttl_hops": 7,
+      "disclosure_class": "COMMUNITY",
+      "payload": {
+        "raw_text": "Apt 201: elderly woman diabetic, insulin needed.",
+        "extracted_claims": [
+          { "tag": "DIABETIC_INSULIN", "confidence": 0.95, "evidence_provenance": "RAW_TEXT_KEYWORD" }
+        ],
+        "urgency_claim": "HIGH",
+        "location": {
+          "latitude": 28.61395,
+          "longitude": 77.20905,
+          "uncertainty_radius_m": 10.0,
+          "source": "GPS_RAW"
+        },
+        "reporter_role": "VICTIM_SELF"
+      },
+      "signature": "11111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111"
+    },
+    {
+      "protocol_version": "0.1.0",
+      "event_id": "ba222222-2222-4222-8222-222222222222",
+      "incident_id": "2222bbbb-0000-4aaa-8aaa-aaaaaaaaaaaa",
+      "event_type": "incident_report",
+      "sender_pubkey": "2222222222222222222222222222222222222222222222222222222222222222",
+      "session_id": "cccccccc-4444-4ccc-8ccc-cccccccccccc",
+      "sequence_num": 1,
+      "time_record": {
+        "timestamp_type": "APPROX_WALL_CLOCK",
+        "approx_epoch_ms": 1792998030000,
+        "uncertainty_ms": 15000,
+        "monotonic_ms": 40000,
+        "session_id": "cccccccc-4444-4ccc-8ccc-cccccccccccc"
+      },
+      "causal_parents": [],
+      "ttl_hops": 7,
+      "disclosure_class": "COMMUNITY",
+      "payload": {
+        "raw_text": "Apt 204: infant needs baby formula, water rising.",
+        "extracted_claims": [
+          { "tag": "INFANT_SUPPLIES", "confidence": 0.95, "evidence_provenance": "RAW_TEXT_KEYWORD" }
+        ],
+        "urgency_claim": "CRITICAL",
+        "location": {
+          "latitude": 28.61396,
+          "longitude": 77.20904,
+          "uncertainty_radius_m": 10.0,
+          "source": "GPS_RAW"
+        },
+        "reporter_role": "VICTIM_SELF"
+      },
+      "signature": "22222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222222"
+    }
+  ]
+}

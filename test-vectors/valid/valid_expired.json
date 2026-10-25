@@ -1,0 +1,26 @@
+{
+  "protocol_version": "0.1.0",
+  "event_id": "00000000-0000-4000-8000-000000000000",
+  "incident_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+  "event_type": "expired",
+  "sender_pubkey": "1111111111111111111111111111111111111111111111111111111111111111",
+  "session_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+  "sequence_num": 4,
+  "time_record": {
+    "timestamp_type": "APPROX_WALL_CLOCK",
+    "approx_epoch_ms": 1793000000000,
+    "uncertainty_ms": 30000,
+    "monotonic_ms": 2015000,
+    "session_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"
+  },
+  "causal_parents": [
+    "22222222-2222-4222-8222-222222222222"
+  ],
+  "ttl_hops": 4,
+  "disclosure_class": "COMMUNITY",
+  "payload": {
+    "expired_event_id": "22222222-2222-4222-8222-222222222222",
+    "reason": "OFFER_TIMED_OUT"
+  },
+  "signature": "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+}

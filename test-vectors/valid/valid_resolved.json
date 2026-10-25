@@ -1,0 +1,26 @@
+{
+  "protocol_version": "0.1.0",
+  "event_id": "88888888-8888-4888-8888-888888888888",
+  "incident_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+  "event_type": "resolved",
+  "sender_pubkey": "1111111111111111111111111111111111111111111111111111111111111111",
+  "session_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+  "sequence_num": 3,
+  "time_record": {
+    "timestamp_type": "APPROX_WALL_CLOCK",
+    "approx_epoch_ms": 1792999800000,
+    "uncertainty_ms": 30000,
+    "monotonic_ms": 1815000,
+    "session_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"
+  },
+  "causal_parents": [
+    "77777777-7777-4777-8777-777777777777"
+  ],
+  "ttl_hops": 6,
+  "disclosure_class": "COMMUNITY",
+  "payload": {
+    "resolution_type": "ASSISTANCE_COMPLETED",
+    "summary": "Insulin delivered safely. Patient stable. Ground floor water contained."
+  },
+  "signature": "88888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888888"
+}

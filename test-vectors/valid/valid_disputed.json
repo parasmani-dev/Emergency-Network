@@ -1,0 +1,29 @@
+{
+  "protocol_version": "0.1.0",
+  "event_id": "f0f0f0f0-f0f0-4f0f-8f0f-f0f0f0f0f0f0",
+  "incident_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+  "event_type": "disputed",
+  "sender_pubkey": "5555555555555555555555555555555555555555555555555555555555555555",
+  "session_id": "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee",
+  "sequence_num": 1,
+  "time_record": {
+    "timestamp_type": "APPROX_WALL_CLOCK",
+    "approx_epoch_ms": 1792999500000,
+    "uncertainty_ms": 60000,
+    "monotonic_ms": 1515000,
+    "session_id": "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee"
+  },
+  "causal_parents": [
+    "44444444-4444-4444-8444-444444444444"
+  ],
+  "ttl_hops": 6,
+  "disclosure_class": "COMMUNITY",
+  "payload": {
+    "competing_event_ids": [
+      "44444444-4444-4444-8444-444444444444",
+      "44444444-9999-4444-8444-444444444444"
+    ],
+    "dispute_type": "CONCURRENT_CONFIRMATION"
+  },
+  "signature": "f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0"
+}

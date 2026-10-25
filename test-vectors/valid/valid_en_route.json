@@ -1,0 +1,31 @@
+{
+  "protocol_version": "0.1.0",
+  "event_id": "55555555-5555-4555-8555-555555555555",
+  "incident_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+  "event_type": "en_route",
+  "sender_pubkey": "2222222222222222222222222222222222222222222222222222222222222222",
+  "session_id": "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+  "sequence_num": 3,
+  "time_record": {
+    "timestamp_type": "APPROX_WALL_CLOCK",
+    "approx_epoch_ms": 1792998240000,
+    "uncertainty_ms": 30000,
+    "monotonic_ms": 255000,
+    "session_id": "cccccccc-cccc-4ccc-8ccc-cccccccccccc"
+  },
+  "causal_parents": [
+    "44444444-4444-4444-8444-444444444444"
+  ],
+  "ttl_hops": 6,
+  "disclosure_class": "COMMUNITY",
+  "payload": {
+    "estimated_arrival_ms": 1792999000000,
+    "last_known_location": {
+      "latitude": 28.6150,
+      "longitude": 77.2080,
+      "uncertainty_radius_m": 20.0,
+      "source": "GPS_RAW"
+    }
+  },
+  "signature": "55555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555"
+}
