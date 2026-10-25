@@ -1,6 +1,6 @@
-# Domain Workstream Status (Phases 1 & 5)
+# Domain Workstream Status (Phases 1, 5 & 7)
 
-Status: PHASE 1 & PHASE 5 VERIFIED  
+Status: PHASES 1, 5 & 7 VERIFIED  
 Branch: `team/domain`  
 Contract Version: `0.1.0`  
 Owner: Contributor  
@@ -23,27 +23,28 @@ Reviewed with: Codex (`team/platform`)
 | Matching Output Schema | `schemas/matching.schema.json` | IMPLEMENTED / TESTED | Schema for candidate proposals, exclusion reasons, and disclaimers |
 | Phase 5 Matching Fixtures | `test-vectors/matching/*.json` | IMPLEMENTED / TESTED | 5 synthetic fixtures (sole medic, stale heartbeat, unsupported skill, declined re-offer, local disclaimer) |
 | Phase 5 Test Runner | `test-vectors/matching_runner.py` | IMPLEMENTED / TESTED | Executed `python test-vectors/matching_runner.py` ➔ 5/5 checks passed (0 errors) |
-| Domain Rust Crate | `domain/Cargo.toml`, `domain/src/*` | IMPLEMENTED | Standalone `no_std` crate: `types.rs`, `validation.rs`, `invariants.rs`, `constants.rs`, `matching/*`, `tests/*` |
+| Hazard & Route Policy | `docs/domain/HAZARDS-AND-ROUTING-POLICY.md` | IMPLEMENTED | Asymmetric clearance rule, location uncertainty, capability-specific traversal, hold decisions |
+| Hazard & Routing Schema | `schemas/hazards.schema.json` | IMPLEMENTED / TESTED | Schema for route evaluation decisions, edge paths, and warnings |
+| Phase 7 Hazard Fixtures | `test-vectors/hazards/*.json` | IMPLEMENTED / TESTED | 5 synthetic fixtures (flood blockage, uncorroborated all-clear, boat clearance, hold blocked, disconnected node) |
+| Phase 7 Test Runner | `test-vectors/hazard_runner.py` | IMPLEMENTED / TESTED | Executed `python test-vectors/hazard_runner.py` ➔ 5/5 checks passed (0 errors) |
+| Domain Rust Crate | `domain/Cargo.toml`, `domain/src/*` | IMPLEMENTED | Standalone `no_std` crate: `types.rs`, `validation.rs`, `invariants.rs`, `constants.rs`, `matching/*`, `hazards/*`, `tests/*` |
 | Open Questions | `docs/domain/OPEN-QUESTIONS.md` | IMPLEMENTED | Wire encoding, canonical signing representation, clock uncertainty |
 
 ---
 
 ## 2. Test Execution & Evidence
 
-### Phase 1 Verification
+### Complete Test Suite (Phases 1, 5, 7)
+Commands:
 ```powershell
-python test-vectors/runner.py
-# Summary: 31/31 checks passed.
+python test-vectors/runner.py          # 31/31 checks passed
+python test-vectors/matching_runner.py # 5/5 fixtures verified
+python test-vectors/hazard_runner.py   # 5/5 fixtures verified
 ```
-
-### Phase 5 Verification
-```powershell
-python test-vectors/matching_runner.py
-# Summary: 5/5 fixtures verified.
-```
+Total: 41 automated checks passed (0 failures).
 
 ### Rust Toolchain Status
-- Rust source code in `domain/`: IMPLEMENTED (including `matching` modules and `matching_tests.rs`).
+- Rust source code in `domain/`: IMPLEMENTED (including `hazards` modules and `hazard_tests.rs`).
 - Compilation & `cargo test`: UNVERIFIED/BLOCKED.
 - Blocker: `cargo` and `rustc` are not provisioned on the host system (documented in `docs/build/BASELINE.md` by Codex for Phase 0). Per `docs/FRIEND-HANDOFF.md`, domain logic and test vectors are verified via the schema test runners without blocking.
 
@@ -51,13 +52,12 @@ python test-vectors/matching_runner.py
 
 ## 3. Coordination Update for Codex
 
-1. **Phases 1 & 5 Complete on Domain Workstream**:
-   - Event schema v0.1.0 and matching schema are locked.
-   - Matching engine guarantees:
-     - Sole medic is preserved for visible critical trauma cases rather than assigned to minor tasks.
-     - Stale availability (> 120s) is disqualified with `STALE_AVAILABILITY`.
-     - Self-claimed skills include `UNVERIFIED_SELF_CLAIM` disclaimers.
-     - Previously declined tasks are re-offered without marking victims resolved.
-     - Local heuristic ranking is strictly labeled `LOCAL_RANKING_ONLY`.
+1. **Phases 1, 5 & 7 Complete on Domain Workstream**:
+   - Location and hazard uncertainty models are operational.
+   - Hazard invariants enforced:
+     - Asymmetric clearing: uncorroborated all-clear triggers `UNCERTAIN_PASSABILITY`.
+     - Worsening flood invalidates affected routes and shifts to viable detours or returns `HOLD_HAZARD_BLOCKED`.
+     - Water rescue capability (`BOAT_TRANSPORT`) allows flooded edge traversal with warnings.
+     - Synthetic navigation includes mandatory disclaimer: `SYNTHETIC_ROUTE_ESTIMATE_ONLY`.
 2. **Next Steps**:
-   - Proceeding to Phase 7: Location uncertainty, hazard policy, and local routing rules (`domain/src/hazards/`).
+   - Proceeding to Phase 8: Multilingual claim interpretation baselines and grounded explanations (`domain/src/claims/` and `domain/src/explanations/`).

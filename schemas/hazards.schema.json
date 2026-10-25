@@ -1,0 +1,69 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://emergency.network/schemas/hazards.schema.json",
+  "title": "EmergencyNetworkHazardAndRouteEvaluation",
+  "description": "Schema for hazard observations and conservative routing evaluation results (Phase 7)",
+  "type": "object",
+  "required": [
+    "evaluation_id",
+    "origin_location",
+    "target_location",
+    "decision",
+    "safety_disclaimer"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "evaluation_id": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "origin_location": {
+      "$ref": "events.schema.json#/definitions/LocationEstimate"
+    },
+    "target_location": {
+      "$ref": "events.schema.json#/definitions/LocationEstimate"
+    },
+    "decision": {
+      "type": "object",
+      "required": ["decision_type"],
+      "additionalProperties": false,
+      "properties": {
+        "decision_type": {
+          "type": "string",
+          "enum": [
+            "SAFE_TO_PROCEED",
+            "HOLD_HAZARD_BLOCKED",
+            "NO_SAFE_ROUTE_KNOWN",
+            "UNCERTAIN_PASSABILITY"
+          ]
+        },
+        "edge_path": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "estimated_distance_m": {
+          "type": "number",
+          "minimum": 0.0
+        },
+        "blocking_hazard_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "required_capability_for_bypass": {
+          "type": "string"
+        },
+        "warnings": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "recommendation": {
+          "type": "string"
+        }
+      }
+    },
+    "safety_disclaimer": {
+      "type": "string",
+      "minLength": 10
+    }
+  }
+}

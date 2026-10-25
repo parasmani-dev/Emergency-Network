@@ -1,0 +1,47 @@
+{
+  "scenario_name": "worsening_flood_invalidates_route",
+  "description": "Growing flood blocks the direct route for foot responders, forcing a safe detour along higher elevation.",
+  "start_node_id": "node_A",
+  "goal_node_id": "node_B",
+  "responder_capabilities": ["FIRST_AID"],
+  "hazards": [
+    {
+      "hazard_id": "11111111-9999-4111-8111-111111111111",
+      "hazard_type": "FLOOD_WATER",
+      "severity": "IMPASSABLE_ON_FOOT",
+      "center_location": {
+        "latitude": 28.6160,
+        "longitude": 77.2090,
+        "uncertainty_radius_m": 10.0,
+        "source": "GPS_RAW"
+      },
+      "radius_meters": 100.0,
+      "reported_monotonic_ms": 50000,
+      "reporter_pubkey": "1111111111111111111111111111111111111111111111111111111111111111",
+      "corroborations": [],
+      "is_all_clear": false
+    }
+  ],
+  "expected_result": {
+    "evaluation_id": "99999999-aaaa-4999-8999-999999999999",
+    "origin_location": {
+      "latitude": 28.6139,
+      "longitude": 77.2090,
+      "uncertainty_radius_m": 5.0,
+      "source": "GPS_RAW"
+    },
+    "target_location": {
+      "latitude": 28.6180,
+      "longitude": 77.2090,
+      "uncertainty_radius_m": 5.0,
+      "source": "GPS_RAW"
+    },
+    "decision": {
+      "decision_type": "SAFE_TO_PROCEED",
+      "edge_path": ["edge_A_C", "edge_C_B"],
+      "estimated_distance_m": 1300.0,
+      "warnings": []
+    },
+    "safety_disclaimer": "SYNTHETIC_ROUTE_ESTIMATE_ONLY: Synthetic graph routing does not guarantee physical flood or route safety. Responders must observe on-scene physical conditions."
+  }
+}
