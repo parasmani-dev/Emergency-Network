@@ -8,106 +8,112 @@ import org.emergencynetwork.app.data.IncidentRepository
 import org.emergencynetwork.app.databinding.ActivityMainBinding
 import org.emergencynetwork.app.model.Incident
 import org.emergencynetwork.app.model.UrgencyLevel
+import org.emergencynetwork.app.nativecore.NativeCore
+import org.emergencynetwork.app.nativecore.NativeIncidentPersistence
 import org.emergencynetwork.app.ui.IncidentAdapter
+import java.util.UUID
+import java.util.concurrent.Executors
 
 class MainActivity : AppCompatActivity() {
-
     private lateinit var binding: ActivityMainBinding
     private lateinit var adapter: IncidentAdapter
+    private val worker = Executors.newSingleThreadExecutor()
+    private var ready = false
+    private var busy = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
-
-        setupRecyclerView()
-        setupBroadcastButton()
-        refreshIncidentList()
-    }
-
-    private fun setupRecyclerView() {
-        adapter = IncidentAdapter(
-            items = IncidentRepository.getAllIncidents(),
-            onAcceptClicked = { incident ->
-                IncidentRepository.acceptIncident(incident.id)
-                refreshIncidentList()
-                Toast.makeText(
-                    this,
-                    "Accepted incident: Conscious human consent recorded (INV-01)",
-                    Toast.LENGTH_SHORT
-                ).show()
-            },
-            onDeclineClicked = { incident ->
-                IncidentRepository.declineIncident(incident.id)
-                refreshIncidentList()
-                Toast.makeText(
-                    this,
-                    "Declined incident: Incident remains open in mesh for reoffer",
-                    Toast.LENGTH_SHORT
-                ).show()
-            },
-            onArrivedClicked = { incident ->
-                IncidentRepository.reportArrived(incident.id)
-                refreshIncidentList()
-                Toast.makeText(
-                    this,
-                    "Arrival reported: Protected arrival active (INV-03)",
-                    Toast.LENGTH_SHORT
-                ).show()
-            }
-        )
-
+        adapter = IncidentAdapter(emptyList(),
+            onAcceptClicked = { item -> perform(R.string.accept_recorded) { IncidentRepository.acceptIncident(item.id) } },
+            onDeclineClicked = { item -> perform(R.string.decline_recorded) { IncidentRepository.declineIncident(item.id) } },
+            onArrivedClicked = { item -> perform(R.string.arrival_recorded) { IncidentRepository.reportArrived(item.id) } })
         binding.recyclerIncidents.layoutManager = LinearLayoutManager(this)
         binding.recyclerIncidents.adapter = adapter
-    }
-
-    private fun setupBroadcastButton() {
-        binding.btnBroadcast.setOnClickListener {
-            val rawText = binding.editIncidentText.text?.toString()?.trim().orEmpty()
-            val location = binding.editLocation.text?.toString()?.trim().orEmpty()
-
-            if (rawText.isEmpty()) {
-                Toast.makeText(this, "Please describe the emergency incident", Toast.LENGTH_SHORT).show()
-                return@setOnClickListener
-            }
-
-            val urgency = when (binding.radioGroupUrgency.checkedRadioButtonId) {
-                R.id.radioLow -> UrgencyLevel.LOW
-                R.id.radioMedium -> UrgencyLevel.MEDIUM
-                R.id.radioHigh -> UrgencyLevel.HIGH
-                R.id.radioCritical -> UrgencyLevel.CRITICAL
-                else -> UrgencyLevel.HIGH
-            }
-
-            val locationText = if (location.isNotEmpty()) location else "Local vicinity (~100m)"
-
-            val newIncident = Incident(
-                rawText = rawText,
-                locationDescription = locationText,
-                urgency = urgency,
-                deliveryAckReceived = true, // Transport simulated ACK
-                humanConfirmedConsent = false // No human volunteer has accepted yet
-            )
-
-            IncidentRepository.addIncident(newIncident)
-
-            // Clear inputs
-            binding.editIncidentText.setText("")
-            binding.editLocation.setText("")
-            refreshIncidentList()
-
-            Toast.makeText(this, "Emergency broadcasted locally to mesh", Toast.LENGTH_SHORT).show()
+        binding.btnBroadcast.isEnabled = false
+        binding.btnBroadcast.setOnClickListener { saveIncident() }
+        worker.execute {
+            try {
+                val checks = NativeCore.selfTest(filesDir)
+                check(listOf("domain", "matching", "transport", "storage").all { checks.getBoolean(it) })
+                val preferences = getSharedPreferences("local_identity", MODE_PRIVATE)
+                val key = preferences.getString("responder", null) ?: UUID.randomUUID().toString().also {
+                    check(preferences.edit().putString("responder", it).commit())
+                }
+                IncidentRepository.initialize(NativeIncidentPersistence(filesDir), key)
+                runOnUiThread {
+                    if (!isDestroyed) {
+                        ready = true
+                        binding.btnBroadcast.isEnabled = true
+                        binding.textEngineStatus.setText(R.string.engine_ready)
+                        refresh()
+                    }
+                }
+            } catch (_: Exception) { showStartupFailure() }
+              catch (_: LinkageError) { showStartupFailure() }
         }
     }
 
-    private fun refreshIncidentList() {
-        val list = IncidentRepository.getAllIncidents()
-        adapter.updateList(list)
-
-        if (list.isEmpty()) {
-            binding.textEmptyList.visibility = android.view.View.VISIBLE
-        } else {
-            binding.textEmptyList.visibility = android.view.View.GONE
+    private fun showStartupFailure() = runOnUiThread {
+        if (!isDestroyed) {
+            binding.textEngineStatus.setText(R.string.engine_failed)
+            binding.btnBroadcast.isEnabled = false
         }
+    }
+
+    private fun saveIncident() {
+        // Preserve original Unicode text; only use isBlank for the validation check.
+        val raw = binding.editIncidentText.text?.toString().orEmpty()
+        val location = binding.editLocation.text?.toString().orEmpty()
+        if (raw.isBlank() || raw.codePointCount(0, raw.length) > 500 ||
+            location.codePointCount(0, location.length) > 256) {
+            Toast.makeText(this, R.string.invalid_input, Toast.LENGTH_LONG).show()
+            return
+        }
+        val urgency = when (binding.radioGroupUrgency.checkedRadioButtonId) {
+            R.id.radioLow -> UrgencyLevel.LOW
+            R.id.radioMedium -> UrgencyLevel.MEDIUM
+            R.id.radioCritical -> UrgencyLevel.CRITICAL
+            else -> UrgencyLevel.HIGH
+        }
+        val incident = Incident(rawText = raw,
+            locationDescription = location.ifBlank { getString(R.string.location_unknown) }, urgency = urgency)
+        perform(R.string.incident_saved, clearInputs = true) {
+            NativeCore.analyze(raw, filesDir)
+            IncidentRepository.addIncident(incident)
+        }
+    }
+
+    private fun perform(message: Int, clearInputs: Boolean = false, action: () -> Unit) {
+        if (!ready || busy) return
+        busy = true
+        binding.btnBroadcast.isEnabled = false
+        worker.execute {
+            val succeeded = try { action(); true } catch (_: Exception) { false }
+            runOnUiThread {
+                if (!isDestroyed) {
+                    busy = false
+                    binding.btnBroadcast.isEnabled = ready
+                    if (succeeded && clearInputs) {
+                        binding.editIncidentText.setText("")
+                        binding.editLocation.setText("")
+                    }
+                    refresh()
+                    Toast.makeText(this, if (succeeded) message else R.string.action_failed, Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+    }
+
+    private fun refresh() {
+        val items = IncidentRepository.getAllIncidents()
+        adapter.updateList(items)
+        binding.textEmptyList.visibility = if (items.isEmpty()) android.view.View.VISIBLE else android.view.View.GONE
+    }
+
+    override fun onDestroy() {
+        worker.shutdown()
+        super.onDestroy()
     }
 }

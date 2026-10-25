@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_marginBottom="12dp"
@@ -32,7 +33,7 @@
                 android:paddingTop="4dp"
                 android:paddingEnd="8dp"
                 android:paddingBottom="4dp"
-                android:text="REPORTED"
+                tools:text="REPORTED"
                 android:textColor="@android:color/white"
                 android:textSize="12sp"
                 android:textStyle="bold" />
@@ -51,7 +52,7 @@
                 android:paddingTop="4dp"
                 android:paddingEnd="8dp"
                 android:paddingBottom="4dp"
-                android:text="HIGH"
+                tools:text="HIGH"
                 android:textColor="@android:color/white"
                 android:textSize="12sp"
                 android:textStyle="bold" />
@@ -62,7 +63,7 @@
             android:id="@+id/textRawMessage"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Need insulin for dad, water rising on ground floor"
+            tools:text="Need insulin for dad, water rising on ground floor"
             android:textColor="@color/on_surface"
             android:textSize="15sp"
             android:textStyle="bold"
@@ -73,7 +74,7 @@
             android:id="@+id/textLocation"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Location: Flat 204, Block B (~150m)"
+            tools:text="Location: Flat 204, Block B (~150m)"
             android:textColor="#616161"
             android:textSize="13sp"
             android:layout_marginBottom="12dp" />
@@ -92,7 +93,7 @@
                 android:id="@+id/textTransportAck"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="@string/badge_transport_ack"
+                android:text="@string/badge_transport_pending"
                 android:textColor="@color/badge_ack_true"
                 android:textSize="11sp"
                 android:textStyle="bold" />

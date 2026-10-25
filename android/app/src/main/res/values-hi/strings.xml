@@ -1,20 +1,18 @@
+<?xml version='1.0' encoding='utf-8'?>
 <resources>
+    <string name="app_launcher_name">आपातकालीन नेटवर्क स्थानीय</string>
     <string name="app_name">आपातकालीन नेटवर्क</string>
-    <string name="tagline">इंटरनेट-मुक्त आपदा समन्वय प्रणाली</string>
-    <string name="prototype_disclaimer">ऑफ़लाइन अनुसंधान प्रोटोटाइप (माइलस्टोन ए)। कोई सर्वर/क्लाउड निर्भरता नहीं। रेडियो फ्रेम रसीद मानव सहमति का प्रमाण नहीं है।</string>
-    
-    <!-- Input Form -->
+    <string name="tagline">स्थानीय आपदा समन्वय प्रोटोटाइप</string>
+    <string name="prototype_disclaimer">अनुसंधान प्रोटोटाइप। रिपोर्ट केवल इस फ़ोन पर रहती हैं। रेडियो और दूरस्थ सहायता अभी जुड़े नहीं हैं।</string>
     <string name="report_incident_title">आपातकाल रिपोर्ट दर्ज करें</string>
-    <string name="incident_text_hint">आपातकाल का विवरण दें (उदा. \'पानी भर रहा है, पिताजी को इंसुलिन चाहिए\')</string>
-    <string name="location_hint">स्थान / पता (उदा. \'फ्लैट २०४, ब्लॉक बी\')</string>
+    <string name="incident_text_hint">आपातकाल का विवरण</string>
+    <string name="location_hint">स्थान या पहचान</string>
     <string name="urgency_label">गंभीरता का स्तर:</string>
     <string name="urgency_low">कम (Low)</string>
     <string name="urgency_medium">मध्यम (Medium)</string>
     <string name="urgency_high">गंभीर (High)</string>
     <string name="urgency_critical">अति गंभीर (Critical)</string>
-    <string name="btn_submit_incident">आपातकाल प्रसारित करें</string>
-    
-    <!-- Incident List -->
+    <string name="btn_submit_incident">इस फ़ोन पर रिपोर्ट सहेजें</string>
     <string name="active_incidents_title">स्थानीय सक्रिय आपातकाल</string>
     <string name="no_incidents_found">वर्तमान में कोई स्थानीय आपातकाल दर्ज नहीं है।</string>
     <string name="status_reported">दर्ज (REPORTED)</string>
@@ -24,21 +22,26 @@
     <string name="status_en_route">मार्ग में (EN ROUTE)</string>
     <string name="status_arrived">पहुँच गए (ARRIVED)</string>
     <string name="status_resolved">समाधान हुआ (RESOLVED)</string>
-    
-    <!-- Invariant Badges -->
-    <string name="badge_transport_ack">रेडियो रसीद: फ्रेम डिलीवर हुआ</string>
-    <string name="badge_transport_pending">रेडियो रसीद: प्रसारण लंबित</string>
-    <string name="badge_human_accepted">मानव सहमति: स्वीकृत (INV-01 पुष्ट)</string>
-    <string name="badge_human_pending">मानव सहमति: लंबित (अभी तैनाति नहीं)</string>
-    <string name="badge_arrival_protected">संरक्षित उपस्थिति (INV-03 सक्रिय)</string>
-    
-    <!-- Actions -->
+    <string name="badge_transport_ack">रेडियो रसीद दर्ज; यह मानव स्वीकृति नहीं है</string>
+    <string name="badge_transport_pending">केवल स्थानीय: रेडियो रसीद नहीं</string>
+    <string name="badge_human_accepted">इस फ़ोन पर स्वीकार किया गया</string>
+    <string name="badge_human_pending">अभी किसी सहायक ने स्वीकार नहीं किया</string>
+    <string name="badge_arrival_protected">आगमन दर्ज; वापसी की पुष्टि आवश्यक है</string>
     <string name="btn_accept">स्वीकारें (Accept)</string>
     <string name="btn_decline">अस्वीकार (Decline)</string>
     <string name="btn_arrived">पहुँच गए (Arrived)</string>
-    <string name="btn_stand_down">वापस लौटें (Stand Down)</string>
-    
-    <string name="confirm_accept_msg">स्पष्ट मानवीय सहमति: आप इस घटनास्थल पर जाने की स्वैच्छिक पुष्टि कर रहे हैं। आगे बढ़ें?</string>
-    <string name="confirm_decline_msg">अस्वीकार करने पर यह मामला मेश में अन्य सहायकों के लिए खुला रहेगा।</string>
-    <string name="mock_notice">सूचना: माइलस्टोन ए हेतु मॉक रेडियो। जेएनआई बाउंड्री माइलस्टोन बी में जुड़ेगी।</string>
+    <string name="confirm_accept_msg">क्या आप सहायता की इच्छा दर्ज करना चाहते हैं? यह स्थानीय प्रोटोटाइप दूरस्थ नियुक्ति या सुरक्षित रास्ते की पुष्टि नहीं कर सकता।</string>
+    <string name="confirm_decline_msg">केवल इस फ़ोन पर मना करें। रिपोर्ट खुली रहेगी; अन्य नियुक्तियाँ रद्द नहीं होंगी।</string>
+    <string name="engine_starting">स्थानीय इंजन की जाँच हो रही है…</string>
+    <string name="engine_ready">स्थानीय इंजन तैयार। रेडियो अभी जुड़ा नहीं है।</string>
+    <string name="engine_failed">स्थानीय इंजन या सहेजा डेटा उपलब्ध नहीं है। पुराना डेटा मिटाया नहीं गया है।</string>
+    <string name="invalid_input">रिपोर्ट में १–५०० और स्थान में अधिकतम २५६ अक्षर लिखें।</string>
+    <string name="location_unknown">स्थान अज्ञात — रिपोर्ट करने वाले से पूछें</string>
+    <string name="incident_saved">इस फ़ोन पर सहेजा गया। प्रसारित नहीं हुआ।</string>
+    <string name="accept_recorded">आपकी स्वीकृति इस फ़ोन पर सहेजी गई।</string>
+    <string name="decline_recorded">स्थानीय रूप से मना किया। रिपोर्ट खुली है।</string>
+    <string name="arrival_recorded">आपका आगमन इस फ़ोन पर सहेजा गया।</string>
+    <string name="action_failed">यह कार्य सहेजा नहीं जा सका। स्थानीय क्षमता या स्थिति जाँचें; पुराना डेटा सुरक्षित है।</string>
+    <string name="status_declined_locally">खुला — इस फ़ोन पर मना किया गया</string>
+    <string name="location_display">स्थान: %1$s</string>
 </resources>

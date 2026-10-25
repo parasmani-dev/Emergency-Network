@@ -1,3 +1,5 @@
+> Historical Antigravity baseline. The later integrated build, fixes and actual emulator checks are documented in [ANDROID-INTEGRATION.md](ANDROID-INTEGRATION.md) and [the phone checklist](../PHONE-CHECKLIST.md).
+
 # Android Milestone A — Minimal Reproducible Android Application
 
 Status: IMPLEMENTED & VERIFIED (Milestone A)  

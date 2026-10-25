@@ -1,0 +1,16 @@
+[package]
+name = "emergency-native"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+emergency-network-domain = { path = "../domain" }
+emergency-platform-core = { path = "../core" }
+emergency-network-transport = { path = "../transport" }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+jni = "=0.21.1"

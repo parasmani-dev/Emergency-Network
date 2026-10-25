@@ -195,7 +195,8 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
                 android:gravity="center"
-                android:text="@string/mock_notice"
+                android:id="@+id/textEngineStatus"
+                android:text="@string/engine_starting"
                 android:textColor="#9E9E9E"
                 android:textSize="11sp" />
 

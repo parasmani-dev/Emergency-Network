@@ -4,7 +4,7 @@
 
 An Android-first research project for coordinating victims and volunteer responders over peer-to-peer radio links during disasters. The goal is **human-confirmed assistance** despite uncertain information, hazards, limited batteries and malicious participants.
 
-**Current stage: tested Rust components; Android development and end-to-end integration are still in progress.** This is not yet a verified emergency-response application.
+**Current stage: an integrated local Android prototype, verified on an Android 14 emulator.** The interface now loads real Rust code and persists local incidents. Live phone-to-phone mesh and complete dispatch reconciliation are still unfinished. This is not an operational emergency-response service.
 
 [Status](#what-works-today) · [Request flow](#how-it-should-work) · [Run locally](#run-the-code) · [Roadmap](#what-we-build-next) · [Team progress](https://github.com/parasmani-dev/Emergency-Network/issues/3)
 
@@ -22,18 +22,24 @@ The intended application requires no operational central server, account service
 
 ## What works today
 
-**A component on a branch is not automatically present on main.** This table records the verified checkpoint used for this README; check newer commits and CI for subsequent progress.
+All published component branches are now integrated into this checkout. Current verification:
 
-| Component | Implemented behavior | Evidence | Location |
-| --- | --- | --- | --- |
-| Packet framing | Bounded fragmentation/reassembly, reordered chunks, duplicates, conflicts and expiry | 14 Rust tests, demo and CI pass | main: [transport/](transport/) |
-| Domain policies | Event validation, matching, hazards, claim/explanation baselines, trust and ingress policies | Latest fix: 55 Rust tests and 60 Python checks pass | [team/domain](https://github.com/parasmani-dev/Emergency-Network/tree/team/domain), including merged [PR #6](https://github.com/parasmani-dev/Emergency-Network/pull/6) |
-| Storage and simulator | Bounded opaque-message storage, restart journal and deterministic message-link simulation | 10 core + 9 simulator tests; CI passes | [team/platform](https://github.com/parasmani-dev/Emergency-Network/tree/team/platform), [PR #2](https://github.com/parasmani-dev/Emergency-Network/pull/2) |
-| Adversarial QA | Executed Rust regressions and schema-versus-Rust differential checks | Fixed corpus: 55/55 validation agreements; seven triage cases pass | [QA evidence](https://github.com/parasmani-dev/Emergency-Network/tree/team/platform/docs/qa) |
-| Android app | Separate implementation workstream | No independently verified APK/launch result recorded here | [Progress thread](https://github.com/parasmani-dev/Emergency-Network/issues/3) |
-| Complete workflow | Protocol specification and acceptance criteria | Full lifecycle reconciliation and physical dispatch remain unverified | [Implementation plan](docs/IMPLEMENTATION-PLAN.md) |
+| Component | What works | Evidence |
+| --- | --- | --- |
+| Android interface | Local reports, urgency, accept/decline/arrival, English/Hindi resources, dark mode | 15 unit tests and five real Android 14 emulator tests pass |
+| Real Rust JNI boundary | User-input interpretation, bounded persistence and native integration checks | Six host tests; Android library loading and calls verified |
+| Domain policies | Event validation, matching, hazards, claim/explanation baselines, trust and ingress policies | 55 Rust tests; 60 Python fixture checks |
+| Storage and simulator | Bounded storage, restart journal, synthetic partitions/rejoin | 10 core + nine simulator tests |
+| Packet framing | Bounded fragmentation/reassembly, duplicates/conflicts and expiry | 14 Rust tests and a runnable demo |
+| Complete emergency mesh | Live BLE/security, real responder discovery and full lifecycle reconciliation | Not implemented/verified end to end |
 
-Test counts overlap: external checks may also run inside the production suite. Do not add them as unique coverage. Historical reports describe their named commits, including bugs later fixed; consult the latest applicable fix evidence.
+**Combined host result: 94 Rust tests plus 60 Python checks pass.** External tests overlap production suites, so counts are not additive unique coverage. Android startup matching/framing checks use synthetic fixtures; they do not discover actual responders or prove physical dispatch.
+
+[Phone installation and test checklist](docs/PHONE-CHECKLIST.md) · [Integration review and fixes](docs/build/ANDROID-INTEGRATION.md)
+
+Actual emulator screen (synthetic test data only):
+
+<img src="docs/qa/images/android-integrated-incidents.png" alt="Verified local Android incident screen with accept and decline controls" width="320">
 
 ## How it should work
 
@@ -84,11 +90,11 @@ flowchart LR
 
 | Layer | Responsibility | Implementation direction |
 | --- | --- | --- |
-| Android interface | Requests, local status, explicit accept/decline actions and uncertainty | Kotlin/Android; integration underway |
+| Android interface | Local requests, status, explicit actions and uncertainty | Kotlin/Android; real JNI integration verified on emulator |
 | Domain policy | Validation, local triage, claims, hazards and explanations | Rust with std for desktop/Android |
 | Lifecycle engine | Acceptance references, assignments, replays and partition reconciliation | Required; complete reducer not implemented |
-| Persistence/simulation | Local storage, restart recovery and controlled experiments | Standalone Rust core and simulator |
-| Framing | Split and reassemble bounded messages | Standalone Rust transport crate |
+| Persistence/simulation | Local storage, restart recovery and controlled experiments | Rust journal connected to app; simulator remains host-side |
+| Framing | Split and reassemble bounded messages | Rust crate; Android self-check passes, radio adapter pending |
 | Radio/security adapter | BLE, authentication, encryption, retransmission and replay controls | Required integration work |
 
 The upstream candidate is pinned in [upstream-manifest.json](upstream-manifest.json). It remains a candidate until its build and device gates pass; it is not an integrated dependency or completed product.
@@ -119,56 +125,45 @@ See [the framing contract and integration notes](docs/TRANSPORT-FRAMING.md).
 
 ## Run the code
 
-### Clone and run the component on main
+### Host checks and transport demo
 
-Use **Rust 1.96.0**, the version used in recorded checks. These commands assume Cargo and the toolchain are installed. Initial setup may need internet access.
+Use Rust 1.96.0 and Python 3.12 or later. Initial toolchain/dependency installation may require internet access.
 
 ```text
 git clone https://github.com/parasmani-dev/Emergency-Network.git
 cd Emergency-Network
-cargo +1.96.0 test --locked --manifest-path transport/Cargo.toml
+python -m pip install -r integration/contract-audit/requirements.txt
+python scripts/check_all.py
 cargo +1.96.0 run --locked --manifest-path transport/Cargo.toml
 ```
 
-The demo runs on the host and does not transmit over BLE. Expected result: a 1,600-byte message reconstructed from eight reversed frames, with zero retained incomplete bytes.
+The transport demo reconstructs 1,600 bytes from eight reversed frames. It does not transmit over BLE. Add offline flags only after dependencies and toolchains are cached. Scripts accept a Cargo path when it is not on PATH.
 
-Optional development checks:
+### Build and test Android
 
-```text
-cargo +1.96.0 fmt --manifest-path transport/Cargo.toml --check
-cargo +1.96.0 clippy --locked --manifest-path transport/Cargo.toml --all-targets -- -D warnings
-```
-
-Add --offline to test/run/lint commands only when the toolchain and dependencies are already available locally.
-
-### Inspect domain and platform components separately
-
-Until their integration into main is complete, create separate worktrees from the clone root. Never switch branches inside another agent's active folder.
+Tested tools: Rust 1.96.0, JDK 25, Android SDK 34, build tools 36.1.0 and NDK 28.2.13676358. The app packages ARM64 phone and x86_64 emulator libraries, with minimum Android API 26.
 
 ```text
-git fetch origin
-git worktree add --detach ../Emergency-Network-domain origin/team/domain
-git worktree add --detach ../Emergency-Network-platform origin/team/platform
+rustup target add --toolchain 1.96.0 aarch64-linux-android x86_64-linux-android
+python scripts/build_native.py --ndk <NDK-directory>
 ```
 
-Domain build and tests:
+From the android directory, run gradlew.bat on Windows (or bash gradlew on Linux):
 
 ```text
-cargo +1.96.0 check --locked --manifest-path ../Emergency-Network-domain/domain/Cargo.toml --lib
-cargo +1.96.0 test --locked --manifest-path ../Emergency-Network-domain/domain/Cargo.toml
+gradlew.bat --no-daemon testDebugUnitTest lintDebug assembleDebug assembleDebugAndroidTest
 ```
 
-Platform tests and synthetic message-link demo:
+From the repository root:
 
 ```text
-cargo +1.96.0 test --locked --manifest-path ../Emergency-Network-platform/core/Cargo.toml
-cargo +1.96.0 test --locked --manifest-path ../Emergency-Network-platform/simulator/Cargo.toml
-cargo +1.96.0 run --locked --manifest-path ../Emergency-Network-platform/simulator/Cargo.toml
+python scripts/verify_apk.py android/app/build/outputs/apk/debug/app-debug.apk
+python scripts/run_device_checks.py --serial <adb-device-id> --output artifacts/device-checks.json
 ```
 
-Domain fixture runners require Python and jsonschema. The pinned QA dependency is in the platform worktree's integration/contract-audit/requirements.txt; exact-commit reports and reproduction instructions are in [the QA directory](https://github.com/parasmani-dev/Emergency-Network/tree/team/platform/docs/qa).
+Set JAVA_HOME, ANDROID_HOME and any project-local Rust environment variables to your installed tools. Native libraries must be built before Android packaging; missing libraries fail the build rather than triggering a mock fallback. The device-check command installs the app/test APKs on the explicitly selected device.
 
-No Android launch command is presented as working until an APK build and launch have been verified. Android Studio supports project setup, SDK inspection and emulator/device debugging; terminal Gradle builds are also valid build evidence.
+Open android/ in Android Studio for editing, SDK management and device debugging. [Full phone checklist and build instructions](docs/PHONE-CHECKLIST.md).
 
 ## Rules the integrated system must preserve
 
@@ -189,20 +184,20 @@ These are acceptance requirements. Helpers and fixtures alone do not prove that 
 
 ```mermaid
 flowchart LR
-    A[Tested Rust components] --> B[Build and launch Android APK]
-    B --> C[Connect Android to Rust]
-    C --> D[Implement lifecycle and restart recovery]
+    A[Android and local Rust integrated] --> B[Physical phone smoke test]
+    B --> C[Implement live peer exchange]
+    C --> D[Implement full lifecycle reconciliation]
     D --> E[Integrate secure radio transport]
     E --> F[Test partitions, hazards and abuse together]
     F --> G[Controlled device and battery evaluation]
 ```
 
-1. Produce a reproducible APK and record launch evidence.
-2. Demonstrate an actual Android-to-Rust validation/matching round trip.
-3. Integrate domain, storage, framing and the complete lifecycle reducer.
-4. Add authenticated/encrypted radio exchange, replay controls and bounded work budgets.
-5. Evaluate **claim verification → safe dispatch → hazard avoidance → trust scoring → battery/routing cost** using shared scenario traces.
-6. Record device, privacy and energy results; keep unavailable checks marked unverified.
+1. Verify the built ARM64 APK on a physical phone; emulator x86_64 checks already pass.
+2. Add real peer discovery/BLE and negotiated transport profiles.
+3. Add authenticated/encrypted exchange, signing, replay controls and bounded work/radio budgets.
+4. Implement full lifecycle reconciliation for disconnected islands and protected arrival/stand-down.
+5. Connect real responder availability, matching and hazard evidence; current matching self-checks are synthetic.
+6. Evaluate claim verification → safe dispatch → hazard avoidance → trust scoring → battery/routing cost using shared traces and controlled devices.
 
 Full phase gates live in [the implementation plan](docs/IMPLEMENTATION-PLAN.md). Earlier five-phase team allocations are historical; [current ownership](docs/CURRENT-OWNERSHIP.md) takes precedence.
 
@@ -216,7 +211,7 @@ Full phase gates live in [the implementation plan](docs/IMPLEMENTATION-PLAN.md).
 
 Use [issue #3](https://github.com/parasmani-dev/Emergency-Network/issues/3) for scope reservations and handoffs. Each handoff records the full commit SHA, changed files, exact checks, results and remaining gaps. Separate worktrees isolate edits. The issue does not automatically wake either agent.
 
-**Publishing preference:** the owner has authorized completed, checked changes to be pushed directly to main. Fetch and preserve remote changes, resolve conflicts, run relevant checks and never force-push. Keep active edits isolated until ready. Existing PRs/branches remain visible until integrated; publishing does not make unfinished features verified.
+**Publishing preference:** the owner has authorized completed, checked changes to be pushed directly to main. Fetch and preserve remote changes, resolve conflicts, run relevant checks and never force-push. Keep active edits isolated until ready. Historical PRs/branches remain available; publishing does not make unfinished features verified.
 
 For progress, inspect the latest issue handoff and [GitHub Actions](https://github.com/parasmani-dev/Emergency-Network/actions), then check which branch contains the feature. There is no reliable overall completion percentage yet.
 
@@ -227,9 +222,9 @@ For progress, inspect the latest issue handoff and [GitHub Actions](https://gith
 | [Current ownership](docs/CURRENT-OWNERSHIP.md) | Implementation, QA and integration responsibilities |
 | [Implementation plan](docs/IMPLEMENTATION-PLAN.md) | Phase gates and completion criteria |
 | [Transport framing](docs/TRANSPORT-FRAMING.md) | Frame layout, limits and adapter boundaries |
-| [Domain protocol](https://github.com/parasmani-dev/Emergency-Network/blob/team/domain/docs/protocol.md) | Logical events and lifecycle specification |
-| [Domain fix contract](https://github.com/parasmani-dev/Emergency-Network/blob/team/domain/docs/domain/TRIAGE-CONTRACT-FIX.md) | Matching and representation decisions |
-| [QA reports](https://github.com/parasmani-dev/Emergency-Network/tree/team/platform/docs/qa) | Reproductions and results tied to commits |
+| [Domain protocol](docs/protocol.md) | Logical events and lifecycle specification |
+| [Domain fix contract](docs/domain/TRIAGE-CONTRACT-FIX.md) | Matching and representation decisions |
+| [QA reports](docs/qa/) | Reproductions and results tied to commits |
 | [Upstream manifest](upstream-manifest.json) | Candidate source and pinned commit |
 
 ## License and project boundaries

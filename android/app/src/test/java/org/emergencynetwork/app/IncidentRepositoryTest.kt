@@ -1,117 +1,88 @@
 package org.emergencynetwork.app
 
+import org.emergencynetwork.app.data.IncidentPersistence
 import org.emergencynetwork.app.data.IncidentRepository
 import org.emergencynetwork.app.model.Incident
 import org.emergencynetwork.app.model.IncidentStatus
 import org.emergencynetwork.app.model.UrgencyLevel
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertTrue
+import org.junit.Assert.*
 import org.junit.Before
 import org.junit.Test
 
 class IncidentRepositoryTest {
+    private fun sample(text: String = "Need assistance") = Incident(rawText = text,
+        locationDescription = "Unknown", urgency = UrgencyLevel.HIGH)
+    @Before fun setup() = IncidentRepository.resetForTesting()
 
-    @Before
-    fun setUp() {
-        IncidentRepository.resetForTesting()
+    @Test fun startsEmptyWithoutInventedEmergencies() { assertTrue(IncidentRepository.getAllIncidents().isEmpty()) }
+    @Test fun localReportHasNoInventedRadioReceipt() {
+        val item = sample(); IncidentRepository.addIncident(item)
+        assertFalse(IncidentRepository.getAllIncidents().single().deliveryAckReceived)
+        assertFalse(IncidentRepository.getAllIncidents().single().humanConfirmedConsent)
     }
-
-    @Test
-    fun testInitialSeedIncidentsLoaded() {
-        val incidents = IncidentRepository.getAllIncidents()
-        assertTrue("Seed incidents should not be empty", incidents.isNotEmpty())
-        
-        val first = incidents.first()
-        assertTrue("Initial radio delivery should be simulated received", first.deliveryAckReceived)
-        assertFalse("Initial human volunteer consent must be false before conscious accept (INV-01)", first.humanConfirmedConsent)
+    @Test fun explicitAcceptanceRecordsLocalResponder() {
+        val item = sample(); IncidentRepository.addIncident(item); IncidentRepository.acceptIncident(item.id)
+        val changed = IncidentRepository.getAllIncidents().single()
+        assertTrue(changed.humanConfirmedConsent); assertEquals(IncidentStatus.ACCEPTED, changed.status)
+        assertFalse(changed.deliveryAckReceived)
     }
-
-    @Test
-    fun testExplicitHumanAcceptanceInvariant_INV01() {
-        val testIncident = Incident(
-            rawText = "Elderly person needs oxygen",
-            locationDescription = "Sector 4",
-            urgency = UrgencyLevel.HIGH,
-            status = IncidentStatus.OFFERED,
-            deliveryAckReceived = true,
-            humanConfirmedConsent = false
-        )
-        IncidentRepository.addIncident(testIncident)
-
-        // Human volunteer explicitly taps accept
-        IncidentRepository.acceptIncident(testIncident.id, "volunteer_key_test_123")
-
-        val updated = IncidentRepository.getAllIncidents().first { it.id == testIncident.id }
-        assertEquals(IncidentStatus.ACCEPTED, updated.status)
-        assertTrue("Human consent must be true after conscious acceptance", updated.humanConfirmedConsent)
-        assertEquals("volunteer_key_test_123", updated.assignedResponderKey)
+    @Test fun declineDoesNotCloseIncident() {
+        val item = sample(); IncidentRepository.addIncident(item); IncidentRepository.declineIncident(item.id)
+        val changed = IncidentRepository.getAllIncidents().single()
+        assertEquals(IncidentStatus.REPORTED, changed.status); assertTrue(changed.declinedLocally)
+        assertFalse(changed.humanConfirmedConsent)
     }
-
-    @Test
-    fun testDeclineLeavesIncidentOpen() {
-        val testIncident = Incident(
-            rawText = "Need rescue boat",
-            locationDescription = "Riverbank",
-            urgency = UrgencyLevel.CRITICAL,
-            status = IncidentStatus.OFFERED,
-            deliveryAckReceived = true,
-            humanConfirmedConsent = false
-        )
-        IncidentRepository.addIncident(testIncident)
-
-        IncidentRepository.declineIncident(testIncident.id)
-
-        val updated = IncidentRepository.getAllIncidents().first { it.id == testIncident.id }
-        assertEquals(IncidentStatus.DECLINED, updated.status)
-        assertFalse("Declined incident must not have active human consent", updated.humanConfirmedConsent)
-        assertEquals(null, updated.assignedResponderKey)
+    @Test fun declinedIncidentCanBeExplicitlyAcceptedLater() {
+        val item = sample(); IncidentRepository.addIncident(item); IncidentRepository.declineIncident(item.id)
+        IncidentRepository.acceptIncident(item.id)
+        assertFalse(IncidentRepository.getAllIncidents().single().declinedLocally)
     }
-
-    @Test
-    fun testProtectedArrivalInvariant_INV03() {
-        val testIncident = Incident(
-            rawText = "Fire reported in kitchen",
-            locationDescription = "Block C",
-            urgency = UrgencyLevel.HIGH,
-            status = IncidentStatus.ACCEPTED,
-            deliveryAckReceived = true,
-            humanConfirmedConsent = true
-        )
-        IncidentRepository.addIncident(testIncident)
-
-        // Responder physically arrives on-site
-        IncidentRepository.reportArrived(testIncident.id)
-
-        val updated = IncidentRepository.getAllIncidents().first { it.id == testIncident.id }
-        assertEquals(IncidentStatus.ARRIVED, updated.status)
-        assertTrue("Arrival protection (INV-03) must be active once arrived on-site", updated.arrivalProtected)
+    @Test(expected = IllegalArgumentException::class) fun arrivalBeforeAcceptanceFails() {
+        val item = sample(); IncidentRepository.addIncident(item); IncidentRepository.reportArrived(item.id)
     }
-
-    @Test
-    fun testMultilingualMessagePreservation() {
-        val hindiMsg = "मदद चाहिए, बाढ़ का पानी घर में आ गया है और नाव नहीं है।"
-        val hinglishMsg = "Dad diabetic hai, paani bohot hai par boat nahi hai."
-
-        val incidentHindi = Incident(
-            rawText = hindiMsg,
-            locationDescription = "वार्ड ५",
-            urgency = UrgencyLevel.HIGH
-        )
-        val incidentHinglish = Incident(
-            rawText = hinglishMsg,
-            locationDescription = "Near metro pillar 42",
-            urgency = UrgencyLevel.HIGH
-        )
-
-        IncidentRepository.addIncident(incidentHindi)
-        IncidentRepository.addIncident(incidentHinglish)
-
-        val foundHindi = IncidentRepository.getAllIncidents().first { it.id == incidentHindi.id }
-        val foundHinglish = IncidentRepository.getAllIncidents().first { it.id == incidentHinglish.id }
-
-        assertEquals(hindiMsg, foundHindi.rawText)
-        assertEquals(hinglishMsg, foundHinglish.rawText)
+    @Test fun arrivalAfterAcceptanceIsProtected() {
+        val item = sample(); IncidentRepository.addIncident(item); IncidentRepository.acceptIncident(item.id)
+        IncidentRepository.reportArrived(item.id)
+        assertTrue(IncidentRepository.getAllIncidents().single().arrivalProtected)
+    }
+    @Test(expected = IllegalArgumentException::class) fun declineCannotEraseAnArrival() {
+        val item = sample(); IncidentRepository.addIncident(item); IncidentRepository.acceptIncident(item.id)
+        IncidentRepository.reportArrived(item.id); IncidentRepository.declineIncident(item.id)
+    }
+    @Test(expected = IllegalArgumentException::class) fun acceptanceCannotDowngradeAnArrival() {
+        val item = sample(); IncidentRepository.addIncident(item); IncidentRepository.acceptIncident(item.id)
+        IncidentRepository.reportArrived(item.id); IncidentRepository.acceptIncident(item.id)
+    }
+    @Test fun rawUnicodeAndWhitespaceArePreserved() {
+        val text = "  मदद चाहिए, boat nahi hai।  "
+        IncidentRepository.addIncident(sample(text))
+        assertEquals(text, IncidentRepository.getAllIncidents().single().rawText)
+    }
+    @Test(expected = IllegalArgumentException::class) fun oversizedInputFails() { IncidentRepository.addIncident(sample("x".repeat(501))) }
+    @Test(expected = IllegalArgumentException::class) fun duplicateIdFails() {
+        val item = sample(); IncidentRepository.addIncident(item); IncidentRepository.addIncident(item)
+    }
+    @Test fun persistenceFailureDoesNotChangeVisibleState() {
+        IncidentRepository.initialize(object : IncidentPersistence {
+            override fun load() = emptyList<Incident>()
+            override fun save(incidents: List<Incident>) { error("simulated disk failure") }
+        }, "test-local-responder")
+        try { IncidentRepository.addIncident(sample()); fail("expected storage error") } catch (_: IllegalStateException) { }
+        assertTrue(IncidentRepository.getAllIncidents().isEmpty())
+    }
+    @Test fun reopeningRestoresAcceptedState() {
+        var disk = emptyList<Incident>()
+        val storage = object : IncidentPersistence {
+            override fun load() = disk
+            override fun save(incidents: List<Incident>) { disk = incidents.toList() }
+        }
+        IncidentRepository.initialize(storage, "persistent-local-id")
+        val item = sample(); IncidentRepository.addIncident(item); IncidentRepository.acceptIncident(item.id)
+        IncidentRepository.resetForTesting(); IncidentRepository.initialize(storage, "persistent-local-id")
+        IncidentRepository.reportArrived(item.id)
+        assertEquals(IncidentStatus.ARRIVED, IncidentRepository.getAllIncidents().single().status)
+    }
+    @Test(expected = IllegalArgumentException::class) fun capacityIsBounded() {
+        repeat(IncidentRepository.MAX_INCIDENTS + 1) { IncidentRepository.addIncident(sample()) }
     }
 }

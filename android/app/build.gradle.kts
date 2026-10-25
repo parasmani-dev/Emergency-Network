@@ -11,10 +11,11 @@ android {
         applicationId = "org.emergencynetwork.app"
         minSdk = 26
         targetSdk = 34
-        versionCode = 1
-        versionName = "0.1.0-milestoneA"
+        versionCode = 2
+        versionName = "0.2.0-local-integration"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
     }
 
     buildTypes {
@@ -27,7 +28,7 @@ android {
         }
         debug {
             isDebuggable = true
-            applicationIdSuffix = ".debug"
+            applicationIdSuffix = ".integrated"
         }
     }
 
@@ -39,7 +40,21 @@ android {
     buildFeatures {
         viewBinding = true
     }
+    sourceSets.getByName("main").jniLibs.directories.add("build/rustJniLibs")
+    packaging { jniLibs.keepDebugSymbols += "**/libemergency_native.so" }
 }
+
+val verifyNativeLibraries by tasks.registering {
+    doLast {
+        listOf("arm64-v8a", "x86_64").forEach { abi ->
+            val library = layout.buildDirectory.file("rustJniLibs/$abi/libemergency_native.so").get().asFile
+            check(library.isFile && library.length() > 0) {
+                "Native library missing for $abi. Run python scripts/build_native.py from the repository root first."
+            }
+        }
+    }
+}
+tasks.named("preBuild").configure { dependsOn(verifyNativeLibraries) }
 
 dependencies {
     implementation("androidx.core:core-ktx:1.12.0")

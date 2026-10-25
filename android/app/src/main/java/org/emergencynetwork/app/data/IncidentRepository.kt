@@ -2,94 +2,71 @@ package org.emergencynetwork.app.data
 
 import org.emergencynetwork.app.model.Incident
 import org.emergencynetwork.app.model.IncidentStatus
-import org.emergencynetwork.app.model.UrgencyLevel
-import java.util.Collections
+import java.util.UUID
 
+interface IncidentPersistence {
+    fun load(): List<Incident>
+    fun save(incidents: List<Incident>)
+}
+
+/** Local-only state. Mutations persist successfully before becoming visible. */
 object IncidentRepository {
+    private var incidents = emptyList<Incident>()
+    private var persistence: IncidentPersistence? = null
+    private var localResponderKey = UUID.randomUUID().toString()
+    const val MAX_INCIDENTS = 50
 
-    private val incidents = Collections.synchronizedList(mutableListOf<Incident>())
-
-    init {
-        resetForTesting()
+    @Synchronized fun initialize(storage: IncidentPersistence, responderKey: String) {
+        val loaded = storage.load()
+        require(loaded.size <= MAX_INCIDENTS && loaded.map { it.id }.distinct().size == loaded.size)
+        incidents = loaded
+        persistence = storage
+        localResponderKey = responderKey
     }
 
-    fun resetForTesting() {
-        incidents.clear()
-        incidents.add(
-            Incident(
-                rawText = "Water rising, dad needs insulin urgently. Ground floor flooded.",
-                locationDescription = "Flat 204, Block B, Riverside Apts (~150m)",
-                urgency = UrgencyLevel.HIGH,
-                status = IncidentStatus.REPORTED,
-                deliveryAckReceived = true,
-                humanConfirmedConsent = false
-            )
-        )
-        incidents.add(
-            Incident(
-                rawText = "बाढ़ का पानी घर में आ गया है, छत पर ३ लोग फंसे हैं, नाव चाहिए।",
-                locationDescription = "मकान नं. १२, नया टोला (~400m)",
-                urgency = UrgencyLevel.CRITICAL,
-                status = IncidentStatus.OFFERED,
-                deliveryAckReceived = true,
-                humanConfirmedConsent = false
-            )
-        )
-        incidents.add(
-            Incident(
-                rawText = "Elderly uncle fainting, dehydration hai, first aid kit needed.",
-                locationDescription = "Community Center Hall (~250m)",
-                urgency = UrgencyLevel.MEDIUM,
-                status = IncidentStatus.REPORTED,
-                deliveryAckReceived = true,
-                humanConfirmedConsent = false
-            )
-        )
+    @Synchronized fun resetForTesting() {
+        incidents = emptyList()
+        persistence = null
+        localResponderKey = "test-local-responder"
     }
 
-    fun getAllIncidents(): List<Incident> {
-        return incidents.toList()
+    @Synchronized fun getAllIncidents(): List<Incident> = incidents.toList()
+
+    private fun commit(next: List<Incident>) {
+        persistence?.save(next)
+        incidents = next
     }
 
-    fun addIncident(incident: Incident) {
-        incidents.add(0, incident)
+    @Synchronized fun addIncident(incident: Incident) {
+        require(incidents.size < MAX_INCIDENTS) { "Local incident capacity reached" }
+        require(incident.rawText.isNotBlank() && incident.rawText.codePointCount(0, incident.rawText.length) <= 500)
+        require(incident.locationDescription.codePointCount(0, incident.locationDescription.length) <= 256)
+        require(incidents.none { it.id == incident.id }) { "Duplicate incident ID" }
+        require(incident.status == IncidentStatus.REPORTED && !incident.humanConfirmedConsent &&
+            !incident.arrivalProtected && !incident.deliveryAckReceived && incident.assignedResponderKey == null)
+        commit(listOf(incident) + incidents)
     }
 
-    fun acceptIncident(incidentId: String, responderKey: String = "local_volunteer_key_7f8b") {
-        val index = incidents.indexOfFirst { it.id == incidentId }
-        if (index != -1) {
-            val current = incidents[index]
-            // INV-01: Explicit human conscious acceptance flag set to true
-            incidents[index] = current.copy(
-                status = IncidentStatus.ACCEPTED,
-                humanConfirmedConsent = true,
-                assignedResponderKey = responderKey
-            )
-        }
+    @Synchronized fun acceptIncident(incidentId: String, responderKey: String = localResponderKey) {
+        val current = incidents.firstOrNull { it.id == incidentId } ?: error("Incident missing")
+        require(current.status == IncidentStatus.REPORTED || current.status == IncidentStatus.OFFERED)
+        require(responderKey.isNotBlank() && responderKey.length <= 128)
+        commit(incidents.map { if (it.id == incidentId) it.copy(status = IncidentStatus.ACCEPTED,
+            humanConfirmedConsent = true, assignedResponderKey = responderKey, declinedLocally = false) else it })
     }
 
-    fun declineIncident(incidentId: String) {
-        val index = incidents.indexOfFirst { it.id == incidentId }
-        if (index != -1) {
-            val current = incidents[index]
-            // Invariant: Decline leaves incident open for other responders in mesh
-            incidents[index] = current.copy(
-                status = IncidentStatus.DECLINED,
-                humanConfirmedConsent = false,
-                assignedResponderKey = null
-            )
-        }
+    @Synchronized fun declineIncident(incidentId: String) {
+        val current = incidents.firstOrNull { it.id == incidentId } ?: error("Incident missing")
+        require(current.status == IncidentStatus.REPORTED || current.status == IncidentStatus.OFFERED)
+        // This responder declined. The incident stays open; no remote assignment is canceled.
+        commit(incidents.map { if (it.id == incidentId) it.copy(declinedLocally = true) else it })
     }
 
-    fun reportArrived(incidentId: String) {
-        val index = incidents.indexOfFirst { it.id == incidentId }
-        if (index != -1) {
-            val current = incidents[index]
-            // INV-03: Protected arrival prevents silent remote cancellation
-            incidents[index] = current.copy(
-                status = IncidentStatus.ARRIVED,
-                arrivalProtected = true
-            )
-        }
+    @Synchronized fun reportArrived(incidentId: String) {
+        val current = incidents.firstOrNull { it.id == incidentId } ?: error("Incident missing")
+        require(current.status == IncidentStatus.ACCEPTED || current.status == IncidentStatus.EN_ROUTE)
+        require(current.humanConfirmedConsent && current.assignedResponderKey == localResponderKey)
+        commit(incidents.map { if (it.id == incidentId) it.copy(status = IncidentStatus.ARRIVED,
+            arrivalProtected = true) else it })
     }
 }

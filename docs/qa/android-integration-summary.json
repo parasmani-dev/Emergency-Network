@@ -1,0 +1,24 @@
+{
+  "application_id": "org.emergencynetwork.app.integrated",
+  "version": "0.2.0-local-integration",
+  "apk_bytes": 8664195,
+  "apk_sha256": "cd0cf41a125487db2042f8c0b4643be1bc977bcc2421bf7bafdef6f497b95785",
+  "host_rust_tests": 94,
+  "python_fixture_checks": 60,
+  "android_unit_tests": 15,
+  "android_emulator_tests": 5,
+  "emulator_api": 34,
+  "emulator_abi": "x86_64",
+  "packaged_abis": [
+    "arm64-v8a",
+    "x86_64"
+  ],
+  "lint_severities": {
+    "Warning": 30
+  },
+  "signature_verified": true,
+  "native_elf_16k_alignment_verified": true,
+  "apk_zip_16k_alignment_verified": true,
+  "physical_phone_verified": false,
+  "live_ble_verified": false
+}

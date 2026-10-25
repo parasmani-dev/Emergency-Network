@@ -1,20 +1,18 @@
+<?xml version='1.0' encoding='utf-8'?>
 <resources>
+    <string name="app_launcher_name">Emergency Network Local</string>
     <string name="app_name">Emergency Network</string>
-    <string name="tagline">Offline Peer-to-Peer Disaster Coordination</string>
-    <string name="prototype_disclaimer">OFFLINE RESEARCH PROTOTYPE (Milestone A). Zero server/cloud dependencies. Transport delivery receipt does NOT imply human consent.</string>
-    
-    <!-- Input Form -->
+    <string name="tagline">Local disaster coordination prototype</string>
+    <string name="prototype_disclaimer">RESEARCH PROTOTYPE. Reports stay on this phone. Radio delivery and remote dispatch are not connected yet.</string>
     <string name="report_incident_title">Report Emergency Incident</string>
-    <string name="incident_text_hint">Describe emergency (English, Hindi, or Hinglish, e.g. \'Water rising, dad needs insulin\')</string>
-    <string name="location_hint">Location / Landmark (e.g. \'Flat 204, Block B\')</string>
+    <string name="incident_text_hint">Describe the emergency</string>
+    <string name="location_hint">Location or landmark</string>
     <string name="urgency_label">Urgency Level:</string>
     <string name="urgency_low">Low (कम)</string>
     <string name="urgency_medium">Medium (मध्यम)</string>
     <string name="urgency_high">High (गंभीर)</string>
     <string name="urgency_critical">Critical (अति गंभीर)</string>
-    <string name="btn_submit_incident">Broadcast Incident (प्रसारित करें)</string>
-    
-    <!-- Incident List -->
+    <string name="btn_submit_incident">Save incident on this phone</string>
     <string name="active_incidents_title">Active Local Incidents</string>
     <string name="no_incidents_found">No active local incidents yet.</string>
     <string name="status_reported">REPORTED (दर्ज किया)</string>
@@ -24,21 +22,26 @@
     <string name="status_en_route">EN ROUTE (मार्ग में)</string>
     <string name="status_arrived">ARRIVED (पहुँच गए)</string>
     <string name="status_resolved">RESOLVED (समाधान हुआ)</string>
-    
-    <!-- Invariant Badges -->
-    <string name="badge_transport_ack">Radio ACK: Frame Delivered</string>
-    <string name="badge_transport_pending">Radio ACK: Pending Transmission</string>
-    <string name="badge_human_accepted">Human Consent: ACCEPTED (INV-01 Confirmed)</string>
-    <string name="badge_human_pending">Human Consent: PENDING (Not deployed yet)</string>
-    <string name="badge_arrival_protected">Arrival Protected (INV-03 Active)</string>
-    
-    <!-- Actions -->
+    <string name="badge_transport_ack">Radio receipt recorded; this is not human acceptance</string>
+    <string name="badge_transport_pending">Local only: no radio receipt</string>
+    <string name="badge_human_accepted">Accepted on this phone</string>
+    <string name="badge_human_pending">No responder has accepted</string>
+    <string name="badge_arrival_protected">Arrival recorded; stand-down requires confirmation</string>
     <string name="btn_accept">Accept (स्वीकारें)</string>
     <string name="btn_decline">Decline (अस्वीकार)</string>
     <string name="btn_arrived">Report Arrived (पहुँच गए)</string>
-    <string name="btn_stand_down">Stand Down (वापस लौटें)</string>
-    
-    <string name="confirm_accept_msg">Explicit Human Acceptance: You are confirming voluntary dispatch to this incident scene. Proceed?</string>
-    <string name="confirm_decline_msg">Declining leaves the incident open for other responders in the mesh.</string>
-    <string name="mock_notice">Note: Mock radio transport used for Milestone A UI verification. JNI domain boundary connects in Milestone B.</string>
+    <string name="confirm_accept_msg">Record that you are willing to help? This local prototype cannot confirm a remote assignment or a safe route.</string>
+    <string name="confirm_decline_msg">Decline on this phone. The incident remains open; other assignments are not canceled.</string>
+    <string name="engine_starting">Checking local engine…</string>
+    <string name="engine_ready">Local engine ready. Radio is not connected.</string>
+    <string name="engine_failed">Local engine or stored data unavailable. Existing data has not been reset.</string>
+    <string name="invalid_input">Enter 1–500 characters for the incident and at most 256 for the location.</string>
+    <string name="location_unknown">Location unknown — ask the reporter</string>
+    <string name="incident_saved">Saved on this phone. Not transmitted.</string>
+    <string name="accept_recorded">Your acceptance was saved on this phone.</string>
+    <string name="decline_recorded">Declined locally. The incident remains open.</string>
+    <string name="arrival_recorded">Your arrival was saved on this phone.</string>
+    <string name="action_failed">Could not save this action. Check local capacity or state; your previous data is unchanged.</string>
+    <string name="status_declined_locally">OPEN — declined on this phone</string>
+    <string name="location_display">Location: %1$s</string>
 </resources>
