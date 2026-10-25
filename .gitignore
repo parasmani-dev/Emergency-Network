@@ -10,6 +10,8 @@ local.properties
 target/
 .gradle/
 build/
+!docs/build/
+!docs/build/**
 .idea/
 .vscode/
 __pycache__/
