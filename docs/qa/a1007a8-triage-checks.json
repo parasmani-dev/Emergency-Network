@@ -1,0 +1,16 @@
+{
+  "source_commit": "a1007a833c72ab231de8339e99c11d48e8cad8b7",
+  "suite": "triage",
+  "command": [
+    "C:\\Users\\paras\\OneDrive\\Desktop\\axtrix\\emergency-network\\.local\\cargo\\bin\\cargo.exe",
+    "+1.96.0",
+    "test",
+    "--offline",
+    "--manifest-path",
+    "C:\\Users\\paras\\OneDrive\\Desktop\\axtrix\\emergency-network-platform\\.local\\qa-harnesses\\domain-jyddigz3\\Cargo.toml"
+  ],
+  "exit_code": 0,
+  "status": "PASS",
+  "scope": "Independent Rust domain checks only. Failed compilation means no tests ran. No radio, Android, energy or end-to-end verification.",
+  "output": "     Locking 14 packages to latest compatible versions\n    Blocking waiting for file lock on package cache\n    Blocking waiting for file lock on package cache\n    Blocking waiting for file lock on package cache\n   Compiling proc-macro2 v1.0.106\n   Compiling unicode-ident v1.0.24\n   Compiling quote v1.0.46\n   Compiling serde_core v1.0.228\n   Compiling zmij v1.0.21\n   Compiling serde v1.0.228\n   Compiling thiserror v1.0.69\n   Compiling serde_json v1.0.150\n   Compiling memchr v2.8.2\n   Compiling itoa v1.0.18\n   Compiling syn v2.0.118\n   Compiling thiserror-impl v1.0.69\n   Compiling serde_derive v1.0.228\n   Compiling emergency-network-domain v0.1.0 (C:\\Users\\paras\\OneDrive\\Desktop\\axtrix\\emergency-network-domain-fix\\domain)\n   Compiling independent-domain-qa v0.1.0 (C:\\Users\\paras\\OneDrive\\Desktop\\axtrix\\emergency-network-platform\\.local\\qa-harnesses\\domain-jyddigz3)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 28.56s\n     Running tests\\adversarial.rs (.local\\qa-harnesses\\domain-jyddigz3\\target\\debug\\deps\\adversarial-5ba01d9e415d2d87.exe)\n\nrunning 7 tests\ntest control_stale_responder_is_excluded ... ok\ntest control_sole_medic_is_reserved ... ok\ntest repeated_capability_tags_do_not_create_extra_medics ... ok\ntest stale_other_medics_do_not_remove_scarcity_protection ... ok\ntest duplicate_evidence_does_not_increase_candidate_score ... ok\ntest duplicate_snapshots_do_not_create_extra_medics ... ok\ntest one_identity_is_proposed_once ... ok\n\ntest result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n"
+}
