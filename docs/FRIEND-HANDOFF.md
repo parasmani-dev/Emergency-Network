@@ -1,3 +1,5 @@
+> Ownership update: [Current ownership](CURRENT-OWNERSHIP.md) supersedes the older phase/path assignments below. Technical acceptance criteria remain applicable.
+
 # Contributor handoff — five-phase domain workstream
 
 Read this first. It replaces the old Phase-1-only assignment.

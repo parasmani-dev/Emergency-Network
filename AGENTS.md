@@ -1,11 +1,12 @@
 # Collaboration instructions
 
-Read docs/TEAM-SPLIT.md, docs/TEAM-WORKFLOW.md and docs/COORDINATION-CONTRACT.md before changes. The five-phase split supersedes the earlier Phase-1-only assignment.
+Read docs/CURRENT-OWNERSHIP.md first. It supersedes older ownership allocations. Read the existing implementation plan and technical contracts for acceptance criteria.
 
-- Codex owns Phase 0 setup and product Phases 2,3,4,6,10.
-- Contributor owns product Phases 1,5,7,8,9 and production domain-policy code.
-- Follow the exact path ownership in TEAM-SPLIT. Do not edit the other workstream's files without explicit transfer.
-- Contributor owns domain/Cargo.toml; Codex owns root build configuration and platform adapters.
+- Antigravity owns remaining Phase 0 setup, implementation Phases 1–8, production security policies and production fixes.
+- Codex owns Phase 9 independent adversarial/security/resource checks and Phase 10 independent integration/acceptance verification.
+- Follow path ownership in CURRENT-OWNERSHIP. Use separate folders/worktrees; never edit or switch branches in the other agent's active folder.
+- English, Hindi and Hinglish are the supported human languages.
+- Report exact reviewed commits and commands. Do not invent results or claim the other agent has acknowledged a handoff without evidence.
 - Shared contract changes require discussion/versioning, but do not block independent fixtures/tests.
 - A simulated adapter is not verified integration. Report exact commands/results and evidence status.
 - No operational cloud/API/account/server requirement.

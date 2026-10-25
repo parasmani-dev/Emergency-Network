@@ -1,3 +1,5 @@
+> Ownership update: [Current ownership](CURRENT-OWNERSHIP.md) supersedes the older phase/path assignments below. Technical acceptance criteria remain applicable.
+
 # Team workflow v2
 
 Supersedes the earlier Phase-1-only assignment. Read TEAM-SPLIT.md for ownership and FRIEND-HANDOFF.md for the contributor's full tasks.

@@ -1,3 +1,5 @@
+> Ownership update: [Current ownership](CURRENT-OWNERSHIP.md) supersedes the older phase/path assignments below. Technical acceptance criteria remain applicable.
+
 # Human-powered emergency network — implementation plan
 
 > Team allocation update: Phase 0 remains Codex-led setup. Product Phases 1–10 are split five each as specified in TEAM-SPLIT.md. Codex owns 2,3,4,6,10; contributor owns 1,5,7,8,9. This allocation supersedes older single-owner/Phase-1-only wording below; phase acceptance gates still apply. Work may proceed in parallel using versioned fixtures and independent modules, with integration verified separately.
