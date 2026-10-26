@@ -6,6 +6,7 @@ import android.os.Bundle
 import android.text.InputType
 import android.widget.*
 import androidx.appcompat.app.AlertDialog
+import org.emergencynetwork.app.ui.ReadableDialogBuilder
 import org.emergencynetwork.app.profile.LocalAccessActivity
 import org.emergencynetwork.app.R
 import org.emergencynetwork.app.ui.NetworkUi
@@ -133,7 +134,7 @@ class HazardActivity:LocalAccessActivity() {
             }
         }
         label(body,t("Share only with approved test group. Coordinates are optional; unknown positions cannot be excluded from route risk. GPS accuracy and observation time are claims. A boat claim never overrides a blocked area.","केवल अनुमति दिए परीक्षण समूह से साझा करें। निर्देशांक वैकल्पिक हैं; अज्ञात स्थान को रास्ते के जोखिम से बाहर नहीं कर सकते। GPS की सटीकता और समय दावे हैं। नाव का दावा बंद क्षेत्र को नहीं खोलता।"),14f)
-        val dialog=AlertDialog.Builder(this).setTitle(if(root==null)t("Report hazard","खतरे की रिपोर्ट") else t("Update observation","अवलोकन बदलें"))
+        val dialog=ReadableDialogBuilder(this).setTitle(if(root==null)t("Report hazard","खतरे की रिपोर्ट") else t("Update observation","अवलोकन बदलें"))
             .setView(form).setPositiveButton(t("Save and share observation","सहेजें और अवलोकन साझा करें"),null).setNegativeButton(t("Cancel","रद्द"),null).create()
         dialog.setOnShowListener {dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
             try {
@@ -159,7 +160,7 @@ class HazardActivity:LocalAccessActivity() {
     private fun clearDialog(root:PeerEvent) {
         val body=column();val note=field(body,t("What did you personally observe? Why uncertain?","खुद क्या देखा? अनिश्चितता क्या है?"),500)
         label(body,t("This only records a claim. It never deletes hazard history or declares a route safe, even if submitted by the original reporter.","यह केवल दावा दर्ज करता है। मूल रिपोर्टर का दावा भी इतिहास नहीं मिटाता या रास्ता सुरक्षित नहीं बताता।"),14f)
-        AlertDialog.Builder(this).setTitle(t("Clearance claim — not verified","खतरा हटने का दावा — अप्रमाणित")).setView(body)
+        ReadableDialogBuilder(this).setTitle(t("Clearance claim — not verified","खतरा हटने का दावा — अप्रमाणित")).setView(body)
             .setPositiveButton(t("Record claim","दावा दर्ज करें")){_,_->val text=note.text.toString();publish{require(text.isNotBlank());HazardBridge.withSession{it.publish("HAZARD_CLEAR",root.incident,root.id,text)}}}
             .setNegativeButton(t("Cancel","रद्द"),null).show()
     }

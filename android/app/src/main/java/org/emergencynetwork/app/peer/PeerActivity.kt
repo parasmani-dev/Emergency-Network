@@ -11,6 +11,7 @@ import android.provider.Settings
 import android.text.InputType
 import android.widget.*
 import androidx.appcompat.app.AlertDialog
+import org.emergencynetwork.app.ui.ReadableDialogBuilder
 import org.emergencynetwork.app.profile.LocalAccessActivity
 import org.emergencynetwork.app.R
 import org.emergencynetwork.app.ui.NetworkUi
@@ -58,7 +59,7 @@ class PeerActivity:LocalAccessActivity() {
         MeshRuntime.uiOwner=this
         MeshRuntime.approval={device,actor,reply->
             if(isDestroyed || !lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED) || (LocalAccess.required(this) && !LocalAccess.unlocked))reply(false)
-            else AlertDialog.Builder(this).setTitle("Allow this Bluetooth phone?").setMessage("${device.address}\nDevice key: $actor\nAll group reports will be shared. Compare keys in person.")
+            else ReadableDialogBuilder(this).setTitle("Allow this Bluetooth phone?").setMessage("${device.address}\nDevice key: $actor\nAll group reports will be shared. Compare keys in person.")
                 .setPositiveButton("Allow & remember"){_,_->reply(true)}.setNegativeButton("Reject"){_,_->reply(false)}.setOnCancelListener{reply(false)}.show()
         }
         rememberedPhones=RememberedPhones(this)
@@ -156,7 +157,7 @@ class PeerActivity:LocalAccessActivity() {
             t("${"%.1f".format(counted.map{it.level.toInt()}.average())}/5 · ${counted.size} reviewing device(s)","${"%.1f".format(counted.map{it.level.toInt()}.average())}/5 · ${counted.size} समीक्षा करने वाले फ़ोन"),18f)
         label(body,t("One contribution per reviewing device. Devices are not verified independent people; ratings can be manipulated and never establish route safety or clinical competence.","हर समीक्षा डिवाइस का एक योगदान। डिवाइस स्वतंत्र व्यक्ति होने का प्रमाण नहीं; रेटिंग बदली जा सकती है और रास्ते की सुरक्षा या चिकित्सा योग्यता नहीं बताती।"),13f)
         SharedProfiles.reviews(events,views,actor).takeLast(24).forEach{e->label(body,"${e.level}/5 · ${named(e.actor)}\n${e.text}\n"+t("Completed interaction ","पूरा सहयोग ")+e.incident.take(8),14f)}
-        AlertDialog.Builder(this).setTitle(t("Profile & interaction feedback","प्रोफ़ाइल और सहयोग की समीक्षा")).setView(ScrollView(this).apply{addView(body)}).setPositiveButton("OK",null).show()
+        ReadableDialogBuilder(this).setTitle(t("Profile & interaction feedback","प्रोफ़ाइल और सहयोग की समीक्षा")).setView(ScrollView(this).apply{addView(body)}).setPositiveButton("OK",null).show()
     }
     private fun pendingReviews(){
         val s=session?:return
@@ -166,14 +167,14 @@ class PeerActivity:LocalAccessActivity() {
         if(pending.isEmpty())label(body,"No eligible completed interactions awaiting your review.")
         pending.forEach{(v,other)->button(body,(if(v.report.actor==s.signer.actor)"Review helper: "else "Review requester: ")+named(other)){reviewDialog(v,other)}}
         button(body,"My received reviews"){profileDetails(s.signer.actor)}
-        AlertDialog.Builder(this).setTitle("Two-way interaction reviews").setView(ScrollView(this).apply{addView(body)}).setPositiveButton("Done",null).show()
+        ReadableDialogBuilder(this).setTitle("Two-way interaction reviews").setView(ScrollView(this).apply{addView(body)}).setPositiveButton("Done",null).show()
     }
     private fun reviewDialog(view:IncidentView,target:String) {
         val body=column();label(body,t("Review only your actual interaction with ","केवल अपने वास्तविक सहयोग की समीक्षा करें: ")+named(target),16f)
         val rating=Spinner(this);rating.adapter=ArrayAdapter(this,android.R.layout.simple_spinner_dropdown_item,(1..5).map{"$it / 5"});rating.setSelection(4);body.addView(rating)
         val note=field(body,t("What went well or needs improvement?","क्या अच्छा हुआ या सुधार चाहिए?"),240)
         label(body,t("Shared with approved phones as your signed statement. No private medical details. Only one review per interaction; it cannot be silently edited or deleted.","आपके हस्ताक्षर वाले बयान के रूप में अनुमति दिए फ़ोन से साझा होगा। निजी चिकित्सा विवरण न दें। हर सहयोग की एक समीक्षा; इसे चुपचाप बदल या मिटा नहीं सकते।"),13f)
-        AlertDialog.Builder(this).setTitle(t("Review this interaction","इस सहयोग की समीक्षा करें")).setView(ScrollView(this).apply{addView(body)})
+        ReadableDialogBuilder(this).setTitle(t("Review this interaction","इस सहयोग की समीक्षा करें")).setView(ScrollView(this).apply{addView(body)})
             .setPositiveButton(t("Share signed review","हस्ताक्षर समीक्षा साझा करें")){_,_->val text=note.text.toString();action{session!!.review(view.report.id,target,rating.selectedItemPosition+1,text)}}.setNegativeButton(t("Cancel","रद्द"),null).show()
     }
     private fun connectionDialog(){phoneConnections.show()}
@@ -206,7 +207,7 @@ class PeerActivity:LocalAccessActivity() {
         val body=column();val text=field(body,t("What happened? English / Hindi / Hinglish","क्या हुआ? अंग्रेज़ी / हिंदी / हिंग्लिश"),500)
         button(body,t("Try a demo sentence","उदाहरण वाक्य आज़माएँ")){
             val examples=org.emergencynetwork.app.nativecore.DemoSentences.examples
-            AlertDialog.Builder(this).setTitle("Demo examples · interpreted by the real parser").setItems(examples.toTypedArray()){_,i->text.setText(examples[i])}.show()
+            ReadableDialogBuilder(this).setTitle("Demo examples · interpreted by the real parser").setItems(examples.toTypedArray()){_,i->text.setText(examples[i])}.show()
         }
         val location=field(body,t("Location / landmark (manual, unverified)","स्थान / पहचान (खुद लिखा, अप्रमाणित)"),256)
         val urgency=Spinner(this);val levels=arrayOf("LOW","MEDIUM","HIGH","CRITICAL")
@@ -215,7 +216,7 @@ class PeerActivity:LocalAccessActivity() {
         val previewLabel=label(body,"",14f)
         val cancelPreview=org.emergencynetwork.app.nativecore.ClausePreview.bind(text,previewLabel,worker,filesDir,resources.configuration.locales[0].language=="hi")
         label(body,t("You select urgency. The app does not diagnose or verify the emergency. Approved connected group members receive the report.","गंभीरता आप चुनते हैं। ऐप निदान या घटना की पुष्टि नहीं करता। अनुमति दिए समूह को रिपोर्ट मिलेगी।"),14f)
-        AlertDialog.Builder(this).setTitle(t("Report a need","मदद की रिपोर्ट" )).setView(ScrollView(this).apply{addView(body)})
+        ReadableDialogBuilder(this).setTitle(t("Report a need","मदद की रिपोर्ट" )).setView(ScrollView(this).apply{addView(body)})
             .setPositiveButton(t("Save and share","सहेजें और साझा करें")){_,_->
                 val raw=text.text.toString();val place=location.text.toString();val level=levels[urgency.selectedItemPosition]
                 action {require(raw.isNotBlank());NativeCore.analyze(raw,filesDir);session!!.publish("REPORT",text=raw,detail=place,level=level)}
@@ -223,7 +224,7 @@ class PeerActivity:LocalAccessActivity() {
     }
     private fun prompt(title:String,hint:String,max:Int=256,submit:(String)->Unit) {
         val body=column();val field=field(body,hint,max)
-        AlertDialog.Builder(this).setTitle(title).setView(body)
+        ReadableDialogBuilder(this).setTitle(title).setView(body)
             .setPositiveButton(t("Confirm","पुष्टि")){_,_->val value=field.text.toString();action{require(value.isNotBlank());submit(value)}}
             .setNegativeButton(t("Cancel","रद्द"),null).show()
     }
@@ -301,7 +302,7 @@ class PeerActivity:LocalAccessActivity() {
                     val body=column();val skills=field(body,t("Available capability / equipment (self-declared)","उपलब्ध क्षमता / उपकरण (खुद का दावा)"),500)
                     val reason=field(body,t("Why can you help now? Limits / physical ability?","अभी मदद कैसे करेंगे? सीमाएँ / शारीरिक क्षमता?"),256)
                     label(body,(if(official.isNotEmpty())t("An authority response is recorded. Coordinate to avoid duplicate teams.\n","अधिकारी सहायता दर्ज है। दूसरी टीम भेजने से पहले समन्वय करें।\n") else "")+t("Volunteering is not assignment. Credentials, route and emergency are unverified. Wait for the reporter to select you before moving.","स्वयंसेवा नियुक्ति नहीं है। योग्यता, रास्ता और घटना अप्रमाणित हैं। चलने से पहले रिपोर्टर के चयन का इंतज़ार करें।"),14f)
-                    AlertDialog.Builder(this).setTitle(t("Explicit volunteer consent","स्वयंसेवा की स्पष्ट सहमति")).setView(body)
+                    ReadableDialogBuilder(this).setTitle(t("Explicit volunteer consent","स्वयंसेवा की स्पष्ट सहमति")).setView(body)
                         .setPositiveButton(t("I volunteer","मैं स्वयंसेवा करता हूँ")){_,_->val a=skills.text.toString();val b=reason.text.toString();action{s.volunteer(view.report.id,a,b)}}
                         .setNegativeButton(t("Cancel","रद्द"),null).show()
                 }
@@ -309,7 +310,7 @@ class PeerActivity:LocalAccessActivity() {
             if(!view.resolved && mine && view.assignments.isEmpty() && view.unsafe.isEmpty())view.volunteers.forEach {offer->
                 button(more,t("Volunteer profile: ","स्वयंसेवक की प्रोफ़ाइल: ")+named(offer.actor)){profileDetails(offer.actor)}
                 button(card,t("Select volunteer ","स्वयंसेवक चुनें ")+named(offer.actor)){
-                    AlertDialog.Builder(this).setMessage("${offer.text}\n${offer.detail}\n"+t("These are unverified claims. Have you checked suitability and discussed the risk? Selecting sends an assignment to the group.","ये अप्रमाणित दावे हैं। उपयुक्तता और जोखिम पर बात की? चयन की सूचना समूह को मिलेगी।"))
+                    ReadableDialogBuilder(this).setMessage("${offer.text}\n${offer.detail}\n"+t("These are unverified claims. Have you checked suitability and discussed the risk? Selecting sends an assignment to the group.","ये अप्रमाणित दावे हैं। उपयुक्तता और जोखिम पर बात की? चयन की सूचना समूह को मिलेगी।"))
                         .setPositiveButton(t("Assign this volunteer","इन्हें नियुक्त करें")){_,_->action{s.assign(view.report.id,offer.id)}}.setNegativeButton(t("Cancel","रद्द"),null).show()
                 }
             }
@@ -318,7 +319,7 @@ class PeerActivity:LocalAccessActivity() {
                 button(card,t("At the location — enter reporter's code","स्थान पर पहुँचे — रिपोर्टर का कोड डालें")){prompt(t("Report arrival","आगमन बताएँ"),t("Code received from reporter in person","सामने मिले रिपोर्टर का कोड"),32){s.arrive(view.report.id,it)}}
             if(mine && view.arrivals.isNotEmpty() && view.confirmations.isEmpty() && view.assignments.size==1)
                 button(card,t("I see the assigned responder — confirm arrival","नियुक्त व्यक्ति सामने हैं — आगमन की पुष्टि")){
-                    AlertDialog.Builder(this).setMessage(t("Confirm only if you personally see the assigned responder. This records your statement, not a verified rescue outcome.","केवल सामने नियुक्त व्यक्ति को देखकर पुष्टि करें। यह आपका बयान है, बचाव पूरा होने का प्रमाण नहीं।"))
+                    ReadableDialogBuilder(this).setMessage(t("Confirm only if you personally see the assigned responder. This records your statement, not a verified rescue outcome.","केवल सामने नियुक्त व्यक्ति को देखकर पुष्टि करें। यह आपका बयान है, बचाव पूरा होने का प्रमाण नहीं।"))
                         .setPositiveButton(t("Confirm I see them","हाँ, सामने देख रहा हूँ")){_,_->action{s.confirm(view.report.id)}}.setNegativeButton(t("Cancel","रद्द"),null).show()
                 }
             if(!mine && view.witnesses.none{it.actor==s.signer.actor})button(more,t("Add firsthand observation (not proof)","अपना प्रत्यक्ष अवलोकन जोड़ें (प्रमाण नहीं)")){
@@ -326,7 +327,7 @@ class PeerActivity:LocalAccessActivity() {
             }
             if(view.chosen?.actor==s.signer.actor && view.confirmations.isNotEmpty() && view.care.isEmpty())
                 button(card,t("I have started helping — record statement","मैंने मदद शुरू की — बयान दर्ज करें")){
-                    AlertDialog.Builder(this).setMessage(t("Record only assistance you actually started. This does not certify treatment or a successful rescue.","केवल वास्तव में शुरू की मदद दर्ज करें। यह उपचार या सफल बचाव का प्रमाण नहीं है।"))
+                    ReadableDialogBuilder(this).setMessage(t("Record only assistance you actually started. This does not certify treatment or a successful rescue.","केवल वास्तव में शुरू की मदद दर्ज करें। यह उपचार या सफल बचाव का प्रमाण नहीं है।"))
                         .setPositiveButton(t("Record help started","मदद शुरू दर्ज करें")){_,_->action{s.startCare(view.report.id)}}.setNegativeButton(t("Cancel","रद्द"),null).show()
                 }
             if(!view.resolved && view.assignments.any{a->view.volunteers.any{it.id==a.ref && it.actor==s.signer.actor}})
@@ -359,7 +360,7 @@ class PeerActivity:LocalAccessActivity() {
             val clauseText=org.emergencynetwork.app.nativecore.ClausePresentation.format(analysis,resources.configuration.locales[0].language=="hi")
             val explanation=clauseText+"\n\n"+view.explanation()+(if(reqConfirm) "\n⚠️ "+t("Human confirmation recommended: unmodeled phrases or uncertainty detected.","मानव पुष्टि अनुशंसित: अप्रमाणित वाक्यांश या अनिश्चितता पाई गई।") else "")
             val history=view.events.joinToString("\n"){"${it.kind} · ${named(it.actor)} · event ${it.id.take(8)}\n${it.text} ${it.detail}"}
-            runOnUiThread {if(!isDestroyed)AlertDialog.Builder(this).setTitle(t("Evidence and explanation","प्रमाण और व्याख्या"))
+            runOnUiThread {if(!isDestroyed)ReadableDialogBuilder(this).setTitle(t("Evidence and explanation","प्रमाण और व्याख्या"))
                 .setMessage(explanation+"\n\n"+t("Rule-based parsing; no medical diagnosis. Negated claims are not capabilities. No recognized word means unknown, not safe.","नियम आधारित पार्सिंग; चिकित्सा निदान नहीं। नकारा दावा क्षमता नहीं है। शब्द न मिलना अज्ञात है, सुरक्षित नहीं।")+"\n(Detected language: $lang)\n\n"+parsed.ifBlank{"No known claims found / कोई ज्ञात दावा नहीं"}+"\n\nSigned device history (not verified human identities):\n"+history)
                 .setPositiveButton("OK",null)
                 .setNeutralButton(t("Submit human clarification","मानव सुधार / स्पष्टीकरण")){_,_->

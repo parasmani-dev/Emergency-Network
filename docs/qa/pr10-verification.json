@@ -1,0 +1,27 @@
+{
+  "pr": 10,
+  "original_head": "e451f7e257b9307506b20c4835daad1e5a10b56a",
+  "main_base": "3bae9cefc1a735009568b20f4a6913cccead3f36",
+  "version": "0.23.0-ui-integration",
+  "application_id": "org.emergencynetwork.app.integrated",
+  "apk_bytes": 10330203,
+  "apk_sha256": "1b10c98dd67ae5ac2c8fdcae79b8961a295e8ee467679c5c59f60338ee7e1b08",
+  "jvm": {
+    "tests": 116,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "android": {
+    "status": "PASS",
+    "tests": 45,
+    "seconds": 219.684
+  },
+  "lint": {
+    "Error": 0,
+    "Warning": 106
+  },
+  "local_only_activity": "absent from final APK DEX",
+  "rust_python": "Unchanged; prior baseline not rerun",
+  "physical_hardware": "Not independently verified; original author hardware claim not reproduced"
+}
