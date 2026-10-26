@@ -15,7 +15,8 @@ object LinkHandshake {
             out.writeInt(h.key.size); out.write(h.key)
         }
     }.toByteArray()
-    fun exchange(input: DataInputStream, output: DataOutputStream, signer: PeerSigner, outgoing: Boolean): Identity {
+    fun exchange(input: DataInputStream, output: DataOutputStream, signer: PeerSigner, outgoing: Boolean, channelBinding:ByteArray=byteArrayOf()): Identity {
+        require(channelBinding.isEmpty()||channelBinding.size==32)
         val local = Hello(outgoing, ByteArray(32).also { SecureRandom().nextBytes(it) }, signer.publicKey)
         output.write(encode(local)); output.flush()
         require(input.readUTF() == "EN-LINK-5") { "Update every phone to the same mesh version" }
@@ -29,7 +30,8 @@ object LinkHandshake {
         require(key is ECPublicKey && key.params.curve.field.fieldSize == 256)
         val actor = fingerprint(encodedKey); require(actor != signer.actor)
         val transcript = "EN-LINK-PROOF-5".toByteArray(Charsets.US_ASCII) +
-            if (outgoing) encode(local) + encode(remote) else encode(remote) + encode(local)
+            (if (outgoing) encode(local) + encode(remote) else encode(remote) + encode(local)) +
+            (if(channelBinding.isEmpty())byteArrayOf()else "EN-WIFI-TLS-BIND-1".toByteArray(Charsets.US_ASCII)+channelBinding)
         val proof = signer.signTransport(transcript)
         output.writeInt(proof.size); output.write(proof); output.flush()
         val proofSize = input.readInt(); require(proofSize in 1..128)

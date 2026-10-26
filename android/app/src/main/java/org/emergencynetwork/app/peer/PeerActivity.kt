@@ -12,7 +12,6 @@ import android.text.InputType
 import android.widget.*
 import androidx.appcompat.app.AlertDialog
 import org.emergencynetwork.app.profile.LocalAccessActivity
-import org.emergencynetwork.app.MainActivity
 import org.emergencynetwork.app.R
 import org.emergencynetwork.app.ui.NetworkUi
 import org.emergencynetwork.app.profile.*
@@ -26,6 +25,9 @@ class PeerActivity:LocalAccessActivity() {
     private val worker=Executors.newSingleThreadExecutor()
     private var session:PeerSession?=null
     private var peers:BluetoothPeers?=null
+    private var wifi:org.emergencynetwork.app.wifi.WifiPeers?=null
+    private lateinit var wifiConnections:org.emergencynetwork.app.wifi.WifiConnections
+    private lateinit var wifiStatus:TextView
     private lateinit var phoneConnections:PhoneConnections
     private lateinit var rememberedPhones:RememberedPhones
     private lateinit var list:LinearLayout
@@ -37,7 +39,7 @@ class PeerActivity:LocalAccessActivity() {
     private lateinit var triage:org.emergencynetwork.app.triage.TriagePanel
     private var showResolved=false
     private lateinit var myName:TextView
-    private val locked:()->Unit={if(LocalAccess.required(this)){peers?.close();peers=null;if(::connection.isInitialized)connection.text=t("App locked. Unlock and restart sharing to reconnect.","ऐप लॉक है। अनलॉक करके साझाकरण फिर शुरू करें।")}}
+    private val locked:()->Unit={if(LocalAccess.required(this)){peers?.close();peers=null;if(::wifiConnections.isInitialized)wifiConnections.stop();if(::connection.isInitialized)connection.text=t("App locked. Unlock and restart sharing to reconnect.","ऐप लॉक है। अनलॉक करके साझाकरण फिर शुरू करें।")}}
     private lateinit var summary:TextView
     private lateinit var peersContainer:LinearLayout
     private val expandedReports=mutableSetOf<String>()
@@ -48,6 +50,7 @@ class PeerActivity:LocalAccessActivity() {
     private fun notice(message:String){if(!isDestroyed)Toast.makeText(this,message,Toast.LENGTH_LONG).show()}
     override fun onCreate(state:Bundle?) {
         super.onCreate(state)
+        wifiConnections=org.emergencynetwork.app.wifi.WifiConnections(this,{session},{wifi},{wifi=it}){if(::wifiStatus.isInitialized)wifiStatus.text=wifiConnections.summary();if(session!=null)runCatching{org.emergencynetwork.app.alerts.StageNotifications(this).linkCountChanged((peers?.count()?:0)+(wifi?.count()?:0))}}
         rememberedPhones=RememberedPhones(this)
         phoneConnections=PhoneConnections(this,
             {session?.profile()!=null},{auto->startSharing(auto)},{peers},
@@ -59,9 +62,11 @@ class PeerActivity:LocalAccessActivity() {
         val network=NetworkUi.card(this,root)
         myName=label(network,t("Your local profile","आपकी स्थानीय प्रोफ़ाइल"),19f)
         myName.setOnClickListener{editProfile()}
-        NetworkUi.badge(this,network,t("BLUETOOTH · APPROVED PHONES ONLY","ब्लूटूथ · केवल अनुमति दिए फ़ोन"))
+        NetworkUi.badge(this,network,t("BLUETOOTH + WI-FI · APPROVED PHONES","ब्लूटूथ + वाई-फ़ाई · अनुमत फ़ोन"))
         connection=label(network,t("Bluetooth sharing stopped. Reports are queued locally.","ब्लूटूथ साझाकरण बंद है। रिपोर्ट इस फ़ोन पर सहेजी जाएँगी।"))
         button(network,t("Connect phones / manage sharing","फ़ोन जोड़ें / साझाकरण प्रबंधित करें")){connectionDialog()}
+        wifiStatus=label(network,t("Wi-Fi sharing stopped.","वाई-फ़ाई साझाकरण बंद है।"),14f)
+        button(network,t("Connect over Wi-Fi","वाई-फ़ाई से जोड़ें")){wifiConnections.show()}
         val peersDisclosure=NetworkUi.disclosure(this,network,t("Direct peer connections","सीधे जुड़े फ़ोन"),false)
         peersContainer=NetworkUi.column(this);peersDisclosure.addView(peersContainer)
         val identityPanel=NetworkUi.disclosure(this,network,t("Profile, identity & alerts","प्रोफ़ाइल, पहचान और अलर्ट"))
@@ -82,7 +87,7 @@ class PeerActivity:LocalAccessActivity() {
                 NativeCore.selfTest(filesDir)
                 val loaded=PeerSession(applicationContext)
                 loaded.changed={HazardBridge.changed();runOnUiThread{if(!isDestroyed)render()}}
-                loaded.meshOutgoing={event,source->peers?.broadcast(event,source)}
+                loaded.meshOutgoing={event,source->peers?.broadcast(event,source);wifi?.broadcast(event,source)}
                 runOnUiThread {if(!isDestroyed){session=loaded;HazardBridge.attach(loaded);identity.text=t("This device key (compare in person):\n","इस डिवाइस की कुंजी (सामने मिलाएँ):\n")+loaded.signer.actor;render();ensureProfile();phoneConnections.resume()}}
             }catch(e:Exception){runOnUiThread{connection.text=t("History/identity could not load. Existing data is preserved. ","इतिहास/पहचान लोड नहीं हुई। पुराना डेटा सुरक्षित है। ")+e.message}}
              catch(_:LinkageError){runOnUiThread{connection.text=t("Native library unavailable. Actions disabled.","नेटिव लाइब्रेरी उपलब्ध नहीं। कार्रवाई बंद है।")}}
@@ -144,7 +149,7 @@ class PeerActivity:LocalAccessActivity() {
         if(!adapter.isEnabled){notice(t("Enable Bluetooth from Connect phones.","फ़ोन जोड़ें से ब्लूटूथ चालू करें।"));return false}
         try {
             val network=BluetoothPeers(adapter,{session!!.snapshot()},{event,source->session!!.receive(event,source)},
-                {message->runOnUiThread{if(!isDestroyed){connection.text=message;renderPeers();phoneConnections.refresh();runCatching{org.emergencynetwork.app.alerts.StageNotifications(this).linkCountChanged(peers?.count()?:0)}}}},
+                {message->runOnUiThread{if(!isDestroyed){connection.text=message;renderPeers();phoneConnections.refresh();runCatching{org.emergencynetwork.app.alerts.StageNotifications(this).linkCountChanged((peers?.count()?:0)+(wifi?.count()?:0))}}}},
                 {device,actor,reply->runOnUiThread {
                     if(isDestroyed || peers==null || (LocalAccess.required(this) && !LocalAccess.unlocked))reply(false) else AlertDialog.Builder(this)
                         .setTitle(t("Allow this paired phone?","इस पेयर किए फ़ोन को अनुमति दें?"))
@@ -337,5 +342,5 @@ class PeerActivity:LocalAccessActivity() {
                 }.show()}
         }
     }
-    override fun onDestroy(){LocalAccess.lockListeners.remove(locked);if(::phoneConnections.isInitialized)phoneConnections.close();HazardBridge.detach(session);peers?.close();peers=null;session?.changed=null;session?.outgoing=null;session?.meshOutgoing=null;worker.shutdown();super.onDestroy()}
+    override fun onDestroy(){LocalAccess.lockListeners.remove(locked);if(::phoneConnections.isInitialized)phoneConnections.close();if(::wifiConnections.isInitialized)wifiConnections.close();wifi=null;HazardBridge.detach(session);peers?.close();peers=null;session?.changed=null;session?.outgoing=null;session?.meshOutgoing=null;worker.shutdown();super.onDestroy()}
 }

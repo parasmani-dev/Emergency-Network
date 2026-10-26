@@ -11,8 +11,8 @@ android {
         applicationId = "org.emergencynetwork.app"
         minSdk = 26
         targetSdk = 34
-        versionCode = 11
-        versionName = "0.11.0-visible-clauses"
+        versionCode = 12
+        versionName = "0.12.0-wifi-codes"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
@@ -57,7 +57,6 @@ val verifyNativeLibraries by tasks.registering {
 tasks.named("preBuild").configure { dependsOn(verifyNativeLibraries) }
 
 dependencies {
-    implementation(files("libs/zxing-core-3.5.3.jar"))
     implementation("androidx.core:core-ktx:1.12.0")
     implementation("androidx.appcompat:appcompat:1.6.1")
     implementation("com.google.android.material:material:1.11.0")

@@ -1,3 +1,5 @@
+> Version note: QR handover/import was removed in 0.12.0 at the owner’s request. The QR sections below document historical 0.10.0 behavior. Use [Wi-Fi/Bluetooth sharing and reporter arrival codes](WIFI-AND-ARRIVAL.md) in the current app.
+
 # Offline casualty assessment and census (0.10.0)
 
 This is a research/training feature, not a clinically validated medical device. Use fictional cases for this prototype. The app stores anonymous observations and source-device signatures; it does not certify an assessor, diagnose a patient, certify death, or automatically dispatch anyone.

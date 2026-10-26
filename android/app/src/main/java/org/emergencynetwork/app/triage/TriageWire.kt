@@ -2,7 +2,6 @@ package org.emergencynetwork.app.triage
 
 import org.emergencynetwork.app.peer.PeerEvent
 import java.util.UUID
-import java.util.Base64
 
 /** Additive EN-PEER-1 payload. All original fields remain covered by the existing signature. */
 object TriageWire {
@@ -22,11 +21,5 @@ object TriageWire {
         parts(e.text)
         if(e.kind=="CASUALTY_TRIAGE")require(e.id==e.incident && e.ref.isEmpty())
         else require(e.id!=e.incident && e.ref==UUID.fromString(e.ref).toString() && e.ref!=e.id)
-    }
-    private const val PREFIX="EMERGENCY_NET:TRIAGE:v1:"
-    fun qr(e:PeerEvent):String {validate(e);require(e.verified());return PREFIX+Base64.getEncoder().encodeToString(e.encode())}
-    fun decodeQr(text:String):PeerEvent {
-        require(text.length<=6000 && text.startsWith(PREFIX))
-        return PeerEvent.decode(Base64.getDecoder().decode(text.removePrefix(PREFIX))).also{validate(it)}
     }
 }

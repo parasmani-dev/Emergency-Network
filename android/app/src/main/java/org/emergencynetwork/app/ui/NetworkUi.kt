@@ -9,7 +9,6 @@ import android.view.View
 import android.widget.*
 import androidx.appcompat.app.AppCompatActivity
 import com.google.android.material.button.MaterialButton
-import org.emergencynetwork.app.MainActivity
 import org.emergencynetwork.app.R
 import org.emergencynetwork.app.hazards.HazardActivity
 import org.emergencynetwork.app.peer.PeerActivity
@@ -74,16 +73,17 @@ object NetworkUi {
             button(c,bar,label,true,action);root.addView(bar)
         }
         val nav=LinearLayout(c).apply{orientation=LinearLayout.HORIZONTAL;setPadding(dp(c,8),dp(c,4),dp(c,8),dp(c,6));setBackgroundColor(c.getColor(R.color.card_background))}
-        val labels=listOf(words(c,"Hub","समूह"),words(c,"Hazards","खतरे"),words(c,"Local only","स्थानीय"),words(c,"Command","अधिकारी"))
-        val destinations=listOf(PeerActivity::class.java,HazardActivity::class.java,MainActivity::class.java,org.emergencynetwork.app.authority.AuthorityActivity::class.java)
-        labels.forEachIndexed { index,label ->
+        val labels=listOf(words(c,"Hub","समूह"),words(c,"Hazards","खतरे"),words(c,"Command","अधिकारी"))
+        val destinations=listOf(PeerActivity::class.java,HazardActivity::class.java,org.emergencynetwork.app.authority.AuthorityActivity::class.java)
+        labels.forEachIndexed { position,label ->
+            val index=listOf(0,1,3)[position]
             val b=MaterialButton(c).apply {
                 text=label;isAllCaps=false;textSize=13f;minHeight=dp(c,52);cornerRadius=dp(c,12)
                 isSelected=index==tab;contentDescription=label+if(index==tab) words(c,", selected",", चयनित") else ""
                 backgroundTintList=ColorStateList.valueOf(c.getColor(if(index==tab) R.color.primary_container else R.color.card_background))
                 setTextColor(c.getColor(if(index==tab) R.color.on_primary_container else R.color.text_secondary))
                 setPadding(dp(c,4),dp(c,4),dp(c,4),dp(c,4))
-                setOnClickListener {if(index!=tab)c.startActivity(Intent(c,destinations[index]).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))}
+                setOnClickListener {if(index!=tab)c.startActivity(Intent(c,destinations[position]).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))}
             }
             nav.addView(b,LinearLayout.LayoutParams(0,-2,1f))
         }

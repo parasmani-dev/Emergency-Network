@@ -1,0 +1,40 @@
+{
+  "base_commit": "64dbc3a51b82a00c7c9b4ccd1c193c198472c4b9",
+  "version": "0.12.0-wifi-codes",
+  "version_code": 12,
+  "apk_bytes": 9375715,
+  "apk_sha256": "4cf607fdac0faf353000d14896ebd32b981186b07564de2eb0b0ed8182e860c6",
+  "jvm": {
+    "tests": 114,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "lint": "0 errors, 95 warnings",
+  "native_abis": [
+    "arm64-v8a",
+    "x86_64"
+  ],
+  "elf_zip_16k_alignment": "PASS",
+  "apk_v2_signature": "PASS",
+  "qr_local_activity_absent_from_dex": "PASS",
+  "targeted_wifi_emulator_tests": {
+    "passed": 6,
+    "seconds": 31.37,
+    "scope": "Actual Android TLS loopback sockets, fresh channel-bound proof, no-data-before-approval, reconnect, three-node relay with arrival code, rejection, unbound-proof rejection, and real NSD registration; no physical RF verification."
+  },
+  "full_emulator": {
+    "status": "PASS",
+    "tests": 34,
+    "seconds": 261.771,
+    "serial": "emulator-5556"
+  },
+  "rust": "Unchanged from 64dbc3a; previous 118 Rust/60 Python checks inherited, not rerun in this change. Real JNI exercised by final Android tests.",
+  "physical_wifi_hotspot_bluetooth": "UNVERIFIED",
+  "known_limits": [
+    "First-use peer identity is unverified without an in-person fingerprint comparison; no connection code per owner instruction.",
+    "Same-LAN or hotspot transport, not Wi-Fi Direct.",
+    "No end-to-end relay encryption or guaranteed background service.",
+    "OEM discovery/hotspot permissions and real multi-phone delivery require phone checks."
+  ]
+}

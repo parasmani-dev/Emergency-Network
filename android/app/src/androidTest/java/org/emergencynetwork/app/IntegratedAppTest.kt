@@ -1,5 +1,8 @@
 package org.emergencynetwork.app
 
+import org.emergencynetwork.app.peer.PeerActivity
+import android.view.View
+import android.view.ViewGroup
 import android.os.SystemClock
 import android.widget.TextView
 import android.widget.EditText
@@ -22,44 +25,13 @@ import java.util.UUID
 
 class IntegratedAppTest {
     @org.junit.Before fun setUpProfile(){UiProfileFixture.ensure()}
-    @Test fun darkModeKeepsIncidentInputReadable() {
-        val instrumentation = InstrumentationRegistry.getInstrumentation()
-        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
-            try {
-                instrumentation.runOnMainSync { AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_YES) }
-                val deadline = SystemClock.elapsedRealtime() + 15_000
-                var readable = false
-                while (!readable && SystemClock.elapsedRealtime() < deadline) {
-                    scenario.onActivity { activity ->
-                        val background = activity.getColor(R.color.card_background)
-                        val foreground = activity.findViewById<EditText>(R.id.editIncidentText).currentTextColor
-                        val night = activity.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK == android.content.res.Configuration.UI_MODE_NIGHT_YES
-                        readable = night && ColorUtils.calculateContrast(foreground, background) >= 4.5
-                    }
-                    if (!readable) SystemClock.sleep(100)
-                }
-                assertTrue("Dark mode input lost contrast", readable)
-            } finally {
-                instrumentation.runOnMainSync { AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM) }
-            }
-        }
+    private fun all(v:View):List<View> = listOf(v)+if(v is ViewGroup)(0 until v.childCount).flatMap{all(v.getChildAt(it))}else emptyList()
+    @Test fun hubHasThreeTabsAndNoLocalOnlyOrQrEntry() {
+        ActivityScenario.launch(PeerActivity::class.java).use{scenario->scenario.onActivity{a->val buttons=all(a.window.decorView).filterIsInstance<Button>().map{it.text.toString()};assertTrue(buttons.containsAll(listOf("Hub","Hazards","Command")));assertFalse(buttons.any{it.contains("Local only")||it.contains("QR")});assertThrows(android.content.pm.PackageManager.NameNotFoundException::class.java){a.packageManager.getActivityInfo(android.content.ComponentName(a.packageName,"org.emergencynetwork.app.MainActivity"),0)}}}
     }
-    @Test fun hindiInterfaceUsesLocalizedResources() {
-        val instrumentation = InstrumentationRegistry.getInstrumentation()
-        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
-            try {
-                instrumentation.runOnMainSync { AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags("hi")) }
-                val deadline = SystemClock.elapsedRealtime() + 15_000
-                var translated = false
-                while (!translated && SystemClock.elapsedRealtime() < deadline) {
-                    scenario.onActivity { translated = it.getString(R.string.app_name) == "आपातकालीन नेटवर्क" }
-                    if (!translated) SystemClock.sleep(100)
-                }
-                assertTrue("Hindi interface resources did not load", translated)
-            } finally {
-                instrumentation.runOnMainSync { AppCompatDelegate.setApplicationLocales(LocaleListCompat.getEmptyLocaleList()) }
-            }
-        }
+    @Test fun darkModeKeepsHubTitleReadable() {
+        val instrumentation=InstrumentationRegistry.getInstrumentation()
+        ActivityScenario.launch(PeerActivity::class.java).use{scenario->try{instrumentation.runOnMainSync{AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_YES)};val end=SystemClock.elapsedRealtime()+15000;var readable=false;while(!readable&&SystemClock.elapsedRealtime()<end){scenario.onActivity{a->readable=all(a.window.decorView).filterIsInstance<TextView>().any{it.text.toString()=="Your community, connected"&&ColorUtils.calculateContrast(it.currentTextColor,a.getColor(R.color.surface))>=4.5}};if(!readable)SystemClock.sleep(100)};assertTrue(readable)}finally{instrumentation.runOnMainSync{AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM)}}}
     }
     @Test fun actualAndroidJniExecutesDomainMatchingStorageAndFraming() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
@@ -90,34 +62,4 @@ class IntegratedAppTest {
         assertTrue(directory.delete())
     }
 
-    @Test fun interfaceStartsWithNativeEngineAndSurvivesRecreation() {
-        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
-            fun awaitReady() {
-                val deadline = SystemClock.elapsedRealtime() + 15_000
-                var ready = false
-                while (!ready && SystemClock.elapsedRealtime() < deadline) {
-                    scenario.onActivity { activity ->
-                        ready = activity.findViewById<TextView>(R.id.textEngineStatus).text.toString() == activity.getString(R.string.engine_ready)
-                    }
-                    if (!ready) SystemClock.sleep(100)
-                }
-                assertTrue("Real native engine failed to initialize in the interface", ready)
-            }
-            awaitReady()
-            val raw = "UI check: मदद चाहिए, boat nahi hai ${UUID.randomUUID()}"
-            scenario.onActivity { activity ->
-                activity.findViewById<EditText>(R.id.editIncidentText).setText(raw)
-                activity.findViewById<EditText>(R.id.editLocation).setText("Synthetic test location")
-                activity.findViewById<Button>(R.id.btnBroadcast).performClick()
-            }
-            val savedDeadline = SystemClock.elapsedRealtime() + 15_000
-            while (IncidentRepository.getAllIncidents().none { it.rawText == raw } && SystemClock.elapsedRealtime() < savedDeadline) {
-                SystemClock.sleep(100)
-            }
-            assertTrue("UI action did not persist the submitted text", IncidentRepository.getAllIncidents().any { it.rawText == raw && !it.deliveryAckReceived })
-            scenario.recreate()
-            awaitReady()
-            assertTrue("Incident disappeared after Activity recreation", IncidentRepository.getAllIncidents().any { it.rawText == raw })
-        }
-    }
 }
