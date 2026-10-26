@@ -44,6 +44,7 @@
             </intent-filter>
         </activity>
         <activity android:name=".hazards.HazardActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".MainActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".authority.AuthorityActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
     </application>
 

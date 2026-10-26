@@ -19,10 +19,60 @@ class TriagePanel(private val c:Context,private val runAction:(()->Unit)->Unit) 
     fun render(s:PeerSession) {
         session=s;banner.removeAllViews();cards.removeAllViews()
         val census=runCatching{TriageNative.census(s.snapshot(),c.filesDir)}.getOrElse{banner.addView(NetworkUi.text(c,w.t("Casualty census unavailable — retained history needs review","घायल गणना उपलब्ध नहीं — इतिहास की समीक्षा करें","Ghayal ginti uplabdh nahi — history dekhein")));return}
-        val row=LinearLayout(c);banner.addView(row)
-        val counts=listOf("RED" to "red_immediate","YELLOW" to "yellow_delayed","GREEN" to "green_minor","BLACK" to "black_triage","UNASSESSED" to "unassessed")
-        counts.forEach{(level,key)->val b=Button(c).apply{text="${when(level){"RED"->"🔴";"YELLOW"->"🟡";"GREEN"->"🟢";"BLACK"->"⚫";else->"?"}} ${census.getInt(key)}";textSize=12f;isAllCaps=false;minWidth=0;setPadding(0,0,0,0);contentDescription=w.level(level)+": "+census.getInt(key);setOnClickListener{filter=if(filter==level)null else level;render(s)}};row.addView(b,LinearLayout.LayoutParams(0,-2,1f))}
-        banner.addView(NetworkUi.text(c,w.t("Casualty tags","घायल टैग","Ghayal tags")+": ${census.getInt("total_casualties")} · "+w.t("Trapped","फँसे","Phanse")+": ${census.getInt("trapped_count")}"+if(filter==null)"" else " · ${w.level(filter!!)}",12f))
+        val row = LinearLayout(c).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(0, 0, 0, NetworkUi.dp(c, 6))
+        }
+        val counts = listOf(
+            "RED" to "red_immediate",
+            "YELLOW" to "yellow_delayed",
+            "GREEN" to "green_minor",
+            "BLACK" to "black_triage",
+            "UNASSESSED" to "unassessed"
+        )
+        counts.forEach { (level, key) ->
+            val icon = when (level) {
+                "RED" -> "🔴"
+                "YELLOW" -> "🟡"
+                "GREEN" -> "🟢"
+                "BLACK" -> "⚫"
+                else -> "⚪"
+            }
+            val isFiltered = filter == level
+            val b = com.google.android.material.button.MaterialButton(c).apply {
+                text = "$icon ${census.getInt(key)}"
+                textSize = 12f
+                typeface = NetworkUi.readableTypeface(android.graphics.Typeface.BOLD)
+                isAllCaps = false
+                minHeight = NetworkUi.dp(c, 36)
+                minimumWidth = 0
+                minWidth = 0
+                cornerRadius = NetworkUi.dp(c, 8)
+                insetTop = 0
+                insetBottom = 0
+                elevation = 0f
+                stateListAnimator = null
+                backgroundTintList = android.content.res.ColorStateList.valueOf(c.getColor(if (isFiltered) org.emergencynetwork.app.R.color.primary_container else org.emergencynetwork.app.R.color.card_background))
+                setTextColor(c.getColor(if (isFiltered) org.emergencynetwork.app.R.color.on_primary_container else org.emergencynetwork.app.R.color.on_surface))
+                strokeColor = android.content.res.ColorStateList.valueOf(c.getColor(if (isFiltered) org.emergencynetwork.app.R.color.primary else org.emergencynetwork.app.R.color.outline))
+                strokeWidth = NetworkUi.dp(c, 1)
+                setPadding(NetworkUi.dp(c, 2), 0, NetworkUi.dp(c, 2), 0)
+                contentDescription = w.level(level) + ": " + census.getInt(key)
+                setOnClickListener {
+                    filter = if (filter == level) null else level
+                    render(s)
+                }
+            }
+            row.addView(b, LinearLayout.LayoutParams(0, -2, 1f).apply {
+                setMargins(NetworkUi.dp(c, 2), 0, NetworkUi.dp(c, 2), 0)
+            })
+        }
+        banner.addView(row)
+        val summaryTxt = NetworkUi.text(c, w.t("Casualty tags", "घायल टैग", "Ghayal tags") + ": ${census.getInt("total_casualties")} · " + w.t("Trapped", "फँसे", "Phanse") + ": ${census.getInt("trapped_count")}" + if (filter == null) "" else " · ${w.level(filter!!)}", 12f, true).apply {
+            gravity = android.view.Gravity.CENTER
+            setPadding(0, 0, 0, NetworkUi.dp(c, 6))
+        }
+        banner.addView(summaryTxt)
         val panel=NetworkUi.disclosure(c,cards,w.t("Casualty census & tags","घायल गणना और टैग","Ghayal ginti aur tags"),census.getInt("total_casualties")>0)
         NetworkUi.notice(c,panel,w.t("Reported tags, not verified people. Disconnected groups may each tag the same person; reconcile in person. Unknown and conflicting cases need trained review. Black is a provisional category, never a death certificate.","टैग की गिनती है, सत्यापित लोगों की नहीं। अलग समूह एक व्यक्ति को फिर टैग दे सकते हैं; सामने मिलकर जाँचें। अज्ञात और मतभेद में प्रशिक्षित समीक्षा चाहिए। काला एक अस्थायी वर्ग है, मृत्यु प्रमाण नहीं।","Yeh tags ki ginti hai, verified logon ki nahi. Alag groups ek vyakti ko dobara tag de sakte hain; saamne jaanch karein. Anjaan aur matbhed mein trained review chahiye. Kaala ek asthayi varg hai, mrityu pramaan nahi."))
         NetworkUi.button(c,panel,w.t("New casualty assessment","नया घायल आकलन","Naya ghayal aakalan")){create()}
@@ -45,5 +95,7 @@ class TriagePanel(private val c:Context,private val runAction:(()->Unit)->Unit) 
                 TriageWizardDialog.show(c,language){wire,newLevel->runAction{val fresh=TriageNative.census(s.snapshot(),c.filesDir).getJSONArray("casualties");val current=(0 until fresh.length()).map{fresh.getJSONObject(it)}.first{it.getString("casualty_id")==id};require(!current.getBoolean("conflict") && current.getString("event_id")==parent){"Tag changed; reopen assessment"};require(TriageNative.evaluate(wire,c.filesDir).getString("level")==newLevel);s.publish("TRIAGE_UPDATE",id,parent,wire,level=newLevel)}}
             }
         }
+        NetworkUi.applyReadableFont(banner)
+        NetworkUi.applyReadableFont(cards)
     }
 }

@@ -11,8 +11,8 @@ android {
         applicationId = "org.emergencynetwork.app"
         minSdk = 26
         targetSdk = 34
-        versionCode = 13
-        versionName = "0.13.0-relief-handoff"
+        versionCode = 22
+        versionName = "0.22.0-relief-handoff-ui"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
@@ -28,7 +28,7 @@ android {
         }
         debug {
             isDebuggable = true
-            applicationIdSuffix = ".integrated"
+            applicationIdSuffix = ".preview"
         }
     }
 

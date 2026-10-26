@@ -6,9 +6,10 @@
     android:layout_height="wrap_content"
     android:layout_marginBottom="12dp"
     app:cardBackgroundColor="@color/card_background"
-    app:cardElevation="2dp"
-    app:strokeColor="#E0E0E0"
-    app:strokeWidth="1dp">
+    app:cardElevation="0dp"
+    app:strokeColor="@color/outline"
+    app:strokeWidth="1dp"
+    app:cardCornerRadius="14dp">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -75,7 +76,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             tools:text="Location: Flat 204, Block B (~150m)"
-            android:textColor="#616161"
+            android:textColor="@color/text_secondary"
             android:textSize="13sp"
             android:layout_marginBottom="12dp" />
 
@@ -84,7 +85,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:background="#ECEFF1"
+            android:background="@color/info_surface"
             android:padding="8dp"
             android:layout_marginBottom="12dp">
 
