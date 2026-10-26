@@ -138,6 +138,7 @@ class IncidentAdapter(
                 holder.layoutActions.visibility = View.GONE
             }
         }
+        NetworkUi.applyReadableFont(holder.itemView)
     }
 
     private fun showAcceptConfirmationDialog(context: Context, item: Incident) {
