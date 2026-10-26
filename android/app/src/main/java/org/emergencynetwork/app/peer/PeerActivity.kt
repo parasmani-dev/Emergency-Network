@@ -5,6 +5,7 @@ import android.annotation.SuppressLint
 import android.bluetooth.BluetoothManager
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Typeface
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
@@ -125,39 +126,29 @@ class PeerActivity : LocalAccessActivity() {
 
         LocalAccess.lockListeners.add(locked)
 
-        // --- Connection / Mesh Card ---
+        // Live state remains visible; advanced controls start collapsed.
         val networkCard = NetworkUi.card(this, root)
-        val meshHeaderRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(0, 0, 0, NetworkUi.dp(this@PeerActivity, 4))
-        }
-        val meshTitle = NetworkUi.text(this, t("Mesh Network Sharing", "मेश साझाकरण"), 16.5f).apply {
-            typeface = NetworkUi.readableTypeface(Typeface.BOLD)
-        }
-        meshHeaderRow.addView(meshTitle, LinearLayout.LayoutParams(0, -2, 1f))
-        NetworkUi.badge(this, meshHeaderRow, t("BLUETOOTH + WI-FI", "ब्लूटूथ + वाई-फ़ाई"))
-        networkCard.addView(meshHeaderRow)
-
-        connection = label(networkCard, t("Bluetooth: Stopped · Reports queued locally", "ब्लूटूथ: बंद · रिपोर्ट इस फ़ोन पर सहेजी जाएँगी"), 13f)
-        wifiStatus = label(networkCard, t("Wi-Fi: Stopped", "वाई-फ़ाई: बंद"), 13f)
-
-        // Dual Connection Buttons in a Row
+        NetworkUi.cardTitle(this, networkCard, t("Network status", "नेटवर्क की स्थिति"))
+        connection = label(networkCard, t("Loading sharing status…", "साझाकरण की स्थिति लोड हो रही है…"), 14f)
+        wifiStatus = label(networkCard, wifiConnections.summary(), 13f)
+        val networkTools = NetworkUi.disclosure(this, networkCard, t("Network & devices", "नेटवर्क और डिवाइस"))
         val connBtnRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            setPadding(0, NetworkUi.dp(this@PeerActivity, 4), 0, NetworkUi.dp(this@PeerActivity, 4))
+            orientation = if (resources.configuration.fontScale >= 1.3f) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
+            isBaselineAligned = false
         }
         val btBtn = NetworkUi.button(this, connBtnRow, t("Bluetooth sharing", "ब्लूटूथ जोड़ें")) { connectionDialog() }
-        btBtn.layoutParams = LinearLayout.LayoutParams(0, -2, 1f).apply { rightMargin = NetworkUi.dp(this@PeerActivity, 4) }
         val wifiBtn = NetworkUi.button(this, connBtnRow, t("Wi-Fi sharing", "वाई-फ़ाई जोड़ें")) { wifiConnections.show() }
-        wifiBtn.layoutParams = LinearLayout.LayoutParams(0, -2, 1f).apply { leftMargin = NetworkUi.dp(this@PeerActivity, 4) }
-        networkCard.addView(connBtnRow)
+        listOf(btBtn, wifiBtn).forEachIndexed { i, b ->
+            b.layoutParams = if (connBtnRow.orientation == LinearLayout.VERTICAL) LinearLayout.LayoutParams(-1, -2)
+            else LinearLayout.LayoutParams(0, -2, 1f).apply { if (i == 0) marginEnd = NetworkUi.dp(this@PeerActivity, 8) }
+        }
+        networkTools.addView(connBtnRow)
 
-        val peersDisclosure = NetworkUi.disclosure(this, networkCard, t("Direct peer connections", "सीधे जुड़े फ़ोन"), false)
+        val peersDisclosure = NetworkUi.disclosure(this, networkTools, t("Direct peer connections", "सीधे जुड़े फ़ोन"), false)
         peersContainer = NetworkUi.column(this)
         peersDisclosure.addView(peersContainer)
 
-        val identityPanel = NetworkUi.disclosure(this, networkCard, t("Profile & device identity", "प्रोफ़ाइल और डिवाइस पहचान"))
+        val identityPanel = NetworkUi.disclosure(this, networkTools, t("Profile & device identity", "प्रोफ़ाइल और डिवाइस पहचान"))
         myName = label(identityPanel, t("Loading profile…", "प्रोफ़ाइल लोड हो रही है…"), 15f)
         button(identityPanel, t("Edit my profile", "मेरी प्रोफ़ाइल बदलें")) { editProfile() }
         button(identityPanel, t("Alerts & sounds", "अलर्ट और आवाज़")) { ProfileDialogs.alerts(this) }
@@ -168,10 +159,19 @@ class PeerActivity : LocalAccessActivity() {
         triage = org.emergencynetwork.app.triage.TriagePanel(this) { block ->
             action(success = t("Observation saved locally. Radio delivery is pending peer sync.", "अवलोकन स्थानीय रूप से सहेजा गया। दूसरे फ़ोन तक पहुँचना लंबित है।"), block = block)
         }
+        NetworkUi.button(this, root, t("Offer help", "मदद करें")) {
+            showResolved = false
+            render()
+            scroll.post { scroll.smoothScrollTo(0, summary.top) }
+            notice(t("Choose a request, then select Volunteer to help.", "अनुरोध चुनें, फिर मदद के लिए स्वयंसेवा चुनें।"))
+        }
+
+
+        root.addView(triage.banner)
         root.addView(triage.cards)
 
         // Official Relief Handoff Action Button
-        button(root, t("Share reports with relief officials", "अधिकारियों को रिपोर्ट साझा करें")) {
+        button(networkTools, t("Share reports with relief officials", "अधिकारियों को रिपोर्ट साझा करें")) {
             org.emergencynetwork.app.authority.ReportHandoff.show(this, session, worker)
         }
 
@@ -179,6 +179,7 @@ class PeerActivity : LocalAccessActivity() {
         val reportsHeaderRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
+            isBaselineAligned = false
             setPadding(0, NetworkUi.dp(this@PeerActivity, 10), 0, NetworkUi.dp(this@PeerActivity, 6))
         }
         val reportsTitle = NetworkUi.text(this, t("Shared Reports", "साझा रिपोर्ट"), 17f).apply {
@@ -201,11 +202,11 @@ class PeerActivity : LocalAccessActivity() {
         NetworkUi.shell(
             this,
             t("Nearby Help", "पास में मदद"),
-            t("Offline mesh • Human decisions • Verified arrival", "ऑफलाइन मेश • मानवीय निर्णय • सत्यापित आगमन"),
+            t("Request help. Choose when to volunteer.", "मदद माँगें। स्वयंसेवा का निर्णय आपका है।"),
             0,
             scroll,
             t("Report a need", "मदद की रिपोर्ट") to { reportDialog() },
-            status = triage.banner
+            status = null
         )
 
         worker.execute {
@@ -799,3 +800,4 @@ class PeerActivity : LocalAccessActivity() {
         worker.shutdown()
         super.onDestroy()
     }
+}

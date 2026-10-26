@@ -12,6 +12,7 @@ class TriagePanel(private val c:Context,private val runAction:(()->Unit)->Unit) 
     val cards=NetworkUi.column(c)
     private var language=c.getSharedPreferences("triage_ui",Context.MODE_PRIVATE).getInt("language",0).coerceIn(0,2)
     private var filter:String?=null
+    private var detailsOpen=false
     private var session:PeerSession?=null
     private val w get()=TriageWords(language)
     fun languageMenu(){AlertDialog.Builder(c).setTitle("Triage language / भाषा").setSingleChoiceItems(arrayOf("English","हिन्दी","Hinglish"),language){d,n->language=n;c.getSharedPreferences("triage_ui",Context.MODE_PRIVATE).edit().putInt("language",n).apply();d.dismiss();session?.let{render(it)}}.show()}
@@ -19,10 +20,6 @@ class TriagePanel(private val c:Context,private val runAction:(()->Unit)->Unit) 
     fun render(s:PeerSession) {
         session=s;banner.removeAllViews();cards.removeAllViews()
         val census=runCatching{TriageNative.census(s.snapshot(),c.filesDir)}.getOrElse{banner.addView(NetworkUi.text(c,w.t("Casualty census unavailable — retained history needs review","घायल गणना उपलब्ध नहीं — इतिहास की समीक्षा करें","Ghayal ginti uplabdh nahi — history dekhein")));return}
-        val row = LinearLayout(c).apply {
-            orientation = LinearLayout.HORIZONTAL
-            setPadding(0, 0, 0, NetworkUi.dp(c, 6))
-        }
         val counts = listOf(
             "RED" to "red_immediate",
             "YELLOW" to "yellow_delayed",
@@ -30,21 +27,27 @@ class TriagePanel(private val c:Context,private val runAction:(()->Unit)->Unit) 
             "BLACK" to "black_triage",
             "UNASSESSED" to "unassessed"
         )
-        counts.forEach { (level, key) ->
-            val icon = when (level) {
-                "RED" -> "🔴"
-                "YELLOW" -> "🟡"
-                "GREEN" -> "🟢"
-                "BLACK" -> "⚫"
-                else -> "⚪"
+        val grid = NetworkUi.column(c)
+        val perRow = if (c.resources.configuration.fontScale >= 1.3f) 2 else 3
+        val rows = List((counts.size + perRow - 1) / perRow) { LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL; isBaselineAligned = false }.also { grid.addView(it) } }
+        counts.forEachIndexed { index, (level, key) ->
+            val shortName = when(level) {
+                "RED" -> w.t("Red · Immediate", "लाल · तत्काल", "Laal · Turant")
+                "YELLOW" -> w.t("Yellow · Delayed", "पीला · विलंबित", "Peela · Der se")
+                "GREEN" -> w.t("Green · Minor", "हरा · मामूली", "Hara · Mamooli")
+                "BLACK" -> w.t("Black · Provisional", "काला · अस्थायी", "Kaala · Asthayi")
+                else -> w.t("Unassessed", "जाँच बाकी", "Jaanch baaki")
             }
             val isFiltered = filter == level
             val b = com.google.android.material.button.MaterialButton(c).apply {
-                text = "$icon ${census.getInt(key)}"
+                val value = census.getInt(key).toString()
+                text = android.text.SpannableString("$value\n$shortName").apply {
+                    setSpan(android.text.style.AbsoluteSizeSpan(20, true), 0, value.length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                }
                 textSize = 12f
                 typeface = NetworkUi.readableTypeface(android.graphics.Typeface.BOLD)
                 isAllCaps = false
-                minHeight = NetworkUi.dp(c, 36)
+                minHeight = NetworkUi.dp(c, 64)
                 minimumWidth = 0
                 minWidth = 0
                 cornerRadius = NetworkUi.dp(c, 8)
@@ -52,7 +55,7 @@ class TriagePanel(private val c:Context,private val runAction:(()->Unit)->Unit) 
                 insetBottom = 0
                 elevation = 0f
                 stateListAnimator = null
-                backgroundTintList = android.content.res.ColorStateList.valueOf(c.getColor(if (isFiltered) org.emergencynetwork.app.R.color.primary_container else org.emergencynetwork.app.R.color.card_background))
+                backgroundTintList = android.content.res.ColorStateList.valueOf(c.getColor(if (isFiltered || level == "RED") org.emergencynetwork.app.R.color.danger_surface else if (level == "YELLOW") org.emergencynetwork.app.R.color.warning_surface else org.emergencynetwork.app.R.color.card_background))
                 setTextColor(c.getColor(if (isFiltered) org.emergencynetwork.app.R.color.on_primary_container else org.emergencynetwork.app.R.color.on_surface))
                 strokeColor = android.content.res.ColorStateList.valueOf(c.getColor(if (isFiltered) org.emergencynetwork.app.R.color.primary else org.emergencynetwork.app.R.color.outline))
                 strokeWidth = NetworkUi.dp(c, 1)
@@ -63,17 +66,19 @@ class TriagePanel(private val c:Context,private val runAction:(()->Unit)->Unit) 
                     render(s)
                 }
             }
-            row.addView(b, LinearLayout.LayoutParams(0, -2, 1f).apply {
-                setMargins(NetworkUi.dp(c, 2), 0, NetworkUi.dp(c, 2), 0)
+            rows[index / perRow].addView(b, LinearLayout.LayoutParams(0, -2, 1f).apply {
+                setMargins(NetworkUi.dp(c, 3), NetworkUi.dp(c, 3), NetworkUi.dp(c, 3), NetworkUi.dp(c, 3))
             })
         }
-        banner.addView(row)
+        repeat((perRow - counts.size % perRow) % perRow) { rows.last().addView(android.view.View(c), LinearLayout.LayoutParams(0, 1, 1f)) }
+        banner.addView(NetworkUi.text(c, w.t("Reported casualty tags", "दर्ज घायल टैग", "Darj ghayal tags"), 16f).apply { typeface = NetworkUi.readableTypeface(android.graphics.Typeface.BOLD) })
+        banner.addView(grid)
         val summaryTxt = NetworkUi.text(c, w.t("Casualty tags", "घायल टैग", "Ghayal tags") + ": ${census.getInt("total_casualties")} · " + w.t("Trapped", "फँसे", "Phanse") + ": ${census.getInt("trapped_count")}" + if (filter == null) "" else " · ${w.level(filter!!)}", 12f, true).apply {
             gravity = android.view.Gravity.CENTER
             setPadding(0, 0, 0, NetworkUi.dp(c, 6))
         }
         banner.addView(summaryTxt)
-        val panel=NetworkUi.disclosure(c,cards,w.t("Casualty census & tags","घायल गणना और टैग","Ghayal ginti aur tags"),census.getInt("total_casualties")>0)
+        val panel=NetworkUi.disclosure(c,cards,w.t("Casualty census & tags","घायल गणना और टैग","Ghayal ginti aur tags"),detailsOpen,onToggle={detailsOpen=it})
         NetworkUi.notice(c,panel,w.t("Reported tags, not verified people. Disconnected groups may each tag the same person; reconcile in person. Unknown and conflicting cases need trained review. Black is a provisional category, never a death certificate.","टैग की गिनती है, सत्यापित लोगों की नहीं। अलग समूह एक व्यक्ति को फिर टैग दे सकते हैं; सामने मिलकर जाँचें। अज्ञात और मतभेद में प्रशिक्षित समीक्षा चाहिए। काला एक अस्थायी वर्ग है, मृत्यु प्रमाण नहीं।","Yeh tags ki ginti hai, verified logon ki nahi. Alag groups ek vyakti ko dobara tag de sakte hain; saamne jaanch karein. Anjaan aur matbhed mein trained review chahiye. Kaala ek asthayi varg hai, mrityu pramaan nahi."))
         NetworkUi.button(c,panel,w.t("New casualty assessment","नया घायल आकलन","Naya ghayal aakalan")){create()}
         val more=NetworkUi.disclosure(c,panel,w.t("Language & census details","भाषा और गणना विवरण","Bhasha aur ginti vivaran"))

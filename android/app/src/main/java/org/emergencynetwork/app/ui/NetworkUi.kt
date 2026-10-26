@@ -26,7 +26,7 @@ class ReadableDialogBuilder(context: Context) : androidx.appcompat.app.AlertDial
     }
 }
 
-/** Native, offline presentation. Zero bloat, instant 60fps on low-end devices. */
+/** Lightweight native presentation with platform fonts and vector icons. */
 object NetworkUi {
     private val platformTypeface: Typeface by lazy {
         listOf(
@@ -75,11 +75,11 @@ object NetworkUi {
     fun text(c: Context, value: String, size: Float = 14f, muted: Boolean = false) = TextView(c).apply {
         text = value
         textSize = size
-        typeface = readableTypeface(if (size >= 16f) Typeface.BOLD else Typeface.NORMAL)
+        typeface = readableTypeface(if (size >= 18f) Typeface.BOLD else Typeface.NORMAL)
         setTextColor(c.getColor(if (muted) R.color.text_secondary else R.color.on_surface))
         setPadding(0, dp(c, 2), 0, dp(c, 2))
         setLineSpacing(dp(c, 2).toFloat(), 1.15f)
-        if (size >= 16f) androidx.core.view.ViewCompat.setAccessibilityHeading(this, true)
+        if (size >= 18f) androidx.core.view.ViewCompat.setAccessibilityHeading(this, true)
     }
 
     /** Uniform Section Heading (17sp Bold, Charcoal) */
@@ -131,7 +131,7 @@ object NetworkUi {
 
     fun card(c: Context, parent: LinearLayout) = column(c).also {
         it.setPadding(dp(c, 16), dp(c, 14), dp(c, 16), dp(c, 14))
-        it.background = shape(c, R.color.card_background, 14, true, R.color.outline)
+        it.background = shape(c, R.color.card_background, 18, true, R.color.outline)
         parent.addView(it, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(c, 12) })
     }
 
@@ -186,7 +186,7 @@ object NetworkUi {
             it.isAllCaps = false
             it.textSize = if (primary) 15f else 13.5f
             it.typeface = readableTypeface(if (primary) Typeface.BOLD else Typeface.NORMAL)
-            it.minHeight = dp(c, if (primary) 48 else 44)
+            it.minHeight = dp(c, 48)
             it.cornerRadius = dp(c, if (primary) 12 else 10)
             it.setPadding(dp(c, 14), dp(c, 6), dp(c, 14), dp(c, 6))
             it.insetTop = 0
@@ -219,7 +219,7 @@ object NetworkUi {
         parent.addView(it, LinearLayout.LayoutParams(-2, -2).apply { bottomMargin = dp(c, 4) })
     }
 
-    fun disclosure(c: Context, parent: LinearLayout, title: String, open: Boolean = false): LinearLayout {
+    fun disclosure(c: Context, parent: LinearLayout, title: String, open: Boolean = false, onToggle: ((Boolean) -> Unit)? = null): LinearLayout {
         val container = column(c)
         parent.addView(container, LinearLayout.LayoutParams(-1, -2))
         val body = column(c)
@@ -232,6 +232,7 @@ object NetworkUi {
         toggle.setOnClickListener {
             body.visibility = if (body.visibility == View.VISIBLE) View.GONE else View.VISIBLE
             update()
+            onToggle?.invoke(body.visibility == View.VISIBLE)
         }
         update()
         container.addView(body)
@@ -355,52 +356,20 @@ object NetworkUi {
         val c = activity
         val root = column(c).apply { setBackgroundColor(c.getColor(R.color.surface)) }
 
-        // --- Compact Modern Header ---
-        val header = LinearLayout(c).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(c, 16), dp(c, 12), dp(c, 16), dp(c, 12))
-            background = shape(c, R.color.hero_surface, 14, true, R.color.outline)
+        // Compact page heading. Connectivity is reported by the live state below.
+        val header = column(c).apply {
+            setPadding(0, dp(c, 10), 0, dp(c, 12))
         }
-
-        val headerTextCol = column(c).apply {
-            layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
-        }
-        val brandRow = LinearLayout(c).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-        }
-        val brandDot = View(c).apply {
-            background = shape(c, R.color.hero_accent, 6, false)
-        }
-        brandRow.addView(brandDot, LinearLayout.LayoutParams(dp(c, 7), dp(c, 7)).apply { rightMargin = dp(c, 6) })
-        brandRow.addView(text(c, "EMERGENCY NETWORK", 11f, true).apply {
-            letterSpacing = .10f
+        header.addView(text(c, words(c, "EMERGENCY NETWORK", "आपातकालीन नेटवर्क"), 11f).apply {
             typeface = readableTypeface(Typeface.BOLD)
-            setTextColor(c.getColor(R.color.hero_accent))
-            setPadding(0, 0, 0, 0)
+            letterSpacing = .08f
+            setTextColor(c.getColor(R.color.primary))
         })
-        headerTextCol.addView(brandRow)
-
-        headerTextCol.addView(text(c, title, 18.5f).apply {
+        header.addView(text(c, title, 24f).apply {
             typeface = readableTypeface(Typeface.BOLD)
-            setTextColor(c.getColor(R.color.hero_text))
-            setPadding(0, dp(c, 1), 0, dp(c, 1))
+            setPadding(0, dp(c, 4), 0, dp(c, 3))
         })
-        headerTextCol.addView(text(c, subtitle, 12f, true).apply {
-            setTextColor(c.getColor(R.color.hero_muted))
-            setPadding(0, 0, 0, 0)
-        })
-        header.addView(headerTextCol)
-
-        // Right side badge in header
-        val headerBadge = text(c, words(c, "● OFFLINE", "● ऑफ़लाइन"), 11f).apply {
-            typeface = readableTypeface(Typeface.BOLD)
-            setPadding(dp(c, 9), dp(c, 4), dp(c, 9), dp(c, 4))
-            background = shape(c, R.color.warning_surface, 8, false)
-            setTextColor(c.getColor(R.color.warning_text))
-        }
-        header.addView(headerBadge, LinearLayout.LayoutParams(-2, -2).apply { leftMargin = dp(c, 8) })
+        header.addView(text(c, subtitle, 13f, true))
 
         // Attach header inside scrollable content so large text or small screens can scroll gracefully
         if (content is ScrollView && content.childCount == 1 && content.getChildAt(0) is LinearLayout) {
@@ -432,7 +401,7 @@ object NetworkUi {
             orientation = LinearLayout.HORIZONTAL
             setPadding(dp(c, 8), dp(c, 6), dp(c, 8), dp(c, 8))
             setBackgroundColor(c.getColor(R.color.card_background))
-            elevation = dp(c, 6).toFloat()
+            elevation = dp(c, 2).toFloat()
         }
         nav.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
 
@@ -455,6 +424,7 @@ object NetworkUi {
             org.emergencynetwork.app.authority.AuthorityActivity::class.java
         )
 
+        val icons = listOf(R.drawable.ic_nav_hub, R.drawable.ic_nav_hazards, R.drawable.ic_nav_local, R.drawable.ic_nav_command)
         labels.forEachIndexed { position, label ->
             val index = position
             val isCurrent = index == tab
@@ -462,10 +432,15 @@ object NetworkUi {
                 text = label
                 isAllCaps = false
                 textSize = if (largeText) 12.5f else 11.5f
-                minHeight = dp(c, 44)
+                minHeight = dp(c, 64)
+                icon = androidx.appcompat.content.res.AppCompatResources.getDrawable(c, icons[index])
+                iconGravity = MaterialButton.ICON_GRAVITY_TEXT_TOP
+                iconSize = dp(c, 22)
+                iconPadding = dp(c, 3)
+                iconTint = ColorStateList.valueOf(c.getColor(if (isCurrent) R.color.primary else R.color.text_secondary))
                 minimumWidth = 0
                 minWidth = 0
-                cornerRadius = dp(c, 10)
+                cornerRadius = dp(c, 18)
                 insetTop = 0
                 insetBottom = 0
                 elevation = 0f
@@ -475,10 +450,7 @@ object NetworkUi {
                 contentDescription = label + if (isCurrent) words(c, ", selected", ", चयनित") else ""
                 backgroundTintList = ColorStateList.valueOf(c.getColor(if (isCurrent) R.color.primary_container else R.color.card_background))
                 setTextColor(c.getColor(if (isCurrent) R.color.on_primary_container else R.color.text_secondary))
-                if (isCurrent) {
-                    strokeColor = ColorStateList.valueOf(c.getColor(R.color.primary))
-                    strokeWidth = dp(c, 1)
-                }
+                strokeWidth = 0
                 setPadding(dp(c, 2), dp(c, 2), dp(c, 2), dp(c, 2))
                 setOnClickListener {
                     if (index != tab) {

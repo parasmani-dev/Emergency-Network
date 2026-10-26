@@ -70,7 +70,7 @@ class CommandReliefDeviceTest {
             }
             fun visible():Boolean {var shown=false;hub.onActivity{a->shown=all(a.window.decorView).filterIsInstance<TextView>().any{it.text.toString()==marker}};return shown}
             waitFor{!visible()}
-            hub.onActivity{a->all(a.window.decorView).filterIsInstance<Button>().first{it.text.toString()=="Active / resolved history"}.performClick()}
+            hub.onActivity{a->all(a.window.decorView).filterIsInstance<Button>().first{it.text.toString()=="History"}.performClick()}
             waitFor{visible()}
             assertTrue(HazardBridge.withSession{it.views().first{v->v.report.text==marker}.resolved})
         }
