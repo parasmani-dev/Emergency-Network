@@ -65,7 +65,7 @@ class PeerSession(private val context:Context, keyAlias:String="emergency-peer-v
         acknowledgeReport(event)
     }
     private fun acknowledgeReport(event:PeerEvent) {
-        if(event.kind=="REPORT" && event.actor!=signer.actor && ledger.snapshot().none {it.kind=="RECEIPT" && it.actor==signer.actor && it.ref==event.id})
+        if(event.kind in setOf("REPORT","OFFICIAL_ADVISORY") && event.actor!=signer.actor && ledger.snapshot().none {it.kind=="RECEIPT" && it.actor==signer.actor && it.ref==event.id})
             publish("RECEIPT",event.incident,event.id)
     }
     private fun InputStream.readBytesBounded(limit:Int):ByteArray {

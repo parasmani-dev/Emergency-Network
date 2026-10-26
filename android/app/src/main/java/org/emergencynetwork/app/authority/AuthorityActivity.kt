@@ -81,7 +81,7 @@ class AuthorityActivity:LocalAccessActivity() {
                         }
                         val advisories=events.filter{it.kind=="OFFICIAL_ADVISORY"}
                         if(advisories.isNotEmpty())label(board,t("Public advisories","सार्वजनिक सलाह"),20f)
-                        advisories.forEach{e->val card=NetworkUi.card(this,board);label(card,if(AuthorityPolicy.verified(e,events,keys))t("Locally approved authority advisory","स्थानीय अनुमति वाले अधिकारी की सलाह") else t("UNVERIFIED AUTHORITY CLAIM","अप्रमाणित अधिकारी दावा"));label(card,"${e.detail}\n${e.text}")}
+                        advisories.forEach{e->val card=NetworkUi.card(this,board);label(card,if(AuthorityPolicy.verified(e,events,keys))t("Locally approved authority advisory","स्थानीय अनुमति वाले अधिकारी की सलाह") else t("UNVERIFIED AUTHORITY CLAIM","अप्रमाणित अधिकारी दावा"));label(card,"${AdvisoryPresentation.category(e.detail)}\n${e.text}");label(card,"Stored by ${AdvisoryPresentation.receipts(e,events).size} other device(s); not confirmation of an operating camp")}
                     }
                     refreshing=false;if(refreshAgain){refreshAgain=false;refresh()}
                 }

@@ -30,6 +30,24 @@ object ReliefExport {
 <parameter><valueName>incident</valueName><value>${e.incident}</value></parameter>
 <area><areaDesc>${xml(if(e.kind=="REPORT")e.detail.ifBlank{"Location unknown"} else "See advisory text; geographic extent unverified")}</areaDesc></area></info></alert>"""
     }
+    fun summary(events:List<PeerEvent>,trusted:Set<String>):String=buildString {
+        appendLine("EMERGENCY COMMUNITY REPORTS — REQUIRES VERIFICATION")
+        appendLine("Device clocks, identities, capabilities and locations are unverified. Status is based on signed claims, not independent confirmation. Export is not official receipt or a rescue commitment.")
+        val views=PeerLedger(events).views()
+        appendLine("Reports: ${views.size}; active: ${views.count{!it.resolved}}; resolved: ${views.count{it.resolved}}")
+        views.forEachIndexed { i,v ->
+            appendLine("\n${i+1}. ${v.report.level} | ${v.status}")
+            appendLine("Report ID: ${v.report.id}")
+            appendLine("Reporter (self-declared): ${org.emergencynetwork.app.profile.SharedProfiles.label(events,v.report.actor)}")
+            appendLine("Need: ${v.report.text}");appendLine("Location (unverified): ${v.report.detail.ifBlank{"Unknown"}}")
+            appendLine("Stored by ${v.receipts.size} other device(s); storage does not mean help accepted.")
+        }
+        appendLine("\nCAMPS AND PUBLIC ADVISORIES")
+        events.filter{it.kind=="OFFICIAL_ADVISORY"}.forEach { e ->
+            appendLine("${AdvisoryPresentation.category(e.detail)} | ${if(AuthorityPolicy.verified(e,events,trusted))"Locally approved source key" else "UNVERIFIED AUTHORITY CLAIM"}")
+            appendLine(e.text);appendLine("ID: ${e.id}")
+        }
+    }
     fun write(output:OutputStream,events:List<PeerEvent>,trusted:Set<String>,epochMs:Long) {
         require(events.size<=512)
         ZipOutputStream(output).use { zip ->
@@ -37,6 +55,7 @@ object ReliefExport {
             val encoded=events.joinToString(",",prefix="{\"format\":\"EN-PEER-1-original-signed-bytes\",\"events\":[",postfix="]}") {
                 "\"${Base64.getEncoder().encodeToString(it.encode())}\""
             }
+            entry("REPORTS.txt",summary(events,trusted).toByteArray(Charsets.UTF_8))
             entry("ledger.json",encoded.toByteArray(Charsets.UTF_8))
             events.filter{it.kind in setOf("REPORT","OFFICIAL_DISPATCH","OFFICIAL_ADVISORY")}.forEach {
                 entry("cap/${it.id}.xml",cap(it,events,trusted,epochMs).toByteArray(Charsets.UTF_8))

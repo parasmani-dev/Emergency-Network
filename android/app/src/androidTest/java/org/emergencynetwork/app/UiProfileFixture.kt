@@ -12,7 +12,7 @@ object UiProfileFixture {
         val c=InstrumentationRegistry.getInstrumentation().targetContext
         LocalAccess.configure(c,false)
         StageNotifications(c).setEnabled(false)
-        val s=PeerSession(c)
+        val s=org.emergencynetwork.app.peer.MeshRuntime.session(c)
         if(s.profile()==null)s.saveProfile("TEST User","BOTH")
     }
 }

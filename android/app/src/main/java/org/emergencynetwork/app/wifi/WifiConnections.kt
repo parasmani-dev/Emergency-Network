@@ -59,7 +59,16 @@ class WifiConnections(private val activity:LocalAccessActivity,private val sessi
     }
     fun start(){
         if(!allowed()){update("Unlock and set up your profile first.");return}
-        if(getPeers()?.isRunning()==true)return
+        val manager=activity.getSystemService(android.net.wifi.WifiManager::class.java)
+        if(!manager.isWifiEnabled && hotspot==null){
+            update("Wi-Fi is off. Enable it in Android settings, join the camp router/hotspot, then tap Start again.")
+            activity.startActivity(Intent(if(Build.VERSION.SDK_INT>=29)Settings.Panel.ACTION_WIFI else Settings.ACTION_WIFI_SETTINGS));return
+        }
+        val connectivity=activity.getSystemService(android.net.ConnectivityManager::class.java)
+        if(hotspot==null && connectivity.allNetworks.none{connectivity.getNetworkCapabilities(it)?.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI)==true}){
+            update("Wi-Fi is enabled but no shared network is connected. Join the camp router/hotspot, or create an offline hotspot here.");return
+        }
+        if(getPeers()?.isRunning()==true){update("Wi-Fi sharing is already running. On both phones join the same network; if discovery is empty use Host address & more options.");return}
         val s=session()?:return
         try{
             val peers=WifiPeers(WifiTls.context(s.signer.actor),s.signer,{s.snapshot()},{e,source->s.receive(e,source)},
@@ -70,7 +79,7 @@ class WifiConnections(private val activity:LocalAccessActivity,private val sessi
             setPeers(peers);val port=peers.start()
             discovery?.close();discovery=WifiDiscovery(activity,s.signer.actor,{p->handler.post{if(!closed&&found.size<32){found[p.name]=p;render()}}},{name->handler.post{found.remove(name);render()}},{update(it)}).also{it.start(port)}
             update("Wi-Fi sharing started. Choose a discovered phone, or use its host address.")
-        }catch(_:Exception){getPeers()?.close();setPeers(null);update("Could not start Wi-Fi sharing. Check Wi-Fi and try again.")}
+        }catch(e:Exception){getPeers()?.close();setPeers(null);update("Wi-Fi start failed (${e.javaClass.simpleName}). Join the same camp router/hotspot; enable Wi-Fi in Android settings and try again.")}
     }
     private fun manual(){val body=NetworkUi.column(activity);val host=EditText(activity).apply{hint=t("Host phone IPv4 (e.g. 192.168.1.20)","होस्ट फ़ोन IPv4 (जैसे 192.168.1.20)");inputType=InputType.TYPE_CLASS_PHONE;filters=arrayOf(InputFilter.LengthFilter(15))};val port=EditText(activity).apply{hint=t("Port shown on host phone","होस्ट फ़ोन पर दिखा पोर्ट");inputType=InputType.TYPE_CLASS_NUMBER;filters=arrayOf(InputFilter.LengthFilter(5))};body.addView(host);body.addView(port);val d=AlertDialog.Builder(activity).setTitle(t("Connect by host address","होस्ट पते से जोड़ें")).setView(body).setNegativeButton(t("Cancel","रद्द"),null).setPositiveButton(t("Connect","जोड़ें"),null).create();d.setOnShowListener{d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener{runCatching{val a=WifiEndpoint.parse(host.text.toString());val p=port.text.toString().toInt();require(p in 1024..65535);start();checkNotNull(getPeers()).connect(a,p);d.dismiss()}.onFailure{host.error=t("Check the local host address and port","स्थानीय होस्ट पता और पोर्ट जाँचें")}}};d.show()}
     @Suppress("DEPRECATION") private fun createHotspot(){
