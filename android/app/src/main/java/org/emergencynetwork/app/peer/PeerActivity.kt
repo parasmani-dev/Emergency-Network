@@ -41,7 +41,6 @@ class PeerActivity:LocalAccessActivity() {
     private lateinit var myName:TextView
     private val locked:()->Unit={if(LocalAccess.required(this)){if(::connection.isInitialized)connection.text=t("App locked. Background Bluetooth sharing continues until you stop it.","ऐप लॉक है। ब्लूटूथ साझाकरण बंद करने तक चलता रहेगा।")}}
     private lateinit var summary:TextView
-    private lateinit var peersContainer:LinearLayout
     private val expandedReports=mutableSetOf<String>()
     private fun t(en:String,hi:String)=if(resources.configuration.locales[0].language=="hi")hi else en
     private fun column()=LinearLayout(this).apply {orientation=LinearLayout.VERTICAL;setPadding(NetworkUi.dp(this@PeerActivity,16),NetworkUi.dp(this@PeerActivity,8),NetworkUi.dp(this@PeerActivity,16),NetworkUi.dp(this@PeerActivity,8))}
@@ -75,8 +74,6 @@ class PeerActivity:LocalAccessActivity() {
         label(community,t("For camps and shelters using one router or hotspot. No internet required; this is not long-range Wi-Fi mesh.","कैंप में एक राउटर या हॉटस्पॉट पर साझाकरण। इंटरनेट ज़रूरी नहीं।"),13f)
         wifiStatus=label(community,t("Wi-Fi sharing stopped.","वाई-फ़ाई साझाकरण बंद है।"),14f)
         button(community,t("Connect over Wi-Fi","वाई-फ़ाई से जोड़ें")){wifiConnections.show()}
-        val peersDisclosure=NetworkUi.disclosure(this,network,t("Direct peer connections","सीधे जुड़े फ़ोन"),false)
-        peersContainer=NetworkUi.column(this);peersDisclosure.addView(peersContainer)
         val identityPanel=NetworkUi.disclosure(this,network,t("Profile, identity & alerts","प्रोफ़ाइल, पहचान और अलर्ट"))
         button(identityPanel,t("My profile","मेरी प्रोफ़ाइल")){editProfile()}
         button(identityPanel,t("Alerts & sounds","अलर्ट और आवाज़")){ProfileDialogs.alerts(this)}
@@ -164,6 +161,10 @@ class PeerActivity:LocalAccessActivity() {
     }
     private fun reportDialog() {
         val body=column();val text=field(body,t("What happened? English / Hindi / Hinglish","क्या हुआ? अंग्रेज़ी / हिंदी / हिंग्लिश"),500)
+        button(body,t("Try a demo sentence","उदाहरण वाक्य आज़माएँ")){
+            val examples=org.emergencynetwork.app.nativecore.DemoSentences.examples
+            AlertDialog.Builder(this).setTitle("Demo examples · interpreted by the real parser").setItems(examples.toTypedArray()){_,i->text.setText(examples[i])}.show()
+        }
         val location=field(body,t("Location / landmark (manual, unverified)","स्थान / पहचान (खुद लिखा, अप्रमाणित)"),256)
         val urgency=Spinner(this);val levels=arrayOf("LOW","MEDIUM","HIGH","CRITICAL")
         urgency.adapter=ArrayAdapter(this,android.R.layout.simple_spinner_dropdown_item,levels);urgency.setSelection(2);body.addView(urgency)
@@ -183,29 +184,8 @@ class PeerActivity:LocalAccessActivity() {
             .setPositiveButton(t("Confirm","पुष्टि")){_,_->val value=field.text.toString();action{require(value.isNotBlank());submit(value)}}
             .setNegativeButton(t("Cancel","रद्द"),null).show()
     }
-    private fun renderPeers() {
-        if(::peersContainer.isInitialized) {
-            peersContainer.removeAllViews()
-            val peerList = peers?.peersList() ?: emptyList()
-            if (peerList.isEmpty()) {
-                label(peersContainer, t("No active direct connections. Stored history retained.", "कोई सीधा कनेक्शन नहीं। सहेजा इतिहास सुरक्षित।"), 13f)
-            } else {
-                peerList.forEach { p ->
-                    val statusText = when (p.state) {
-                        PeerLinkState.CONNECTED -> t("CONNECTED", "सक्रिय")
-                        PeerLinkState.CONNECTING -> t("CONNECTING…", "जुड़ रहा है…")
-                        PeerLinkState.RECONNECTING -> t("RETRY DELAY ${p.nextRetrySec}s (${p.reconnectAttempt}/5)", "पुनः प्रयास ${p.nextRetrySec}s में (${p.reconnectAttempt}/5)")
-                        PeerLinkState.DISCONNECTED -> t("DISCONNECTED", "विच्छेदित")
-                    }
-                    val keyInfo = p.actor?.let { " · ${named(it)}" } ?: ""
-                    label(peersContainer, "• ${p.name.ifBlank { p.address }} · $statusText$keyInfo (↑${p.framesSent} ↓${p.framesReceived})", 13f)
-                }
-            }
-        }
-    }
     private fun render() {
         val s=session?:return
-        renderPeers()
         triage.render(s)
         val allViews=s.views()
         val views=allViews.filter{if(showResolved)it.resolved else !it.resolved}
@@ -237,11 +217,10 @@ class PeerActivity:LocalAccessActivity() {
             val card=NetworkUi.card(this,list)
             NetworkUi.badge(this,card,t("${view.report.level} · reporter-selected urgency","${view.report.level} · रिपोर्टर की चुनी गंभीरता"),view.report.level in setOf("HIGH","CRITICAL"))
             label(card,t("From: ","रिपोर्टर: ")+named(view.report.actor),13f)
-            label(card,view.report.text,21f)
             val interpretation=clauseSummaries[view.report.id]?:runCatching{
                 org.emergencynetwork.app.nativecore.ClausePresentation.summary(NativeCore.analyze(view.report.text,filesDir),resources.configuration.locales[0].language=="hi")
             }.getOrNull()?.also{if(clauseSummaries.size>=32)clauseSummaries.remove(clauseSummaries.keys.first());clauseSummaries[view.report.id]=it}
-            NetworkUi.notice(this,card,t("App interpretation — confirm with reporter:\n","ऐप का समझा अर्थ — रिपोर्टर से पुष्टि करें:\n")+(interpretation?:t("Unavailable — ask for clarification","उपलब्ध नहीं — स्पष्टीकरण माँगें")))
+            NetworkUi.notice(this,card,t("Understood clauses — confirm with reporter:\n","ऐप का समझा अर्थ — रिपोर्टर से पुष्टि करें:\n")+(interpretation?:t("Unavailable — ask for clarification","उपलब्ध नहीं — स्पष्टीकरण माँगें")))
             label(card,t("Location (unverified): ","स्थान (अप्रमाणित): ")+view.report.detail.ifBlank{t("Unknown","अज्ञात")})
             label(card,view.status)
             val official=org.emergencynetwork.app.authority.AuthorityPolicy.dispatches(view,events,trust)
@@ -253,6 +232,8 @@ class PeerActivity:LocalAccessActivity() {
             view.chosen?.let{label(card,t("Selected helper: ","चुना सहायक: ")+named(it.actor),15f)}
             label(card,t("Delivery status: ","वितरण स्थिति: ")+view.deliveryStatus(),13f)
             if(view.unsafe.isNotEmpty())NetworkUi.notice(this,card,t("Concern raised: ","चिंता दर्ज: ")+view.unsafe.last().text)
+            val source=NetworkUi.disclosure(this,card,t("Original message","मूल संदेश"))
+            label(source,view.report.text,15f)
             val more=NetworkUi.disclosure(this,card,t("Explain & more actions","समझें और अन्य विकल्प"),view.report.id in expandedReports)
             val toggle=(more.parent as LinearLayout).getChildAt(0)
             toggle.setOnClickListener {
@@ -265,7 +246,7 @@ class PeerActivity:LocalAccessActivity() {
             label(more,view.explanation().let{raw->view.events.map{it.actor}.distinct().fold(raw){value,actor->value.replace("device ${actor.take(12)}",named(actor))}},14f)
             label(more,t("Reported by device ","रिपोर्ट करने वाली डिवाइस ")+named(view.report.actor)+" · "+view.report.id.take(8),12f)
             button(more,t("Explain parsing and show signed history","पार्सिंग समझें और हस्ताक्षर इतिहास देखें")){details(view)}
-            button(more,t("Assess hazards for a proposed path","प्रस्तावित रास्ते के खतरों का आकलन")){startActivity(Intent(this,HazardActivity::class.java).putExtra("incident",view.report.id))}
+            button(more,t("View shared hazards","साझा खतरे देखें")){startActivity(Intent(this,HazardActivity::class.java).putExtra("incident",view.report.id))}
             button(more,t("Reporter profile & reviews","रिपोर्टर की प्रोफ़ाइल और समीक्षा")){profileDetails(view.report.actor)}
             view.chosen?.let{helper->button(more,t("Selected helper: ","चुना सहायक: ")+named(helper.actor)){profileDetails(helper.actor)}}
             val other=if(s.signer.actor==view.report.actor)view.chosen?.actor else view.report.actor

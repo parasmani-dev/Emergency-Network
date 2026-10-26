@@ -41,10 +41,8 @@ class NetworkUiTest {
                 instrumentation.runOnMainSync {
                     val views=all(hazard!!.window.decorView)
                     assertTrue(views.filterIsInstance<Button>().single{it.text=="Report a hazard to the group"}.isShown)
-                    val path=views.filterIsInstance<EditText>().first{it.hint.toString().startsWith("Path A:")}
-                    assertFalse("Advanced coordinate input should start collapsed",path.isShown)
-                    views.filterIsInstance<Button>().single{it.text=="+  Assess a proposed path"}.performClick()
-                    assertTrue("Path tools must be reachable",path.isShown)
+                    assertFalse(views.filterIsInstance<Button>().any{it.text.toString().contains("Assess a proposed path")})
+                    assertFalse(views.filterIsInstance<EditText>().any{it.hint.toString().startsWith("Path A:")})
                 }
                 assertEquals("Tab navigation must preserve the original session identity",identity,HazardBridge.withSession{it.signer.actor})
                 instrumentation.runOnMainSync{hazard!!.finish()};hazard=null

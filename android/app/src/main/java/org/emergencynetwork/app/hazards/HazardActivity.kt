@@ -41,41 +41,11 @@ class HazardActivity:LocalAccessActivity() {
     override fun onCreate(state:Bundle?) {
         super.onCreate(state);location=ForegroundLocation(this)
         val root=column();val scroll=ScrollView(this);scroll.addView(root)
-        NetworkUi.shell(this,t("Know the uncertainty","अनिश्चितता समझें"),t("Shared observations • Offline path assessment","साझा अवलोकन • ऑफलाइन रास्ते का आकलन"),1,scroll,
+        NetworkUi.shell(this,t("Know the uncertainty","अनिश्चितता समझें"),t("Shared observations • Report hazards","साझा अवलोकन • खतरे की रिपोर्ट"),1,scroll,
             t("Report a hazard to the group","समूह को खतरे की रिपोर्ट दें") to {hazardDialog()})
-        NetworkUi.notice(this,root,t("Assessment, not navigation. No route is certified safe. Missing hazard reports are not an all-clear.","आकलन, नेविगेशन नहीं। किसी रास्ते की सुरक्षा प्रमाणित नहीं है। खतरे की रिपोर्ट न होना सुरक्षा का प्रमाण नहीं।"))
-        val routeCard=NetworkUi.card(this,root)
-        val route=NetworkUi.disclosure(this,routeCard,t("Assess a proposed path","प्रस्तावित रास्ते का आकलन करें"),intent.hasExtra("incident"))
-        label(route,t("Your path and GPS stay on this phone unless you submit a hazard. Enter 2–16 waypoints: latitude,longitude,uncertainty_metres. A coordinate line is not a verified street.","खतरे की रिपोर्ट भेजने तक रास्ता और GPS इस फ़ोन पर रहते हैं। 2–16 बिंदु डालें: अक्षांश,देशांतर,अनिश्चितता_मीटर। निर्देशांक की रेखा प्रमाणित सड़क नहीं है।"),14f)
-        first=field(route,t("Path A: lat,lon,uncertainty — one point per line","रास्ता A: अक्षांश,देशांतर,अनिश्चितता — हर पंक्ति एक बिंदु"),1800)
-        val comparison=NetworkUi.disclosure(this,route,t("Compare a second path (optional)","दूसरे रास्ते से तुलना (वैकल्पिक)"))
-        second=field(comparison,t("Path B (optional)","रास्ता B (वैकल्पिक)"),1800)
-        first.setText(state?.getString("a").orEmpty());second.setText(state?.getString("b").orEmpty())
-        gpsStatus=label(route,t("Current origin: unknown. Manual coordinates are unverified estimates.","वर्तमान शुरुआत: अज्ञात। खुद लिखे निर्देशांक अप्रमाणित अनुमान हैं।"),14f)
-        button(route,t("Use a fresh device fix as route origin","डिवाइस से नया शुरुआती स्थान लें")){
-            requestFix { fix,message ->
-                gpsStatus.text=message
-                if(fix!=null){originFix=fix;val tail=first.text.toString().lines().drop(1);first.setText((listOf(pointLine(fix))+tail).joinToString("\n"))}
-            }
-        }
-        button(route,t("Assess / compare paths","रास्तों का आकलन / तुलना करें")){
-            try {
-                val a=parsePath("A",first.text.toString());val b=second.text.toString()
-                val candidates=listOf(a)+if(b.isBlank())emptyList() else listOf(parsePath("B",b))
-                if(candidates.size==2) {
-                    require(HazardRouteAssessment.distance(candidates[0].points.first(),candidates[1].points.first())<=5 &&
-                        HazardRouteAssessment.distance(candidates[0].points.last(),candidates[1].points.last())<=5){"Both paths must have the same start/destination (within 5m) to compare."}
-                }
-                generation++;lastCandidates=candidates;refresh()
-            }catch(e:Exception){generation++;output.text=e.message?:"Invalid route input";lastCandidates=emptyList()}
-        }
-        output=label(routeCard,t("No path assessed. No safe route is assumed.","अभी आकलन नहीं हुआ। कोई रास्ता सुरक्षित नहीं माना गया।"))
-        val edits=object:android.text.TextWatcher {
-            override fun beforeTextChanged(s:CharSequence?,start:Int,count:Int,after:Int){}
-            override fun onTextChanged(s:CharSequence?,start:Int,before:Int,count:Int){generation++;lastCandidates=emptyList();output.text=t("Path edited — assess again. Previous results no longer apply.","रास्ता बदला — फिर आकलन करें। पुराने परिणाम अब लागू नहीं हैं।")}
-            override fun afterTextChanged(s:android.text.Editable?){}
-        }
-        first.addTextChangedListener(edits);second.addTextChangedListener(edits)
+        NetworkUi.notice(this,root,t("Shared hazard reports are unverified observations. Missing reports are not an all-clear.","आकलन, नेविगेशन नहीं। किसी रास्ते की सुरक्षा प्रमाणित नहीं है। खतरे की रिपोर्ट न होना सुरक्षा का प्रमाण नहीं।"))
+        // Route assessment engine remains tested; its coordinate-entry UI is removed for this sprint.
+        first=EditText(this);second=EditText(this);output=TextView(this)
         label(root,t("Shared observations (claims, not verified facts)","साझा अवलोकन (दावे, सत्यापित तथ्य नहीं)"),21f)
         board=NetworkUi.column(this);root.addView(board)
         HazardBridge.observe(observation);refresh()

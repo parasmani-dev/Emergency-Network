@@ -1,0 +1,28 @@
+{
+  "base_commit": "216d2b9",
+  "version": "0.14.0-demo-clauses",
+  "apk_bytes": 9380880,
+  "apk_sha256": "2b339cc1062db68edc4f81fb062f237f84cbe92aa5bea89698f7df379ff5808e",
+  "jvm": {
+    "tests": 116,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "android_tests": 42,
+  "android_status": "42 distinct tests passed across clean full run and corrected focused rerun",
+  "clean_full_run": "41/42 PASS; one stale UI assertion",
+  "final_command_class": {
+    "status": "PASS",
+    "tests": 5
+  },
+  "android_seconds": 178.498,
+  "lint": {
+    "Error": 0,
+    "Warning": 96
+  },
+  "scope": "Real Android JNI, UI, Keystore, persistence and loopback networking; no physical multi-phone radio certification",
+  "demo": "Three bundled inputs execute the same Rust/JNI parser, with tested negated medical need and boat need in English/Hinglish, observation in all three; no canned inference outputs",
+  "rust_python": "Unchanged; inherited prior results not rerun",
+  "initial_test_run": "39/42 passed; three failures on accumulated synthetic emulator journal at 32-report capacity; preserved in sprint-v014-initial-emulator-checks.json. Named emulator app data reset, unchanged APK rerun from fresh fixture."
+}
