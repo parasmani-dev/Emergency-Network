@@ -19,6 +19,10 @@
     <uses-feature android:name="android.software.companion_device_setup" android:required="false" />
     <uses-feature android:name="android.hardware.bluetooth" android:required="false" />
 
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
+    <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
     <application
         android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
@@ -28,6 +32,8 @@
         android:roundIcon="@drawable/ic_launcher"
         android:supportsRtl="true"
         android:theme="@style/Theme.EmergencyNetwork">
+        <service android:name=".peer.MeshSharingService" android:exported="false" android:foregroundServiceType="connectedDevice" android:stopWithTask="false" />
+        <provider android:name="androidx.core.content.FileProvider" android:authorities="${applicationId}.handoff" android:exported="false" android:grantUriPermissions="true"><meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/handoff_paths" /></provider>
         <activity
             android:name=".peer.PeerActivity"
             android:exported="true"

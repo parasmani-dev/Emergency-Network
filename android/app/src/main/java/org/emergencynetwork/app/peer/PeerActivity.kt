@@ -28,7 +28,7 @@ import java.util.concurrent.Executors
 class PeerActivity : LocalAccessActivity() {
     private val worker = Executors.newSingleThreadExecutor()
     private var session: PeerSession? = null
-    private var peers: BluetoothPeers? = null
+    private val peers: BluetoothPeers? get() = MeshRuntime.bluetooth
     private var wifi: org.emergencynetwork.app.wifi.WifiPeers? = null
     private lateinit var wifiConnections: org.emergencynetwork.app.wifi.WifiConnections
     private lateinit var wifiStatus: TextView
@@ -46,11 +46,9 @@ class PeerActivity : LocalAccessActivity() {
     private lateinit var historyToggle: Button
     private val locked: () -> Unit = {
         if (LocalAccess.required(this)) {
-            peers?.close()
-            peers = null
-            if (::wifiConnections.isInitialized) wifiConnections.stop()
-            if (::connection.isInitialized) connection.text =
-                t("App locked. Unlock and restart sharing to reconnect.", "ऐप लॉक है। अनलॉक करके साझाकरण फिर शुरू करें।")
+            if (::connection.isInitialized) {
+                connection.text = t("App locked. Background Bluetooth sharing continues until you stop it.", "ऐप लॉक है। ब्लूटूथ साझाकरण बंद करने तक चलता रहेगा।")
+            }
         }
     }
     private lateinit var summary: TextView
@@ -92,6 +90,20 @@ class PeerActivity : LocalAccessActivity() {
                 org.emergencynetwork.app.alerts.StageNotifications(this).linkCountChanged((peers?.count() ?: 0) + (wifi?.count() ?: 0))
             }
         }
+        MeshRuntime.uiOwner = this
+        MeshRuntime.approval = { device, actor, reply ->
+            if (isDestroyed || !lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED) || (LocalAccess.required(this) && !LocalAccess.unlocked)) {
+                reply(false)
+            } else {
+                AlertDialog.Builder(this)
+                    .setTitle("Allow this Bluetooth phone?")
+                    .setMessage("${device.address}\nDevice key: $actor\nAll group reports will be shared. Compare keys in person.")
+                    .setPositiveButton("Allow & remember") { _, _ -> reply(true) }
+                    .setNegativeButton("Reject") { _, _ -> reply(false) }
+                    .setOnCancelListener { reply(false) }
+                    .show()
+            }
+        }
         rememberedPhones = RememberedPhones(this)
         phoneConnections = PhoneConnections(
             this,
@@ -99,9 +111,9 @@ class PeerActivity : LocalAccessActivity() {
             { auto -> startSharing(auto) },
             { peers },
             {
-                peers?.close()
-                peers = null
-                connection.text = t("Bluetooth sharing stopped. Reports are queued locally.", "ब्लूटूथ साझाकरण बंद। रिपोर्ट इस फ़ोन पर सुरक्षित हैं।")
+                stopService(Intent(this, MeshSharingService::class.java))
+                MeshRuntime.stop()
+                connection.text = t("Sharing stopped. Saved phone approvals and history are retained.", "साझाकरण बंद। फ़ोन की अनुमति और इतिहास सुरक्षित हैं।")
             },
             { message -> if (::connection.isInitialized) connection.text = message },
             rememberedPhones
@@ -121,7 +133,7 @@ class PeerActivity : LocalAccessActivity() {
             setPadding(0, 0, 0, NetworkUi.dp(this@PeerActivity, 4))
         }
         val meshTitle = NetworkUi.text(this, t("Mesh Network Sharing", "मेश साझाकरण"), 16.5f).apply {
-            typeface = NetworkUi.readableTypeface(android.graphics.Typeface.BOLD)
+            typeface = NetworkUi.readableTypeface(Typeface.BOLD)
         }
         meshHeaderRow.addView(meshTitle, LinearLayout.LayoutParams(0, -2, 1f))
         NetworkUi.badge(this, meshHeaderRow, t("BLUETOOTH + WI-FI", "ब्लूटूथ + वाई-फ़ाई"))
@@ -158,6 +170,11 @@ class PeerActivity : LocalAccessActivity() {
         }
         root.addView(triage.cards)
 
+        // Official Relief Handoff Action Button
+        button(root, t("Share reports with relief officials", "अधिकारियों को रिपोर्ट साझा करें")) {
+            org.emergencynetwork.app.authority.ReportHandoff.show(this, session, worker)
+        }
+
         // --- Shared Reports Section Header ---
         val reportsHeaderRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -165,7 +182,7 @@ class PeerActivity : LocalAccessActivity() {
             setPadding(0, NetworkUi.dp(this@PeerActivity, 10), 0, NetworkUi.dp(this@PeerActivity, 6))
         }
         val reportsTitle = NetworkUi.text(this, t("Shared Reports", "साझा रिपोर्ट"), 17f).apply {
-            typeface = NetworkUi.readableTypeface(android.graphics.Typeface.BOLD)
+            typeface = NetworkUi.readableTypeface(Typeface.BOLD)
         }
         reportsHeaderRow.addView(reportsTitle, LinearLayout.LayoutParams(0, -2, 1f))
 
@@ -194,18 +211,19 @@ class PeerActivity : LocalAccessActivity() {
         worker.execute {
             try {
                 NativeCore.selfTest(filesDir)
-                val loaded = PeerSession(applicationContext)
-                loaded.changed = {
-                    HazardBridge.changed()
-                    scheduleRender()
-                }
-                loaded.meshOutgoing = { event, source ->
-                    peers?.broadcast(event, source)
-                    wifi?.broadcast(event, source)
-                }
+                val loaded = MeshRuntime.session(applicationContext)
                 runOnUiThread {
                     if (!isDestroyed) {
+                        MeshRuntime.observer = {
+                            if (!isDestroyed) {
+                                connection.text = MeshRuntime.status
+                                scheduleRender()
+                                phoneConnections.refresh()
+                            }
+                        }
+                        MeshRuntime.extraOutgoing = { event, source -> wifi?.broadcast(event, source) }
                         session = loaded
+                        connection.text = MeshRuntime.status
                         HazardBridge.attach(loaded)
                         identity.text = t("Device key fingerprint:\n", "डिवाइस कुंजी:\n") + loaded.signer.actor
                         render()
@@ -224,7 +242,6 @@ class PeerActivity : LocalAccessActivity() {
             }
         }
     }
-
     override fun onResume() {
         super.onResume()
         ensureProfile()
@@ -341,67 +358,20 @@ class PeerActivity : LocalAccessActivity() {
             return false
         }
         if (!hasPermission()) {
-            notice(t("Allow Nearby devices permission first.", "आस-पास की डिवाइस की अनुमति दें।"))
+            notice(t("Allow Nearby devices from Connect phones first.", "पहले फ़ोन जोड़ें में आस-पास की डिवाइस की अनुमति दें।"))
             return false
         }
-        if (peers != null && !peers!!.isRunning()) {
-            peers?.close()
-            peers = null
-        }
-        if (peers != null) {
-            if (autoReconnect) peers!!.reconnectApproved()
-            return true
-        }
-        val adapter = getSystemService(BluetoothManager::class.java)?.adapter
-        if (adapter == null) {
-            notice(t("This device has no Bluetooth adapter.", "इस डिवाइस में ब्लूटूथ नहीं है।"))
-            return false
-        }
-        if (!adapter.isEnabled) {
-            notice(t("Enable Bluetooth first.", "ब्लूटूथ चालू करें।"))
-            return false
-        }
+
         try {
-            val network = BluetoothPeers(
-                adapter,
-                { session!!.snapshot() },
-                { event, source -> session!!.receive(event, source) },
-                { message ->
-                    runOnUiThread {
-                        if (!isDestroyed) {
-                            connection.text = message
-                            renderPeers()
-                            phoneConnections.refresh()
-                            runCatching {
-                                org.emergencynetwork.app.alerts.StageNotifications(this).linkCountChanged((peers?.count() ?: 0) + (wifi?.count() ?: 0))
-                            }
-                        }
-                    }
-                },
-                { device, actor, reply ->
-                    runOnUiThread {
-                        if (isDestroyed || peers == null || (LocalAccess.required(this) && !LocalAccess.unlocked)) reply(false)
-                        else ReadableDialogBuilder(this)
-                            .setTitle(t("Allow this phone to connect?", "इस फ़ोन को अनुमति दें?"))
-                            .setMessage("${device.name ?: "Paired phone"}\n${device.address}\nDevice key:\n$actor\n\n" +
-                                t("All group reports and history will be shared. After key verification this phone is remembered for reconnects. Pairing does not prove identity or qualifications.", "समूह की सभी रिपोर्ट और इतिहास साझा होंगे। डिवाइस कुंजियाँ सामने मिलाएँ। पेयरिंग पहचान का प्रमाण नहीं है।"))
-                            .setPositiveButton(t("Allow & remember", "अनुमति दें")) { _, _ -> reply(true) }
-                            .setNegativeButton(t("Reject", "अस्वीकार")) { _, _ -> reply(false) }
-                            .setOnCancelListener { reply(false) }
-                            .show()
-                    }
-                },
-                signer = session!!.signer,
-                remembered = rememberedPhones.snapshot(),
-                authenticated = { phone -> rememberedPhones.remember(phone) }
-            )
-            peers = network
-            network.start(autoReconnect)
+            val intent = Intent(this, MeshSharingService::class.java).putExtra("reconnect", autoReconnect)
+            androidx.core.content.ContextCompat.startForegroundService(this, intent)
+            MeshRuntime.start(applicationContext, autoReconnect)
+            connection.text = t("Starting background Bluetooth sharing…", "पृष्ठभूमि ब्लूटूथ साझाकरण शुरू हो रहा है…")
             return true
         } catch (e: Exception) {
-            peers?.close()
-            peers = null
-            notice(e.message ?: "Bluetooth failed")
+            stopService(Intent(this, MeshSharingService::class.java))
+            MeshRuntime.stop()
+            notice("Could not start Bluetooth sharing: ${e.javaClass.simpleName}")
             return false
         }
     }
@@ -563,13 +533,20 @@ class PeerActivity : LocalAccessActivity() {
         val advisories = events.filter { it.kind == "OFFICIAL_ADVISORY" }
 
         if (advisories.isNotEmpty()) {
-            val panel = NetworkUi.disclosure(this, list, t("Public Advisories (${advisories.size})", "सार्वजनिक सलाह (${advisories.size})"))
+            label(list, t("Camps & public advisories (${advisories.size})", "कैंप और सार्वजनिक सलाह (${advisories.size})"), 17f).apply {
+                typeface = NetworkUi.readableTypeface(Typeface.BOLD)
+            }
             advisories.forEach { e ->
-                val c = NetworkUi.card(this, panel)
-                label(c, if (org.emergencynetwork.app.authority.AuthorityPolicy.verified(e, events, trust))
-                    t("AUTHORITY ADVISORY · verified key", "अधिकारी की सलाह · प्रमाणित कुंजी")
-                else t("UNVERIFIED CLAIM", "अप्रमाणित दावा"), 12f)
-                label(c, "${e.detail}\n${e.text}")
+                val c = NetworkUi.card(this, list)
+                NetworkUi.badge(this, c, if (org.emergencynetwork.app.authority.AuthorityPolicy.verified(e, events, trust))
+                    t("AUTHORITY ADVISORY · locally approved key", "अधिकारी की सलाह · स्थानीय अनुमति वाली कुंजी")
+                else t("UNVERIFIED AUTHORITY CLAIM", "अप्रमाणित अधिकारी दावा"))
+                NetworkUi.cardTitle(this, c, org.emergencynetwork.app.authority.AdvisoryPresentation.category(e.detail))
+                NetworkUi.bodyText(this, c, e.text)
+                NetworkUi.metaText(this, c, org.emergencynetwork.app.authority.AdvisoryPresentation.delivery(e, events, s.signer.actor))
+                NetworkUi.metaText(this, c, t("Source: ", "स्रोत: ") + named(e.actor))
+                NetworkUi.metaText(this, c, t("Reported location/instructions; confirm before travelling. No verified map position.", "बताया स्थान / निर्देश; जाने से पहले पुष्टि करें।"))
+                NetworkUi.applyReadableFont(c)
             }
         }
 
@@ -807,18 +784,18 @@ class PeerActivity : LocalAccessActivity() {
             }
         }
     }
-
     override fun onDestroy() {
         renderHandler.removeCallbacks(renderPending)
         LocalAccess.lockListeners.remove(locked)
         if (::phoneConnections.isInitialized) phoneConnections.close()
-        HazardBridge.detach(session)
-        peers?.close()
-        peers = null
-        session?.changed = null
-        session?.outgoing = null
-        session?.meshOutgoing = null
+        if (::wifiConnections.isInitialized) wifiConnections.close()
+        wifi = null
+        if (MeshRuntime.uiOwner === this) {
+            MeshRuntime.uiOwner = null
+            MeshRuntime.observer = null
+            MeshRuntime.approval = null
+            MeshRuntime.extraOutgoing = null
+        }
         worker.shutdown()
         super.onDestroy()
     }
-}

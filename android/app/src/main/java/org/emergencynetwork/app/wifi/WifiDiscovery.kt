@@ -11,6 +11,7 @@ data class WifiFound(val name:String,val host:InetAddress,val port:Int)
 /** Android NSD discovery; advertisements are untrusted until the device-key handshake. */
 class WifiDiscovery(c:Context,private val actor:String,private val found:(WifiFound)->Unit,private val lost:(String)->Unit,private val status:(String)->Unit):Closeable {
     private val nsd=c.getSystemService(NsdManager::class.java)
+    private val multicast=c.applicationContext.getSystemService(android.net.wifi.WifiManager::class.java).createMulticastLock("emergency-discovery").apply{setReferenceCounted(false)}
     private val active=AtomicBoolean(false)
     private var registered=false;private var discovering=false
     private val queued=java.util.ArrayDeque<NsdServiceInfo>()
@@ -45,9 +46,10 @@ class WifiDiscovery(c:Context,private val actor:String,private val found:(WifiFo
     }
     fun start(port:Int){
         if(!active.compareAndSet(false,true))return
+        runCatching{multicast.acquire()}
         try{nsd.registerService(NsdServiceInfo().apply{serviceName="Emergency-${actor.take(12)}";serviceType=TYPE;setPort(port)},NsdManager.PROTOCOL_DNS_SD,registration);registered=true}catch(_:Exception){status("Discovery registration failed. Use the host address shown below.")}
         try{nsd.discoverServices(TYPE,NsdManager.PROTOCOL_DNS_SD,discovery);discovering=true}catch(_:Exception){status("Discovery search failed. Use the host address shown below.")}
     }
-    override fun close(){active.set(false);if(discovering)runCatching{nsd.stopServiceDiscovery(discovery)};if(registered)runCatching{nsd.unregisterService(registration)};discovering=false;registered=false;synchronized(resolving){resolving.clear();queued.clear();busy=false}}
+    override fun close(){active.set(false);if(multicast.isHeld)runCatching{multicast.release()};if(discovering)runCatching{nsd.stopServiceDiscovery(discovery)};if(registered)runCatching{nsd.unregisterService(registration)};discovering=false;registered=false;synchronized(resolving){resolving.clear();queued.clear();busy=false}}
     companion object {const val TYPE="_emergnet._tcp."}
 }

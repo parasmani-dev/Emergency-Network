@@ -1,5 +1,7 @@
 # Wi-Fi sharing and in-person verification (0.12.0)
 
+Current 0.13 lifecycle, optional community Wi-Fi and official handoff updates: [RELIEF-HANDOFF-V013.md](RELIEF-HANDOFF-V013.md). Background Bluetooth now uses a foreground service; the older foreground-only Bluetooth limitation below is superseded. Wi-Fi still stops when Hub is destroyed.
+
 The main navigation is now **Hub / Hazards / Command**. The Local only activity/tab and all QR generation/import code, UI and QR dependency are removed. Existing signed shared history, identities, profiles and casualty tags are retained. Old private prototype journal data is left untouched on disk; its testing screen is no longer available.
 
 ## Two different confirmations

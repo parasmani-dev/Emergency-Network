@@ -49,4 +49,22 @@ class CommandReliefTest {
         assertTrue(xml.contains("+00:00</sent>"));assertTrue(xml.contains("&lt;tag&gt;"))
         DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(ByteArrayInputStream(xml.toByteArray(Charsets.UTF_8)))
     }
+
+    @Test fun advisoryReceiptsAreDistinctAndNeverProveCampValidity(){
+        val a=signer();val b=signer();val c=signer()
+        val camp=a.event("OFFICIAL_ADVISORY",text="TEST school camp",detail="CAMP_LOCATION",level="A1|1|1|HIGH")
+        val r=b.event("RECEIPT",camp.id,camp.id)
+        val duplicate=b.event("RECEIPT",camp.id,camp.id)
+        val wrong=c.event("RECEIPT",camp.id,java.util.UUID.randomUUID().toString())
+        assertEquals(1,AdvisoryPresentation.receipts(camp,listOf(camp,r,duplicate,wrong)).size)
+        assertFalse(AuthorityPolicy.verified(camp,listOf(camp,r),emptySet()))
+        assertEquals("Relief camp / shelter",AdvisoryPresentation.category(camp.detail))
+    }
+    @Test fun readableExportIncludesRelayedNeedsLocationAndUnverifiedCamp(){
+        val a=signer();val report=a.event("REPORT",text="TEST need water",detail="TEST School Gate 2",level="HIGH")
+        val camp=signer().event("OFFICIAL_ADVISORY",text="TEST school camp",detail="CAMP_LOCATION",level="A1|1|1|HIGH")
+        val summary=ReliefExport.summary(listOf(camp,report),emptySet())
+        assertTrue(summary.contains(report.id));assertTrue(summary.contains(report.text));assertTrue(summary.contains(report.detail));assertTrue(summary.contains("active: 1"))
+        assertTrue(summary.contains("UNVERIFIED AUTHORITY CLAIM"));assertTrue(summary.contains("not official receipt"))
+    }
 }

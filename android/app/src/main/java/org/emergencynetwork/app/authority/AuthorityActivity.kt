@@ -83,8 +83,15 @@ class AuthorityActivity:LocalAccessActivity() {
                             NetworkUi.applyReadableFont(card)
                         }
                         val advisories=events.filter{it.kind=="OFFICIAL_ADVISORY"}
-                        if(advisories.isNotEmpty())NetworkUi.sectionHeader(this,board,t("Public advisories","सार्वजनिक सलाह"))
-                        advisories.forEach{e->val card=NetworkUi.card(this,board);label(card,if(AuthorityPolicy.verified(e,events,keys))t("Locally approved authority advisory","स्थानीय अनुमति वाले अधिकारी की सलाह") else t("UNVERIFIED AUTHORITY CLAIM","अप्रमाणित अधिकारी दावा"));label(card,"${e.detail}\n${e.text}")}
+                        if (advisories.isNotEmpty()) NetworkUi.sectionHeader(this, board, t("Public advisories", "सार्वजनिक सलाह"))
+                        advisories.forEach { e ->
+                            val card = NetworkUi.card(this, board)
+                            NetworkUi.badge(this, card, if (AuthorityPolicy.verified(e, events, keys)) t("Locally approved authority advisory", "स्थानीय अनुमति वाले अधिकारी की सलाह") else t("UNVERIFIED AUTHORITY CLAIM", "अप्रमाणित अधिकारी दावा"))
+                            NetworkUi.cardTitle(this, card, AdvisoryPresentation.category(e.detail))
+                            NetworkUi.bodyText(this, card, e.text)
+                            NetworkUi.metaText(this, card, "Stored by ${AdvisoryPresentation.receipts(e, events).size} other device(s); not confirmation of an operating camp")
+                            NetworkUi.applyReadableFont(card)
+                        }
                     }
                     refreshing=false;if(refreshAgain){refreshAgain=false;refresh()}
                 }

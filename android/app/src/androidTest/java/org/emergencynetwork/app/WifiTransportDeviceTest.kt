@@ -72,4 +72,27 @@ class WifiTransportDeviceTest {
         val discovery=WifiDiscovery(base,a.session.signer.actor,{},{},{if(it.startsWith("Wi-Fi discoverable as"))registered.countDown()})
         try{pa.start();discovery.start(pa.port);assertTrue("Android NSD did not register on the emulator network",registered.await(20,TimeUnit.SECONDS));assertEquals(0,pa.count())}finally{discovery.close();pa.close()}
     }
+
+    @Test fun fourDevicesRelayCampReceiptsAndExportToFinalInternetGateway(){
+        val nodes=List(4){node()}
+        val radios=nodes.map{n->WifiPeers(WifiTls.context(n.session.signer.actor,n.alias),n.session.signer,{n.session.snapshot()},{e,src->n.session.receive(e,src)},{_,reply->reply(true)},{})}
+        nodes.zip(radios).forEach{(n,p)->n.session.meshOutgoing={e,src->p.broadcast(e,src)}}
+        try {
+            radios.forEach{it.start()}
+            for(i in 1..3)radios[i].connect(InetAddress.getLoopbackAddress(),radios[i-1].port)
+            waitFor{radios.map{it.count()}==listOf(1,2,2,1)}
+            val first=nodes.first().session
+            first.publish("REPORT",text="TEST community needs drinking water",detail="TEST School Gate 2",level="HIGH")
+            first.publish("OFFICIAL_ADVISORY",text="TEST Camp at school gate",detail="CAMP_LOCATION",level="A1|1|1|HIGH")
+            val camp=first.snapshot().single{it.kind=="OFFICIAL_ADVISORY"}
+            waitFor{nodes.all{n->n.session.snapshot().any{it.id==camp.id}} && org.emergencynetwork.app.authority.AdvisoryPresentation.receipts(camp,first.snapshot()).size==3}
+            val last=nodes.last().session
+            assertEquals(1,last.views().size)
+            assertArrayEquals(camp.encode(),last.snapshot().single{it.id==camp.id}.encode())
+            assertTrue(org.emergencynetwork.app.authority.ReliefExport.summary(last.snapshot(),emptySet()).contains("TEST School Gate 2"))
+            assertTrue(org.emergencynetwork.app.authority.ReliefExport.summary(last.snapshot(),emptySet()).contains("UNVERIFIED AUTHORITY CLAIM"))
+            first.receive(camp,"duplicate");SystemClock.sleep(200)
+            assertEquals(3,org.emergencynetwork.app.authority.AdvisoryPresentation.receipts(camp,first.snapshot()).size)
+        } finally{radios.forEach{it.close()}}
+    }
 }

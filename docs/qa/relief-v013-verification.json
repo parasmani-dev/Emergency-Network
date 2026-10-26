@@ -1,0 +1,38 @@
+{
+  "base_commit": "72004ecbd784bacdecda959e26cd98fc76d97bb2",
+  "version": "0.13.0-relief-handoff",
+  "apk_bytes": 9381324,
+  "apk_sha256": "6fe3a97bf1bc5d5f310d2e931174c48b98bb98e6ccd53822a8da56e6fbc80fa4",
+  "jvm": {
+    "tests": 116,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "android_full": {
+    "tests": 39,
+    "status": "PASS",
+    "seconds": 240.763
+  },
+  "android_final_focused": {
+    "tests": 12,
+    "status": "PASS",
+    "seconds": 58.27,
+    "classes": "org.emergencynetwork.app.ReliefHandoffDeviceTest,org.emergencynetwork.app.WifiTransportDeviceTest"
+  },
+  "android_distinct_tests": 40,
+  "lint": {
+    "Error": 0,
+    "Warning": 97
+  },
+  "native_packaging": "ARM64/x86_64 ELF architecture and 16 KiB alignment; ZIP 16 KiB alignment; APK v2 signing PASS",
+  "rust_python": "Unchanged in this increment; prior 118 Rust and 60 Python results inherited, not rerun",
+  "unverified": [
+    "Physical multi-phone Bluetooth/Wi-Fi propagation and screen-off relay reliability",
+    "OEM battery-management behaviour and measured power consumption",
+    "Physical hotspot generation/discovery across phones",
+    "Government recipient delivery or acknowledgement",
+    "Camp operation, verified government identity or safe map routing"
+  ],
+  "apk_same_across_full_and_focused_runs": true
+}
