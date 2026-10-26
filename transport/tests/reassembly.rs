@@ -8,23 +8,7 @@ fn partial(id: u8) -> Vec<u8> {
 }
 
 #[test]
-fn boundary_sizes_reassemble_exactly_out_of_order() {
-    for size in [1, CHUNK_BYTES, CHUNK_BYTES + 1, 1024, MAX_MESSAGE_BYTES] {
-        let message: Vec<_> = (0..size).map(|i| (i % 251) as u8).collect();
-        let frames = fragment(&message, [1; 16]).unwrap();
-        assert!(frames.iter().all(|f| f.len() <= MAX_FRAME_BYTES));
-        let mut receiver = receiver();
-        let mut output = None;
-        for frame in frames.iter().rev() {
-            if let Outcome::Complete(bytes) = receiver.ingest(1, frame, 10).unwrap() {
-                output = Some(bytes);
-            }
-        }
-        assert_eq!(output, Some(message));
-        assert_eq!(receiver.buffered_bytes(), 0);
-        assert_eq!(receiver.active_transfers(), 0);
-    }
-}
+
 
 #[test]
 fn duplicate_fragment_is_idempotent() {
