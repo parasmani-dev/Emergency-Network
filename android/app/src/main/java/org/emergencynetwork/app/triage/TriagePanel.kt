@@ -28,7 +28,7 @@ class TriagePanel(private val c:Context,private val runAction:(()->Unit)->Unit) 
             "UNASSESSED" to "unassessed"
         )
         val grid = NetworkUi.column(c)
-        val perRow = if (c.resources.configuration.fontScale >= 1.3f) 2 else 3
+        val perRow = 2
         val rows = List((counts.size + perRow - 1) / perRow) { LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL; isBaselineAligned = false }.also { grid.addView(it) } }
         counts.forEachIndexed { index, (level, key) ->
             val shortName = when(level) {
@@ -42,12 +42,12 @@ class TriagePanel(private val c:Context,private val runAction:(()->Unit)->Unit) 
             val b = com.google.android.material.button.MaterialButton(c).apply {
                 val value = census.getInt(key).toString()
                 text = android.text.SpannableString("$value\n$shortName").apply {
-                    setSpan(android.text.style.AbsoluteSizeSpan(20, true), 0, value.length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    setSpan(android.text.style.AbsoluteSizeSpan(17, true), 0, value.length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                 }
-                textSize = 12f
+                textSize = 11.5f
                 typeface = NetworkUi.readableTypeface(android.graphics.Typeface.BOLD)
                 isAllCaps = false
-                minHeight = NetworkUi.dp(c, 64)
+                minHeight = NetworkUi.dp(c, 56)
                 minimumWidth = 0
                 minWidth = 0
                 cornerRadius = NetworkUi.dp(c, 8)

@@ -31,22 +31,24 @@ class HazardActivity:LocalAccessActivity() {
     private val observation:()->Unit={if(!isDestroyed)refresh()}
     private fun t(en:String,hi:String)=if(resources.configuration.locales[0].language=="hi")hi else en
     private fun column()=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(NetworkUi.dp(this@HazardActivity,16),NetworkUi.dp(this@HazardActivity,8),NetworkUi.dp(this@HazardActivity,16),NetworkUi.dp(this@HazardActivity,8))}
-    private fun label(parent:LinearLayout,text:String,size:Float=16f)=NetworkUi.text(this,text,size).also{it.setTextIsSelectable(true);parent.addView(it)}
+    private fun label(parent:LinearLayout,text:String,size:Float=14f)=NetworkUi.text(this,text,size).also{it.setTextIsSelectable(true);parent.addView(it)}
     private fun button(parent:LinearLayout,text:String,block:()->Unit)=NetworkUi.button(this,parent,text,action=block)
-    private fun field(parent:LinearLayout,hint:String,max:Int=256)=EditText(this).also{
-        it.hint=hint;it.inputType=InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE
-        it.filters=arrayOf(android.text.InputFilter.LengthFilter(max));parent.addView(it)
+    private fun field(parent:LinearLayout,hint:String,max:Int=256)=NetworkUi.field(this,parent,hint,max,maxLines=3).apply {
+        inputType=InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE
     }
     private fun notice(message:String){if(!isDestroyed)Toast.makeText(this,message,Toast.LENGTH_LONG).show()}
     override fun onCreate(state:Bundle?) {
         super.onCreate(state);location=ForegroundLocation(this)
         val root=column();val scroll=ScrollView(this);scroll.addView(root)
-        NetworkUi.shell(this,t("Know the uncertainty","अनिश्चितता समझें"),t("Shared observations • Report hazards","साझा अवलोकन • खतरे की रिपोर्ट"),1,scroll,
+        NetworkUi.shell(this,t("Hazard awareness","खतरों की जानकारी"),t("Shared observations • Report hazards","साझा अवलोकन • खतरे की रिपोर्ट"),1,scroll,
             t("Report a hazard to the group","समूह को खतरे की रिपोर्ट दें") to {hazardDialog()})
-        NetworkUi.notice(this,root,t("Shared hazard reports are unverified observations. Missing reports are not an all-clear.","आकलन, नेविगेशन नहीं। किसी रास्ते की सुरक्षा प्रमाणित नहीं है। खतरे की रिपोर्ट न होना सुरक्षा का प्रमाण नहीं।"))
+        NetworkUi.notice(this,root,t("Unverified observations · Missing reports do not mean safe conditions.","अप्रमाणित अवलोकन · रिपोर्ट न होना सुरक्षा का प्रमाण नहीं है।")).apply {
+            background=NetworkUi.shape(this@HazardActivity,R.color.warning_surface,14,false)
+            setTextColor(getColor(R.color.warning_text))
+        }
         // Route assessment engine remains tested; its coordinate-entry UI is removed for this sprint.
         first=EditText(this);second=EditText(this);output=TextView(this)
-        label(root,t("Shared observations (claims, not verified facts)","साझा अवलोकन (दावे, सत्यापित तथ्य नहीं)"),21f)
+        NetworkUi.sectionHeader(this,root,t("Shared observations","साझा अवलोकन"))
         board=NetworkUi.column(this);root.addView(board)
         HazardBridge.observe(observation);refresh()
     }
@@ -79,11 +81,16 @@ class HazardActivity:LocalAccessActivity() {
                         if(assessments.isNotEmpty())output.text=assessments.joinToString("\n\n"){it.explanation()}+
                             if(assessments.size>1)"\nComparison is advisory. Neither path is certified safe; the app does not pick or dispatch a responder." else ""
                         board.removeAllViews()
-                        if(groups.isEmpty())label(board,t("No shared hazards received. Missing reports are not an all-clear.","कोई साझा खतरा नहीं मिला। रिपोर्ट न होना सुरक्षा का प्रमाण नहीं।"))
+                        if(groups.isEmpty()) {
+                            val empty=NetworkUi.card(this,board)
+                            NetworkUi.cardTitle(this,empty,t("No observations received","कोई अवलोकन नहीं मिला"))
+                            NetworkUi.bodyText(this,empty,t("Report what you see, including landmarks and uncertainty. Connect approved phones to exchange observations.","जो देखें उसे स्थान और अनिश्चितता के साथ बताएँ। अवलोकन साझा करने के लिए अनुमत फ़ोन जोड़ें।"))
+                            NetworkUi.metaText(this,empty,t("No reports is not an all-clear.","रिपोर्ट न होना सुरक्षा का प्रमाण नहीं है।"))
+                        }
                         groups.reversed().forEach { group ->
                             val card=NetworkUi.card(this,board)
                             NetworkUi.badge(this,card,t("REPORTED HAZARD · unverified","खतरे की रिपोर्ट · अप्रमाणित"),true)
-                            label(card,group.root.text,20f)
+                            NetworkUi.cardTitle(this,card,group.root.text)
                             label(card,t("Shared by: ","साझा करने वाला: ")+HazardBridge.withSession{it.displayName(group.root.actor)},13f)
                             label(card,t("${group.observations.size} observations · ${group.clearClaims.size} clearance claims · zones remain active","${group.observations.size} अवलोकन · ${group.clearClaims.size} हटने के दावे · क्षेत्र आकलन में रहेंगे"),13f)
                             val evidence=NetworkUi.disclosure(this,card,t("Observation details & actions","अवलोकन विवरण और विकल्प"))
@@ -122,8 +129,8 @@ class HazardActivity:LocalAccessActivity() {
         accuracy.setText("?")
         val radius=field(body,"Affected radius metres / प्रभावित दायरा मीटर");radius.setText("50")
         val observedAge=field(body,t("Hazard observed minutes ago (0 = now, ? = unknown)","खतरा कितने मिनट पहले देखा (0 = अभी, ? = अज्ञात)"));observedAge.setText("?")
-        val kind=Spinner(this);kind.adapter=ArrayAdapter(this,android.R.layout.simple_spinner_dropdown_item,HazardKind.entries.map{it.name});body.addView(kind)
-        val severity=Spinner(this);severity.adapter=ArrayAdapter(this,android.R.layout.simple_spinner_dropdown_item,Restriction.entries.map{it.name});severity.setSelection(1);body.addView(severity)
+        val kind=Spinner(this);kind.adapter=NetworkUi.spinnerAdapter(this,HazardKind.entries.map{it.name});body.addView(kind)
+        val severity=Spinner(this);severity.adapter=NetworkUi.spinnerAdapter(this,Restriction.entries.map{it.name});severity.setSelection(1);body.addView(severity)
         val fixStatus=label(body,t("No GPS assumed. This is a new observation claim; previous zones remain.","GPS नहीं माना गया। यह नए अवलोकन का दावा है; पुराने क्षेत्र रहेंगे।"),14f)
         var captured:GeoEstimate?=null
         button(body,t("Fill with a fresh device fix","डिवाइस से नया स्थान भरें")){

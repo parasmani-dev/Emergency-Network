@@ -35,6 +35,9 @@ class MainActivity : LocalAccessActivity() {
             onArrivedClicked = { item -> perform(R.string.arrival_recorded) { IncidentRepository.reportArrived(item.id) } })
         binding.recyclerIncidents.layoutManager = LinearLayoutManager(this)
         binding.recyclerIncidents.adapter = adapter
+        binding.urgencySelector.adapter = org.emergencynetwork.app.ui.NetworkUi.spinnerAdapter(this,
+            listOf(R.string.urgency_low, R.string.urgency_medium, R.string.urgency_high, R.string.urgency_critical).map { getString(it) })
+        binding.urgencySelector.setSelection(state?.getInt("urgencySelection", 2) ?: 2)
         binding.btnBroadcast.isEnabled = false
         binding.btnBroadcast.setOnClickListener { saveIncident() }
         worker.execute {
@@ -66,6 +69,10 @@ class MainActivity : LocalAccessActivity() {
         }
     }
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putInt("urgencySelection", binding.urgencySelector.selectedItemPosition)
+        super.onSaveInstanceState(outState)
+    }
     private fun saveIncident() {
         // Preserve original Unicode text; only use isBlank for the validation check.
         val raw = binding.editIncidentText.text?.toString().orEmpty()
@@ -75,12 +82,7 @@ class MainActivity : LocalAccessActivity() {
             Toast.makeText(this, R.string.invalid_input, Toast.LENGTH_LONG).show()
             return
         }
-        val urgency = when (binding.radioGroupUrgency.checkedRadioButtonId) {
-            R.id.radioLow -> UrgencyLevel.LOW
-            R.id.radioMedium -> UrgencyLevel.MEDIUM
-            R.id.radioCritical -> UrgencyLevel.CRITICAL
-            else -> UrgencyLevel.HIGH
-        }
+        val urgency = listOf(UrgencyLevel.LOW, UrgencyLevel.MEDIUM, UrgencyLevel.HIGH, UrgencyLevel.CRITICAL)[binding.urgencySelector.selectedItemPosition]
         val incident = Incident(rawText = raw,
             locationDescription = location.ifBlank { getString(R.string.location_unknown) }, urgency = urgency)
         perform(R.string.incident_saved, clearInputs = true) {

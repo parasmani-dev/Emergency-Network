@@ -141,54 +141,12 @@
                         android:textColor="@color/text_secondary"
                         android:textSize="13sp" />
 
-                    <RadioGroup
-                        android:id="@+id/radioGroupUrgency"
+                    <Spinner
+                        android:id="@+id/urgencySelector"
                         android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginBottom="14dp"
-                        android:orientation="vertical">
-
-                        <RadioButton
-                            android:id="@+id/radioLow"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:minHeight="40dp"
-                            android:fontFamily="sans-serif"
-                            android:text="@string/urgency_low"
-                            android:textColor="@color/on_surface"
-                            android:textSize="13sp" />
-
-                        <RadioButton
-                            android:id="@+id/radioMedium"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:minHeight="40dp"
-                            android:fontFamily="sans-serif"
-                            android:text="@string/urgency_medium"
-                            android:textColor="@color/on_surface"
-                            android:textSize="13sp" />
-
-                        <RadioButton
-                            android:id="@+id/radioHigh"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:minHeight="40dp"
-                            android:checked="true"
-                            android:fontFamily="sans-serif"
-                            android:text="@string/urgency_high"
-                            android:textColor="@color/on_surface"
-                            android:textSize="13sp" />
-
-                        <RadioButton
-                            android:id="@+id/radioCritical"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:minHeight="40dp"
-                            android:fontFamily="sans-serif"
-                            android:text="@string/urgency_critical"
-                            android:textColor="@color/on_surface"
-                            android:textSize="13sp" />
-                    </RadioGroup>
+                        android:layout_height="48dp"
+                        android:layout_marginBottom="12dp"
+                        android:contentDescription="@string/urgency_label" />
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnBroadcast"

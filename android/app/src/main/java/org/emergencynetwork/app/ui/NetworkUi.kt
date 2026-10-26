@@ -78,7 +78,7 @@ object NetworkUi {
         typeface = readableTypeface(if (size >= 18f) Typeface.BOLD else Typeface.NORMAL)
         setTextColor(c.getColor(if (muted) R.color.text_secondary else R.color.on_surface))
         setPadding(0, dp(c, 2), 0, dp(c, 2))
-        setLineSpacing(dp(c, 2).toFloat(), 1.15f)
+        setLineSpacing(dp(c, 1).toFloat(), 1.08f)
         if (size >= 18f) androidx.core.view.ViewCompat.setAccessibilityHeading(this, true)
     }
 
@@ -130,7 +130,7 @@ object NetworkUi {
         }
 
     fun card(c: Context, parent: LinearLayout) = column(c).also {
-        it.setPadding(dp(c, 16), dp(c, 14), dp(c, 16), dp(c, 14))
+        it.setPadding(dp(c, 14), dp(c, 12), dp(c, 14), dp(c, 12))
         it.background = shape(c, R.color.card_background, 18, true, R.color.outline)
         parent.addView(it, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(c, 12) })
     }
@@ -184,11 +184,11 @@ object NetworkUi {
         MaterialButton(c).also {
             it.text = value
             it.isAllCaps = false
-            it.textSize = if (primary) 15f else 13.5f
+            it.textSize = if (primary) 14f else 12.5f
             it.typeface = readableTypeface(if (primary) Typeface.BOLD else Typeface.NORMAL)
             it.minHeight = dp(c, 48)
             it.cornerRadius = dp(c, if (primary) 12 else 10)
-            it.setPadding(dp(c, 14), dp(c, 6), dp(c, 14), dp(c, 6))
+            it.setPadding(dp(c, 12), dp(c, 4), dp(c, 12), dp(c, 4))
             it.insetTop = 0
             it.insetBottom = 0
             it.elevation = 0f
@@ -365,7 +365,7 @@ object NetworkUi {
             letterSpacing = .08f
             setTextColor(c.getColor(R.color.primary))
         })
-        header.addView(text(c, title, 24f).apply {
+        header.addView(text(c, title, 22f).apply {
             typeface = readableTypeface(Typeface.BOLD)
             setPadding(0, dp(c, 4), 0, dp(c, 3))
         })
@@ -432,7 +432,7 @@ object NetworkUi {
                 text = label
                 isAllCaps = false
                 textSize = if (largeText) 12.5f else 11.5f
-                minHeight = dp(c, 64)
+                minHeight = dp(c, 56)
                 icon = androidx.appcompat.content.res.AppCompatResources.getDrawable(c, icons[index])
                 iconGravity = MaterialButton.ICON_GRAVITY_TEXT_TOP
                 iconSize = dp(c, 22)
@@ -440,7 +440,7 @@ object NetworkUi {
                 iconTint = ColorStateList.valueOf(c.getColor(if (isCurrent) R.color.primary else R.color.text_secondary))
                 minimumWidth = 0
                 minWidth = 0
-                cornerRadius = dp(c, 18)
+                cornerRadius = dp(c, 14)
                 insetTop = 0
                 insetBottom = 0
                 elevation = 0f

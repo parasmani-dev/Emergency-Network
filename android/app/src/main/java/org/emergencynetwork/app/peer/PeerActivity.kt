@@ -582,7 +582,7 @@ class PeerActivity : LocalAccessActivity() {
                 gravity = Gravity.CENTER_VERTICAL
                 setPadding(0, NetworkUi.dp(this@PeerActivity, 4), 0, NetworkUi.dp(this@PeerActivity, 4))
             }
-            val locText = NetworkUi.text(this, "📍 $locationStr", 13.5f, true)
+            val locText = NetworkUi.text(this, t("Location: ", "स्थान: ") + locationStr + t(" · unverified", " · अप्रमाणित"), 12.5f, true)
             locRow.addView(locText)
             card.addView(locRow)
 
@@ -597,7 +597,10 @@ class PeerActivity : LocalAccessActivity() {
                 clauseSummaries[view.report.id] = it
             }
             if (interpretation != null) {
-                NetworkUi.notice(this, card, t("Understood clauses — confirm with reporter:\n", "ऐप का समझा अर्थ — रिपोर्टर से पुष्टि करें:\n") + interpretation)
+                NetworkUi.text(this, t("Understood clauses — confirm with reporter:\n", "ऐप का समझा अर्थ — रिपोर्टर से पुष्टि करें:\n") + interpretation, 14f).also {
+                    it.setPadding(0, NetworkUi.dp(this, 6), 0, NetworkUi.dp(this, 8))
+                    card.addView(it)
+                }
             }
 
             val official = org.emergencynetwork.app.authority.AuthorityPolicy.dispatches(view, events, trust)
@@ -610,7 +613,8 @@ class PeerActivity : LocalAccessActivity() {
             }
 
             view.chosen?.let { label(card, t("Assigned helper: ", "नियुक्त सहायक: ") + named(it.actor), 14f) }
-            label(card, t("Delivery status: ", "वितरण: ") + view.deliveryStatus(), 12.5f)
+            val delivery = NetworkUi.disclosure(this, card, t("Delivery details", "वितरण का विवरण"))
+            label(delivery, view.deliveryStatus(), 12.5f)
             if (view.unsafe.isNotEmpty()) {
                 NetworkUi.notice(this, card, t("Concern raised: ", "चिंता: ") + view.unsafe.last().text)
             }
@@ -699,7 +703,7 @@ class PeerActivity : LocalAccessActivity() {
             }
 
             // Expandable "Explain & more actions"
-            val more = NetworkUi.disclosure(this, card, t("Explain & more actions", "समझें और अन्य विकल्प"), view.report.id in expandedReports)
+            val more = NetworkUi.disclosure(this, card, t("Details & actions", "विवरण और विकल्प"), view.report.id in expandedReports)
             label(more, view.explanation().let { raw ->
                 view.events.map { it.actor }.distinct().fold(raw) { v, actor -> v.replace("device ${actor.take(12)}", named(actor)) }
             }, 13.5f)

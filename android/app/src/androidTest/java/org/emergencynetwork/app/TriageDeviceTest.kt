@@ -32,7 +32,11 @@ class TriageDeviceTest {
             assertTrue(ready)
             scenario.onActivity{a->all(a.window.decorView).filterIsInstance<Button>().first{it.text.toString().contains("Casualty tracking")}.performClick();val controls=all(a.window.decorView).filterIsInstance<Button>();val newTag=controls.first{it.text.toString()=="New casualty assessment"};if(!newTag.isShown)controls.first{it.text.toString().contains("Casualty census & tags")}.performClick();newTag.performClick()}
             androidx.test.espresso.Espresso.onView(androidx.test.espresso.matcher.ViewMatchers.withContentDescription("Age bracket")).perform(select(1))
-            androidx.test.espresso.Espresso.onView(androidx.test.espresso.matcher.ViewMatchers.withText("I am trained in adult START (self-declared)")).perform(androidx.test.espresso.action.ViewActions.scrollTo(),androidx.test.espresso.action.ViewActions.click())
+            androidx.test.espresso.Espresso.onView(androidx.test.espresso.matcher.ViewMatchers.withText("I am trained in adult START (self-declared)")).perform(androidx.test.espresso.action.ViewActions.scrollTo(),object:androidx.test.espresso.ViewAction {
+                override fun getConstraints()=androidx.test.espresso.matcher.ViewMatchers.isAssignableFrom(CheckBox::class.java)
+                override fun getDescription()="Select explicit self-declared training checkbox"
+                override fun perform(controller:androidx.test.espresso.UiController,view:View){view.performClick();controller.loopMainThreadUntilIdle()}
+            })
             androidx.test.espresso.Espresso.onView(androidx.test.espresso.matcher.ViewMatchers.withContentDescription("1 · Can the person walk?")).perform(select(1))
             androidx.test.espresso.Espresso.onView(androidx.test.espresso.matcher.ViewMatchers.withText("GREEN · Minor")).check(androidx.test.espresso.assertion.ViewAssertions.matches(androidx.test.espresso.matcher.ViewMatchers.isDisplayed()))
             androidx.test.espresso.Espresso.onView(androidx.test.espresso.matcher.ViewMatchers.withText("Review tag")).perform(androidx.test.espresso.action.ViewActions.click())
