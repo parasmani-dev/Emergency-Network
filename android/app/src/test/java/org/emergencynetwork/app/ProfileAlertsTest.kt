@@ -53,6 +53,8 @@ class ProfileAlertsTest {
         val self=b.event("REVIEW",r.id,outcome.id,"Self praise",a.actor,"5") // valid reciprocal review, different target
         val all=events+good+fake+self
         assertEquals(listOf(good.id),SharedProfiles.reviews(all,PeerLedger(all).views(),b.actor).map{it.id})
+        assertEquals(listOf(self.id),SharedProfiles.reviews(all,PeerLedger(all).views(),a.actor).map{it.id})
+        assertEquals(1,SharedProfiles.countedReviews(all,PeerLedger(all).views(),a.actor).size)
         val noOutcome=events.dropLast(1)+good
         assertTrue(SharedProfiles.reviews(noOutcome,PeerLedger(noOutcome).views(),b.actor).isEmpty())
         assertThrows(IllegalArgumentException::class.java){b.event("REVIEW",r.id,outcome.id,"Self",b.actor,"5")}

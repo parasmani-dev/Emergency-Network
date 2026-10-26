@@ -25,7 +25,7 @@ class TriageDeviceTest {
     }
     @Test fun explicitWizardAnswersSaveASignedGreenTagAndUpdateCensus() {
         UiProfileFixture.ensure();base.getSharedPreferences("triage_ui",Context.MODE_PRIVATE).edit().putInt("language",0).commit()
-        val before=PeerSession(base).snapshot().map{it.id}.toSet()
+        val before=org.emergencynetwork.app.peer.MeshRuntime.session(base).snapshot().map{it.id}.toSet()
         ActivityScenario.launch(PeerActivity::class.java).use{scenario->
             val deadline=SystemClock.elapsedRealtime()+15000;var ready=false
             while(!ready&&SystemClock.elapsedRealtime()<deadline){scenario.onActivity{ready=all(it.window.decorView).filterIsInstance<TextView>().any{v->v.text.toString().startsWith("Casualty tags:")}};if(!ready)SystemClock.sleep(100)}
@@ -38,7 +38,7 @@ class TriageDeviceTest {
             androidx.test.espresso.Espresso.onView(androidx.test.espresso.matcher.ViewMatchers.withText("Review tag")).perform(androidx.test.espresso.action.ViewActions.click())
             androidx.test.espresso.Espresso.onView(androidx.test.espresso.matcher.ViewMatchers.withText("Sign and save")).perform(androidx.test.espresso.action.ViewActions.click())
             val savedDeadline=SystemClock.elapsedRealtime()+10000;var added:PeerEvent?=null
-            while(added==null&&SystemClock.elapsedRealtime()<savedDeadline){added=PeerSession(base).snapshot().firstOrNull{it.id !in before&&it.kind=="CASUALTY_TRIAGE"};if(added==null)SystemClock.sleep(100)}
+            while(added==null&&SystemClock.elapsedRealtime()<savedDeadline){added=org.emergencynetwork.app.peer.MeshRuntime.session(base).snapshot().firstOrNull{it.id !in before&&it.kind=="CASUALTY_TRIAGE"};if(added==null)SystemClock.sleep(100)}
             assertNotNull(added);assertTrue(added!!.verified());assertEquals("GREEN",added!!.level);assertEquals("WALKING",TriageNative.evaluate(added!!.text,base.filesDir).getString("reason"))
             scenario.onActivity{a->assertTrue(all(a.window.decorView).filterIsInstance<TextView>().any{it.text.toString().startsWith("Casualty tags:")})}
         }

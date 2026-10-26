@@ -41,6 +41,16 @@ object NetworkUi {
             if(!primary){it.strokeColor=ColorStateList.valueOf(c.getColor(R.color.outline));it.strokeWidth=dp(c,1)}
             parent.addView(it,LinearLayout.LayoutParams(-1,-2));it.setOnClickListener{action()}
         }
+    fun toggle(c:Context,label:String,checked:Boolean=false)=ToggleButton(c).apply{
+        textOn=label;textOff=label;text=label;isChecked=checked;isAllCaps=false;textSize=14f
+        contentDescription=label;minHeight=dp(c,48);minWidth=0;elevation=0f;stateListAnimator=null
+        setPadding(dp(c,6),dp(c,6),dp(c,6),dp(c,6));setTypeface(null,Typeface.BOLD)
+        background=android.graphics.drawable.StateListDrawable().apply{
+            addState(intArrayOf(android.R.attr.state_checked),shape(c,R.color.primary_container,12))
+            addState(intArrayOf(),shape(c,R.color.card_background,12))
+        }
+        setTextColor(ColorStateList(arrayOf(intArrayOf(android.R.attr.state_checked),intArrayOf()),intArrayOf(c.getColor(R.color.on_primary_container),c.getColor(R.color.text_secondary))))
+    }
     fun badge(c:Context,parent:LinearLayout,value:String,urgent:Boolean=false)=text(c,value,12f).also {
         it.setTypeface(null,Typeface.BOLD);it.setPadding(dp(c,10),dp(c,6),dp(c,10),dp(c,6))
         it.background=shape(c,if(urgent) R.color.danger_surface else R.color.primary_container,8,false)
@@ -60,16 +70,19 @@ object NetworkUi {
         it.setPadding(dp(c,12),dp(c,10),dp(c,12),dp(c,10));it.background=shape(c,R.color.primary_container,12,false)
         it.setTextColor(c.getColor(R.color.on_primary_container));parent.addView(it,LinearLayout.LayoutParams(-1,-2).apply{bottomMargin=dp(c,12)})
     }
-    fun shell(activity:AppCompatActivity,title:String,subtitle:String,tab:Int,content:View,primary:Pair<String,()->Unit>?=null,status:View?=null) {
+    fun shell(activity:AppCompatActivity,title:String,subtitle:String,tab:Int,content:View,primary:Pair<String,()->Unit>?=null,status:View?=null,settings:(()->Unit)?=null) {
         val c=activity;val root=column(c);root.setBackgroundColor(c.getColor(R.color.surface))
         val header=column(c).apply{setPadding(dp(c,20),dp(c,12),dp(c,20),dp(c,8))}
-        header.addView(text(c,"EMERGENCY NETWORK",11f,true).apply{letterSpacing=.14f;setTypeface(null,Typeface.BOLD)})
+        val brand=LinearLayout(c).apply{gravity=android.view.Gravity.CENTER_VERTICAL}
+        brand.addView(text(c,"EMERGENCY NETWORK",11f,true).apply{letterSpacing=.14f;setTypeface(null,Typeface.BOLD)},LinearLayout.LayoutParams(0,-2,1f))
+        settings?.let{open->brand.addView(android.widget.ImageButton(c).apply{setImageResource(R.drawable.ic_settings);contentDescription="Connection settings";setColorFilter(c.getColor(R.color.text_secondary));setBackgroundColor(android.graphics.Color.TRANSPARENT);setOnClickListener{open()}},LinearLayout.LayoutParams(dp(c,48),dp(c,48)))}
+        header.addView(brand)
         header.addView(text(c,title,27f).apply{setTypeface(null,Typeface.BOLD)})
         header.addView(text(c,subtitle,13f,true));root.addView(header)
         status?.let{root.addView(it)}
         root.addView(content,LinearLayout.LayoutParams(-1,0,1f))
         primary?.let { (label,action)->
-            val bar=column(c).apply{setPadding(dp(c,16),dp(c,4),dp(c,16),dp(c,4))}
+            val bar=column(c).apply{tag="primary_action_bar";setPadding(dp(c,16),dp(c,4),dp(c,16),dp(c,4))}
             button(c,bar,label,true,action);root.addView(bar)
         }
         val nav=LinearLayout(c).apply{orientation=LinearLayout.HORIZONTAL;setPadding(dp(c,8),dp(c,4),dp(c,8),dp(c,6));setBackgroundColor(c.getColor(R.color.card_background))}

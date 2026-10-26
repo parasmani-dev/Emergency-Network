@@ -1,0 +1,31 @@
+{
+  "base_commit": "d366c190cde3a32f9f929b827c175ec65eec730e",
+  "version": "0.15.0-community-radar",
+  "apk_bytes": 10306051,
+  "apk_sha256": "aec75d67f2b2b6f0c3080c84c430c5fdb794010639834982987807dd84fcbf2f",
+  "jvm": {
+    "tests": 116,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "full_before_final_visual_polish": {
+    "status": "PASS",
+    "tests": 45,
+    "seconds": 161.438,
+    "apk_sha256": "68e025acd1574ade8468a83f4ffc5ef94c75a86c15fd8f415c9259f6a24a8709"
+  },
+  "final_focused": {
+    "status": "PASS",
+    "tests": 12,
+    "seconds": 49.919,
+    "classes": "org.emergencynetwork.app.HubRadarDeviceTest,org.emergencynetwork.app.NetworkUiTest,org.emergencynetwork.app.IntegratedAppTest,org.emergencynetwork.app.TriageDeviceTest"
+  },
+  "lint": {
+    "Error": 0,
+    "Warning": 98
+  },
+  "scope": "Actual Android discovery API start/cancel, JNI census, UI and signed reciprocal reviews; multi-device radio range and physical positions unverified",
+  "rust_python": "Unchanged; prior baseline not rerun",
+  "initial_polished_failure": "One casualty-save fixture check failed while repeatedly constructing a journal reader during a background write. Changed the fixture to use the single shared MeshRuntime snapshot; retained failed output. Precise causal mechanism not independently established."
+}
