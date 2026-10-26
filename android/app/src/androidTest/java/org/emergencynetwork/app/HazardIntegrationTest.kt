@@ -85,15 +85,7 @@ class HazardIntegrationTest {
                     if(!stored)SystemClock.sleep(100)
                 }
                 assertTrue("UI observation was not persisted",stored)
-                onView(withText("+  Assess a proposed path")).perform(scrollTo(),click())
-                onView(withHint("Path A: lat,lon,uncertainty — one point per line")).perform(scrollTo(),replaceText("0,0,5\n0,0.01,5"),closeSoftKeyboard())
-                onView(withText("Assess / compare paths")).perform(scrollTo(),click())
-                val assessed=SystemClock.elapsedRealtime()+20_000;var held=false
-                while(!held && SystemClock.elapsedRealtime()<assessed) {
-                    instrumentation.runOnMainSync{held=all(hazard!!.window.decorView).filterIsInstance<TextView>().any{it.text.toString().contains("HOLD REPORTED HAZARD")}}
-                    if(!held)SystemClock.sleep(100)
-                }
-                assertTrue("Manual path assessment did not explain the reported block",held)
+                instrumentation.runOnMainSync{assertFalse(all(hazard!!.window.decorView).filterIsInstance<Button>().any{it.text.toString().contains("Assess a proposed path")})}
                 instrumentation.runOnMainSync{hazard!!.finish()};hazard=null
             }
         } finally {

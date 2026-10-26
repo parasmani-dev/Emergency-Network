@@ -68,7 +68,7 @@ class CommandReliefDeviceTest {
                 val confirmation=session.views().first{it.report.id==report.id}.confirmations.single()
                 session.receive(helper.event("CARE",report.id,confirmation.id));session.resolve(report.id,"TEST resolved archive")
             }
-            fun visible():Boolean {var shown=false;hub.onActivity{a->shown=all(a.window.decorView).filterIsInstance<TextView>().any{it.text.toString()==marker}};return shown}
+            fun visible():Boolean {var shown=false;hub.onActivity{a->shown=all(a.window.decorView).filterIsInstance<TextView>().any{it.text.toString().contains("Needs clarification: "+marker)}};return shown}
             waitFor{!visible()}
             hub.onActivity{a->all(a.window.decorView).filterIsInstance<Button>().first{it.text.toString()=="Active / resolved history"}.performClick()}
             waitFor{visible()}
@@ -94,9 +94,9 @@ class CommandReliefDeviceTest {
                 }
                 run {
                     var rendered=false
-                    waitFor{command{a->rendered=all(a.window.decorView).filterIsInstance<TextView>().any{it.text.toString()==marker}};rendered}
+                    waitFor{command{a->rendered=all(a.window.decorView).filterIsInstance<TextView>().any{it.text.toString().contains("Needs clarification: "+marker)}};rendered}
                     command { a->
-                        val text=all(a.window.decorView).filterIsInstance<TextView>().first{it.text.toString()==marker}
+                        val text=all(a.window.decorView).filterIsInstance<TextView>().first{it.text.toString().contains("Needs clarification: "+marker)}
                         val card=text.parent as ViewGroup
                         all(card).filterIsInstance<Button>().first{it.text.toString()=="Respond as authority"}.performClick()
                     }
@@ -110,5 +110,22 @@ class CommandReliefDeviceTest {
                 waitFor{var visible=false;hub.onActivity{a->visible=all(a.window.decorView).filterIsInstance<TextView>().any{it.text.toString().contains("OFFICIAL RESPONSE · locally approved key")}};visible}
             } finally {if(wasTrusted){store.approve(own,previousUnit?:"TEST-UNIT");store.setActive(own,wasActive)}else store.revoke(own)}
         }
+    }
+
+    @Test fun ownAuthorityCanBeExplicitlyEnabledAndAdvisoryPublishedWithoutCopyingKey(){
+        val own=MeshRuntime.session(base).signer.actor;val store=AuthorityStore(base)
+        val scenario=ActivityScenario.launch(AuthorityActivity::class.java)
+        try{
+            waitFor{var ok=false;scenario.onActivity{a->ok=all(a.window.decorView).filterIsInstance<Button>().any{it.text.toString()=="Enable this device for prototype advisories"}};ok}
+            scenario.onActivity{a->all(a.window.decorView).filterIsInstance<Button>().first{it.text.toString()=="Enable this device for prototype advisories"}.performClick()}
+            onView(withHint("Unit / camp name")).perform(replaceText("TEST CAMP"),closeSoftKeyboard())
+            onView(withText("Approve locally & enable")).perform(click())
+            waitFor{store.active(own)}
+            scenario.onActivity{a->all(a.window.decorView).filterIsInstance<Button>().first{it.text.toString()=="New official advisory"}.performClick()}
+            onView(withHint("Advisory title")).perform(replaceText("TEST SPRINT CAMP"))
+            onView(withHint("Landmark directions / instructions")).perform(replaceText("TEST school gate 2"),closeSoftKeyboard())
+            onView(withText("Sign advisory")).perform(click())
+            waitFor{MeshRuntime.session(base).snapshot().any{it.kind=="OFFICIAL_ADVISORY"&&it.text.contains("TEST SPRINT CAMP")}}
+        }finally{scenario.close();store.revoke(own)}
     }
 }

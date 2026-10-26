@@ -36,6 +36,8 @@ class AuthorityActivity:LocalAccessActivity() {
         NetworkUi.shell(this,t("Command / Authority","कमांड / अधिकारी"),t("Offline coordination · Explicit local key approval","ऑफलाइन समन्वय · डिवाइस कुंजी की स्थानीय अनुमति"),3,scroll)
         header=NetworkUi.card(this,root)
         NetworkUi.notice(this,root,t("A trusted key identifies your locally approved device, not verified government accreditation. Arrival and outcome still require separate human evidence.","विश्वसनीय कुंजी स्थानीय अनुमति वाली डिवाइस बताती है, सरकारी मान्यता नहीं। आगमन और परिणाम के लिए अलग मानवीय प्रमाण चाहिए।"))
+        button(root,t("Enable this device for prototype advisories","इस फ़ोन पर परीक्षण सलाह चालू करें")){activateOwn()}
+        label(root,t("Publishes to connected app phones only. No website or government upload is configured.","केवल जुड़े ऐप फ़ोन पर प्रकाशित होता है। वेबसाइट पर अपलोड नहीं होता।"),13f)
         val settings=NetworkUi.disclosure(this,root,t("Authority keys & export","अधिकारी कुंजियाँ और निर्यात"))
         button(settings,t("Approve a key in person","सामने मिलकर कुंजी की अनुमति दें")){approveDialog()}
         button(settings,t("Review / revoke approved keys","अनुमत कुंजियाँ देखें / हटाएँ")){revokeDialog()}
@@ -53,7 +55,7 @@ class AuthorityActivity:LocalAccessActivity() {
     override fun onResume(){super.onResume();if(::store.isInitialized)refresh()}
     private fun runAction(block:(PeerSession)->Unit) {
         if(LocalAccess.required(this) && !LocalAccess.unlocked){notice(t("Unlock first","पहले अनलॉक करें"));return}
-        worker.execute {try{HazardBridge.withSession(block);runOnUiThread{refresh()}}catch(e:Exception){runOnUiThread{notice(e.message?:"Action failed")}}}
+        worker.execute {try{HazardBridge.withSession(block);runOnUiThread{refresh();notice("Saved to this app. Delivery appears after connected phones acknowledge; no website upload.")}}catch(e:Exception){runOnUiThread{notice(e.message?:"Action failed")}}}
     }
     private fun refresh() {
         if(!::board.isInitialized || isDestroyed)return
@@ -98,6 +100,20 @@ class AuthorityActivity:LocalAccessActivity() {
             } catch(e:Exception) {runOnUiThread {if(!isDestroyed){header.removeAllViews();label(header,t("Open Hub first to load the shared journal. No competing journal writer is started.","साझा रिकॉर्ड लोड करने के लिए पहले समूह खोलें।"));board.removeAllViews()};refreshing=false}}
         }
     }
+    private fun activateOwn(){
+        if(LocalAccess.required(this)&&!LocalAccess.unlocked){notice("Unlock first");return}
+        val own=runCatching{HazardBridge.withSession{it.signer.actor}}.getOrElse{notice("Open Hub first, then return to Command");return}
+        val body=NetworkUi.column(this)
+        label(body,"This explicitly approves this device's own key locally and enables prototype broadcasts. It does not prove government accreditation. Other phones must approve this full key separately for a verified badge.\n$own")
+        val unit=field(body,"Unit / camp name",80).apply{setText(store.unit(own).orEmpty())}
+        val d=AlertDialog.Builder(this).setTitle("Enable local authority mode?").setView(body).setNegativeButton("Cancel",null).setPositiveButton("Approve locally & enable",null).create()
+        d.setOnShowListener{d.getButton(-1).setOnClickListener{
+            val name=unit.text.toString().trim()
+            if(name.isBlank()){unit.error="Enter your unit or camp name";return@setOnClickListener}
+            val save={runCatching{store.approve(own,name);store.setActive(own,true)}.onSuccess{d.dismiss();refresh();notice("Enabled. Create an advisory; connect phones for delivery.")}.onFailure{notice(it.message?:"Could not enable")};Unit}
+            if(getSystemService(KeyguardManager::class.java).isDeviceSecure)authenticate{ok->if(ok)save()}else save()
+        }};d.show()
+    }
     private fun approveDialog() {
         val body=NetworkUi.column(this);val key=field(body,t("Full 64-character device fingerprint","डिवाइस की पूरी 64 अक्षर कुंजी"),64);val unit=field(body,t("Unit label (locally recorded)","यूनिट नाम (स्थानीय रिकॉर्ड)"),80)
         label(body,t("Compare the full key face to face. Approving here affects this phone only and does not prove government accreditation. To emit, approve this phone's own key as well.","पूरी कुंजी सामने मिलाएँ। अनुमति केवल इस फ़ोन पर लागू है, सरकारी मान्यता नहीं है। प्रसारण के लिए इस फ़ोन की कुंजी की अनुमति भी दें।"))
@@ -123,6 +139,8 @@ class AuthorityActivity:LocalAccessActivity() {
         d.setOnShowListener{d.getButton(-1).setOnClickListener{if(unit.text.isBlank() || note.text.isBlank()){note.error=t("Unit and action are required","यूनिट और कार्रवाई आवश्यक");return@setOnClickListener};val u=unit.text.toString();val n=note.text.toString();d.dismiss();runAction{it.officialDispatch(id,u,n)}}};d.show()
     }
     private fun advisoryDialog() {
+        val own=runCatching{HazardBridge.withSession{it.signer.actor}}.getOrNull()
+        if(own==null || !store.active(own)){notice("Enable this device for prototype advisories first");activateOwn();return}
         val body=NetworkUi.column(this);val category=Spinner(this).apply{adapter=ArrayAdapter(this@AuthorityActivity,android.R.layout.simple_spinner_dropdown_item,AuthorityPolicy.categories.toTypedArray())};body.addView(category)
         val title=field(body,t("Advisory title","सलाह शीर्षक"),80);val landmark=field(body,t("Landmark directions / instructions","स्थान के संकेत / निर्देश"),400)
         val urgency=Spinner(this).apply{adapter=ArrayAdapter(this@AuthorityActivity,android.R.layout.simple_spinner_dropdown_item,arrayOf("LOW","MEDIUM","HIGH","CRITICAL"))};body.addView(urgency)

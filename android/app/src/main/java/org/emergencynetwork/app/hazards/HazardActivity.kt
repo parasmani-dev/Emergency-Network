@@ -42,7 +42,7 @@ class HazardActivity:LocalAccessActivity() {
     override fun onCreate(state:Bundle?) {
         super.onCreate(state);location=ForegroundLocation(this)
         val root=column();val scroll=ScrollView(this);scroll.addView(root)
-        NetworkUi.shell(this,t("Know the uncertainty","अनिश्चितता समझें"),t("Shared observations • Offline path assessment","साझा अवलोकन • ऑफलाइन रास्ते का आकलन"),1,scroll,
+        NetworkUi.shell(this,t("Know the uncertainty","अनिश्चितता समझें"),t("Shared observations • Report hazards","साझा अवलोकन • खतरे की रिपोर्ट"),1,scroll,
             t("Report a hazard to the group","समूह को खतरे की रिपोर्ट दें") to {hazardDialog()})
         NetworkUi.notice(this,root,t("Assessment, not navigation. No route is certified safe. Missing hazard reports are not an all-clear.","आकलन, नेविगेशन नहीं। किसी रास्ते की सुरक्षा प्रमाणित नहीं है। खतरे की रिपोर्ट न होना सुरक्षा का प्रमाण नहीं।"))
         val routeCard=NetworkUi.card(this,root)

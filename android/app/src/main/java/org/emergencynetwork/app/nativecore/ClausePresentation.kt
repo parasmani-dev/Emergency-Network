@@ -3,7 +3,7 @@ package org.emergencynetwork.app.nativecore
 import org.json.JSONObject
 
 object ClausePresentation {
-    fun summary(analysis:JSONObject,hi:Boolean):String = format(analysis,hi).split("\n\n").joinToString("\n") { "• "+it.substringAfter('\n',it) }
+    fun summary(analysis:JSONObject,hi:Boolean):String = format(analysis,hi)
     fun format(analysis:JSONObject,hi:Boolean):String {
         val clauses=analysis.optJSONArray("clauses")
         if(clauses==null || clauses.length()==0)return if(hi)"स्पष्ट कथन लिखें; अनजान अर्थ की पुष्टि चाहिए।" else "Enter a statement; unfamiliar meaning needs clarification."
@@ -27,7 +27,7 @@ object ClausePresentation {
                 }
                 "$tag: $state"+(if(claim.optBoolean("is_uncertain"))if(hi)" (अनिश्चित)" else " (uncertain)" else "")
             }
-            "${i+1}. ${c.optString("text")}\n"+interpretations.ifBlank{if(hi)"अर्थ अज्ञात — मानव स्पष्टीकरण चाहिए" else "Meaning unknown — human clarification needed"}
+            "${i+1}. "+interpretations.ifBlank{(if(hi)"स्पष्टीकरण चाहिए: " else "Needs clarification: ")+c.optString("text")}
         }
     }
 }
