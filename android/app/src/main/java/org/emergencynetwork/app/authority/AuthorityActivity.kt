@@ -6,9 +6,11 @@ import android.os.Bundle
 import android.text.InputFilter
 import android.widget.*
 import androidx.appcompat.app.AlertDialog
+import org.emergencynetwork.app.ui.ReadableDialogBuilder
 import org.emergencynetwork.app.profile.*
 import org.emergencynetwork.app.peer.*
 import org.emergencynetwork.app.hazards.HazardBridge
+import org.emergencynetwork.app.R
 import org.emergencynetwork.app.nativecore.NativeCore
 import org.emergencynetwork.app.ui.NetworkUi
 import java.util.concurrent.Executors
@@ -24,12 +26,12 @@ class AuthorityActivity:LocalAccessActivity() {
     private val observer:()->Unit={refresh()}
     private fun t(en:String,hi:String)=NetworkUi.words(this,en,hi)
     private fun label(p:LinearLayout,s:String,size:Float=15f)=NetworkUi.text(this,s,size).also{p.addView(it);it.setTextIsSelectable(true)}
-    private fun field(p:LinearLayout,hint:String,max:Int)=EditText(this).also{it.hint=hint;it.filters=arrayOf(InputFilter.LengthFilter(max));p.addView(it)}
+    private fun field(p:LinearLayout,hint:String,max:Int)=NetworkUi.field(this,p,hint,max)
     private fun button(p:LinearLayout,s:String,action:()->Unit)=NetworkUi.button(this,p,s,action=action)
     private fun notice(s:String){if(!isDestroyed)Toast.makeText(this,s,Toast.LENGTH_LONG).show()}
     override fun onCreate(state:Bundle?) {
         super.onCreate(state);store=AuthorityStore(this)
-        val root=NetworkUi.column(this).apply{setPadding(16,8,16,8)}
+        val root=NetworkUi.column(this).apply{setPadding(NetworkUi.dp(this@AuthorityActivity,16),NetworkUi.dp(this@AuthorityActivity,8),NetworkUi.dp(this@AuthorityActivity,16),NetworkUi.dp(this@AuthorityActivity,8))}
         val scroll=ScrollView(this).apply{addView(root)}
         NetworkUi.shell(this,t("Command / Authority","कमांड / अधिकारी"),t("Offline coordination · Explicit local key approval","ऑफलाइन समन्वय · डिवाइस कुंजी की स्थानीय अनुमति"),3,scroll)
         header=NetworkUi.card(this,root)
@@ -42,7 +44,7 @@ class AuthorityActivity:LocalAccessActivity() {
         button(settings,t("Export CAP-compatible ledger","CAP अनुरूप रिकॉर्ड निर्यात करें")){exportDialog()}
         val advisory=NetworkUi.disclosure(this,root,t("Broadcast public advisory","सार्वजनिक सलाह प्रसारित करें"))
         button(advisory,t("New official advisory","नई आधिकारिक सलाह")){advisoryDialog()}
-        val filters=Spinner(this).apply{adapter=ArrayAdapter(this@AuthorityActivity,android.R.layout.simple_spinner_dropdown_item,arrayOf(t("Unassigned needs","बिना नियुक्ति की ज़रूरतें"),t("Under official response","अधिकारी सहायता में"),t("Community resolved","समुदाय द्वारा पूरे")))}
+        val filters=Spinner(this).apply{adapter=NetworkUi.spinnerAdapter(this@AuthorityActivity,arrayOf(t("Unassigned needs","बिना नियुक्ति की ज़रूरतें"),t("Under official response","अधिकारी सहायता में"),t("Community resolved","समुदाय द्वारा पूरे")))}
         root.addView(filters);filters.onItemSelectedListener=object:AdapterView.OnItemSelectedListener {
             override fun onItemSelected(p:AdapterView<*>?,v:android.view.View?,position:Int,id:Long){filter=position;refresh()}
             override fun onNothingSelected(p:AdapterView<*>?){}
@@ -72,18 +74,26 @@ class AuthorityActivity:LocalAccessActivity() {
                     if(!isDestroyed){
                         header.removeAllViews();NetworkUi.badge(this,header,if(own in keys)t("LOCALLY APPROVED AUTHORITY KEY","स्थानीय अनुमति वाली अधिकारी कुंजी") else t("CIVILIAN / UNAPPROVED KEY","नागरिक / बिना अनुमति की कुंजी"))
                         label(header,"${store.unit(own).orEmpty()}\n$own",12f)
-                        val toggle=Switch(this).apply{text=t("Authority broadcast mode","अधिकारी प्रसारण मोड");isChecked=store.active(own);isEnabled=own in keys}
+                        val toggle=Switch(this).apply{text=t("Authority broadcast mode","अधिकारी प्रसारण मोड");typeface=NetworkUi.readableTypeface(android.graphics.Typeface.NORMAL);textSize=14f;setTextColor(getColor(R.color.on_surface));isChecked=store.active(own);isEnabled=own in keys}
                         header.addView(toggle);toggle.setOnCheckedChangeListener{_,on->store.setActive(own,on)}
-                        board.removeAllViews();label(board,t("${rows.size} requests in this filter","इस फ़िल्टर में ${rows.size} अनुरोध"),18f)
+                        board.removeAllViews();NetworkUi.sectionHeader(this,board,t("${rows.size} requests in this filter","इस फ़िल्टर में ${rows.size} अनुरोध"))
                         rows.forEach { (v,high,official)->
                             val card=NetworkUi.card(this,board);NetworkUi.badge(this,card,"${v.report.level}"+(if(high)t(" · recognized priority need"," · पहचानी प्राथमिक ज़रूरत") else ""))
-                            label(card,org.emergencynetwork.app.nativecore.ClausePresentation.summary(NativeCore.analyze(v.report.text,filesDir),resources.configuration.locales[0].language=="hi"),19f);label(card,SharedProfiles.label(events,v.report.actor));label(card,v.status)
+                            NetworkUi.cardTitle(this,card,v.report.text);NetworkUi.metaText(this,card,SharedProfiles.label(events,v.report.actor));NetworkUi.bodyText(this,card,v.status)
                             official.forEach{label(card,"${it.detail}: ${it.text}")}
                             if(!v.resolved)button(card,t("Respond as authority","अधिकारी की सहायता दर्ज करें")){dispatchDialog(v.report.id)}
+                            NetworkUi.applyReadableFont(card)
                         }
                         val advisories=events.filter{it.kind=="OFFICIAL_ADVISORY"}
-                        if(advisories.isNotEmpty())label(board,t("Public advisories","सार्वजनिक सलाह"),20f)
-                        advisories.forEach{e->val card=NetworkUi.card(this,board);label(card,if(AuthorityPolicy.verified(e,events,keys))t("Locally approved authority advisory","स्थानीय अनुमति वाले अधिकारी की सलाह") else t("UNVERIFIED AUTHORITY CLAIM","अप्रमाणित अधिकारी दावा"));label(card,"${AdvisoryPresentation.category(e.detail)}\n${e.text}");label(card,"Stored by ${AdvisoryPresentation.receipts(e,events).size} other device(s); not confirmation of an operating camp")}
+                        if (advisories.isNotEmpty()) NetworkUi.sectionHeader(this, board, t("Public advisories", "सार्वजनिक सलाह"))
+                        advisories.forEach { e ->
+                            val card = NetworkUi.card(this, board)
+                            NetworkUi.badge(this, card, if (AuthorityPolicy.verified(e, events, keys)) t("Locally approved authority advisory", "स्थानीय अनुमति वाले अधिकारी की सलाह") else t("UNVERIFIED AUTHORITY CLAIM", "अप्रमाणित अधिकारी दावा"))
+                            NetworkUi.cardTitle(this, card, AdvisoryPresentation.category(e.detail))
+                            NetworkUi.bodyText(this, card, e.text)
+                            NetworkUi.metaText(this, card, "Stored by ${AdvisoryPresentation.receipts(e, events).size} other device(s); not confirmation of an operating camp")
+                            NetworkUi.applyReadableFont(card)
+                        }
                     }
                     refreshing=false;if(refreshAgain){refreshAgain=false;refresh()}
                 }
@@ -107,7 +117,7 @@ class AuthorityActivity:LocalAccessActivity() {
     private fun approveDialog() {
         val body=NetworkUi.column(this);val key=field(body,t("Full 64-character device fingerprint","डिवाइस की पूरी 64 अक्षर कुंजी"),64);val unit=field(body,t("Unit label (locally recorded)","यूनिट नाम (स्थानीय रिकॉर्ड)"),80)
         label(body,t("Compare the full key face to face. Approving here affects this phone only and does not prove government accreditation. To emit, approve this phone's own key as well.","पूरी कुंजी सामने मिलाएँ। अनुमति केवल इस फ़ोन पर लागू है, सरकारी मान्यता नहीं है। प्रसारण के लिए इस फ़ोन की कुंजी की अनुमति भी दें।"))
-        val dialog=AlertDialog.Builder(this).setTitle(t("Approve authority key","अधिकारी कुंजी की अनुमति")).setView(body).setPositiveButton(t("Approve compared key","मिलाई कुंजी की अनुमति"),null).setNegativeButton(t("Cancel","रद्द"),null).create()
+        val dialog=ReadableDialogBuilder(this).setTitle(t("Approve authority key","अधिकारी कुंजी की अनुमति")).setView(body).setPositiveButton(t("Approve compared key","मिलाई कुंजी की अनुमति"),null).setNegativeButton(t("Cancel","रद्द"),null).create()
         dialog.setOnShowListener{dialog.getButton(-1).setOnClickListener {
             val actor=key.text.toString().trim();val name=unit.text.toString().trim()
             if(!AuthorityPolicy.validKey(actor) || name.isBlank()){key.error=t("Enter full key and unit","पूरी कुंजी और यूनिट लिखें");return@setOnClickListener}

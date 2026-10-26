@@ -11,8 +11,8 @@ android {
         applicationId = "org.emergencynetwork.app"
         minSdk = 26
         targetSdk = 34
-        versionCode = 14
-        versionName = "0.14.0-demo-clauses"
+        versionCode = 23
+        versionName = "0.23.0-hackathon-ui"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
@@ -28,7 +28,7 @@ android {
         }
         debug {
             isDebuggable = true
-            applicationIdSuffix = ".integrated"
+            applicationIdSuffix = ".preview"
         }
     }
 

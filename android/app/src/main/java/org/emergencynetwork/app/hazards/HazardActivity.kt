@@ -6,6 +6,7 @@ import android.os.Bundle
 import android.text.InputType
 import android.widget.*
 import androidx.appcompat.app.AlertDialog
+import org.emergencynetwork.app.ui.ReadableDialogBuilder
 import org.emergencynetwork.app.profile.LocalAccessActivity
 import org.emergencynetwork.app.R
 import org.emergencynetwork.app.ui.NetworkUi
@@ -33,20 +34,50 @@ class HazardActivity:LocalAccessActivity() {
     private fun column()=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(NetworkUi.dp(this@HazardActivity,16),NetworkUi.dp(this@HazardActivity,8),NetworkUi.dp(this@HazardActivity,16),NetworkUi.dp(this@HazardActivity,8))}
     private fun label(parent:LinearLayout,text:String,size:Float=16f)=NetworkUi.text(this,text,size).also{it.setTextIsSelectable(true);parent.addView(it)}
     private fun button(parent:LinearLayout,text:String,block:()->Unit)=NetworkUi.button(this,parent,text,action=block)
-    private fun field(parent:LinearLayout,hint:String,max:Int=256)=EditText(this).also{
-        it.hint=hint;it.inputType=InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE
-        it.filters=arrayOf(android.text.InputFilter.LengthFilter(max));parent.addView(it)
-    }
+    private fun field(parent: LinearLayout, hint: String, max: Int = 256) =
+        NetworkUi.field(this, parent, hint, max, maxLines = 4).apply {
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE
+        }
     private fun notice(message:String){if(!isDestroyed)Toast.makeText(this,message,Toast.LENGTH_LONG).show()}
     override fun onCreate(state:Bundle?) {
         super.onCreate(state);location=ForegroundLocation(this)
         val root=column();val scroll=ScrollView(this);scroll.addView(root)
         NetworkUi.shell(this,t("Know the uncertainty","अनिश्चितता समझें"),t("Shared observations • Report hazards","साझा अवलोकन • खतरे की रिपोर्ट"),1,scroll,
             t("Report a hazard to the group","समूह को खतरे की रिपोर्ट दें") to {hazardDialog()})
-        NetworkUi.notice(this,root,t("Shared hazard reports are unverified observations. Missing reports are not an all-clear.","आकलन, नेविगेशन नहीं। किसी रास्ते की सुरक्षा प्रमाणित नहीं है। खतरे की रिपोर्ट न होना सुरक्षा का प्रमाण नहीं।"))
-        // Route assessment engine remains tested; its coordinate-entry UI is removed for this sprint.
-        first=EditText(this);second=EditText(this);output=TextView(this)
-        label(root,t("Shared observations (claims, not verified facts)","साझा अवलोकन (दावे, सत्यापित तथ्य नहीं)"),21f)
+        NetworkUi.notice(this,root,t("Assessment, not navigation. No route is certified safe. Missing hazard reports are not an all-clear.","आकलन, नेविगेशन नहीं। किसी रास्ते की सुरक्षा प्रमाणित नहीं है। खतरे की रिपोर्ट न होना सुरक्षा का प्रमाण नहीं।"))
+        val routeCard=NetworkUi.card(this,root)
+        val route=NetworkUi.disclosure(this,routeCard,t("Assess a proposed path","प्रस्तावित रास्ते का आकलन करें"),intent.hasExtra("incident"))
+        label(route,t("Your path and GPS stay on this phone unless you submit a hazard. Enter 2–16 waypoints: latitude,longitude,uncertainty_metres. A coordinate line is not a verified street.","खतरे की रिपोर्ट भेजने तक रास्ता और GPS इस फ़ोन पर रहते हैं। 2–16 बिंदु डालें: अक्षांश,देशांतर,अनिश्चितता_मीटर। निर्देशांक की रेखा प्रमाणित सड़क नहीं है।"),14f)
+        first=field(route,t("Path A: lat,lon,uncertainty — one point per line","रास्ता A: अक्षांश,देशांतर,अनिश्चितता — हर पंक्ति एक बिंदु"),1800)
+        val comparison=NetworkUi.disclosure(this,route,t("Compare a second path (optional)","दूसरे रास्ते से तुलना (वैकल्पिक)"))
+        second=field(comparison,t("Path B (optional)","रास्ता B (वैकल्पिक)"),1800)
+        first.setText(state?.getString("a").orEmpty());second.setText(state?.getString("b").orEmpty())
+        gpsStatus=label(route,t("Current origin: unknown. Manual coordinates are unverified estimates.","वर्तमान शुरुआत: अज्ञात। खुद लिखे निर्देशांक अप्रमाणित अनुमान हैं।"),14f)
+        button(route,t("Use a fresh device fix as route origin","डिवाइस से नया शुरुआती स्थान लें")){
+            requestFix { fix,message ->
+                gpsStatus.text=message
+                if(fix!=null){originFix=fix;val tail=first.text.toString().lines().drop(1);first.setText((listOf(pointLine(fix))+tail).joinToString("\n"))}
+            }
+        }
+        button(route,t("Assess / compare paths","रास्तों का आकलन / तुलना करें")){
+            try {
+                val a=parsePath("A",first.text.toString());val b=second.text.toString()
+                val candidates=listOf(a)+if(b.isBlank())emptyList() else listOf(parsePath("B",b))
+                if(candidates.size==2) {
+                    require(HazardRouteAssessment.distance(candidates[0].points.first(),candidates[1].points.first())<=5 &&
+                        HazardRouteAssessment.distance(candidates[0].points.last(),candidates[1].points.last())<=5){"Both paths must have the same start/destination (within 5m) to compare."}
+                }
+                generation++;lastCandidates=candidates;refresh()
+            }catch(e:Exception){generation++;output.text=e.message?:"Invalid route input";lastCandidates=emptyList()}
+        }
+        output=label(routeCard,t("No path assessed. No safe route is assumed.","अभी आकलन नहीं हुआ। कोई रास्ता सुरक्षित नहीं माना गया।"))
+        val edits=object:android.text.TextWatcher {
+            override fun beforeTextChanged(s:CharSequence?,start:Int,count:Int,after:Int){}
+            override fun onTextChanged(s:CharSequence?,start:Int,before:Int,count:Int){generation++;lastCandidates=emptyList();output.text=t("Path edited — assess again. Previous results no longer apply.","रास्ता बदला — फिर आकलन करें। पुराने परिणाम अब लागू नहीं हैं।")}
+            override fun afterTextChanged(s:android.text.Editable?){}
+        }
+        first.addTextChangedListener(edits);second.addTextChangedListener(edits)
+        NetworkUi.sectionHeader(this, root, t("Shared observations (claims, not verified facts)","साझा अवलोकन (दावे, सत्यापित तथ्य नहीं)"))
         board=NetworkUi.column(this);root.addView(board)
         HazardBridge.observe(observation);refresh()
     }
@@ -83,8 +114,8 @@ class HazardActivity:LocalAccessActivity() {
                         groups.reversed().forEach { group ->
                             val card=NetworkUi.card(this,board)
                             NetworkUi.badge(this,card,t("REPORTED HAZARD · unverified","खतरे की रिपोर्ट · अप्रमाणित"),true)
-                            label(card,group.root.text,20f)
-                            label(card,t("Shared by: ","साझा करने वाला: ")+HazardBridge.withSession{it.displayName(group.root.actor)},13f)
+                            NetworkUi.cardTitle(this, card, group.root.text)
+                            NetworkUi.metaText(this, card, t("Shared by: ","साझा करने वाला: ")+HazardBridge.withSession{it.displayName(group.root.actor)})
                             label(card,t("${group.observations.size} observations · ${group.clearClaims.size} clearance claims · zones remain active","${group.observations.size} अवलोकन · ${group.clearClaims.size} हटने के दावे · क्षेत्र आकलन में रहेंगे"),13f)
                             val evidence=NetworkUi.disclosure(this,card,t("Observation details & actions","अवलोकन विवरण और विकल्प"))
                             label(evidence,"${HazardBridge.withSession{it.displayName(group.root.actor)}} · ${group.root.id.take(8)}",12f)
@@ -98,7 +129,9 @@ class HazardActivity:LocalAccessActivity() {
                             group.clearClaims.forEach{label(evidence,"${HazardBridge.withSession{s->s.displayName(it.actor)}}: ${it.text}",14f)}
                             if(actor==group.root.actor)button(evidence,t("Add a new observation / update","नया अवलोकन / बदलाव जोड़ें")){hazardDialog(group.root)}
                             button(evidence,t("Record a clearance claim (does not reopen route)","खतरा हटने का दावा दर्ज करें (रास्ता नहीं खुलेगा)")){clearDialog(group.root)}
+                            NetworkUi.applyReadableFont(card)
                         }
+                        NetworkUi.applyReadableFont(board)
                     }.onFailure{output.text=it.message?:"Assessment unavailable; no route assumed safe"}
                     if(dirty){dirty=false;refresh()}
                 }
@@ -122,8 +155,8 @@ class HazardActivity:LocalAccessActivity() {
         accuracy.setText("?")
         val radius=field(body,"Affected radius metres / प्रभावित दायरा मीटर");radius.setText("50")
         val observedAge=field(body,t("Hazard observed minutes ago (0 = now, ? = unknown)","खतरा कितने मिनट पहले देखा (0 = अभी, ? = अज्ञात)"));observedAge.setText("?")
-        val kind=Spinner(this);kind.adapter=ArrayAdapter(this,android.R.layout.simple_spinner_dropdown_item,HazardKind.entries.map{it.name});body.addView(kind)
-        val severity=Spinner(this);severity.adapter=ArrayAdapter(this,android.R.layout.simple_spinner_dropdown_item,Restriction.entries.map{it.name});severity.setSelection(1);body.addView(severity)
+        val kind=Spinner(this);kind.adapter=NetworkUi.spinnerAdapter(this,HazardKind.entries.map{it.name});body.addView(kind)
+        val severity=Spinner(this);severity.adapter=NetworkUi.spinnerAdapter(this,Restriction.entries.map{it.name});severity.setSelection(1);body.addView(severity)
         val fixStatus=label(body,t("No GPS assumed. This is a new observation claim; previous zones remain.","GPS नहीं माना गया। यह नए अवलोकन का दावा है; पुराने क्षेत्र रहेंगे।"),14f)
         var captured:GeoEstimate?=null
         button(body,t("Fill with a fresh device fix","डिवाइस से नया स्थान भरें")){
@@ -133,7 +166,7 @@ class HazardActivity:LocalAccessActivity() {
             }
         }
         label(body,t("Share only with approved test group. Coordinates are optional; unknown positions cannot be excluded from route risk. GPS accuracy and observation time are claims. A boat claim never overrides a blocked area.","केवल अनुमति दिए परीक्षण समूह से साझा करें। निर्देशांक वैकल्पिक हैं; अज्ञात स्थान को रास्ते के जोखिम से बाहर नहीं कर सकते। GPS की सटीकता और समय दावे हैं। नाव का दावा बंद क्षेत्र को नहीं खोलता।"),14f)
-        val dialog=AlertDialog.Builder(this).setTitle(if(root==null)t("Report hazard","खतरे की रिपोर्ट") else t("Update observation","अवलोकन बदलें"))
+        val dialog=ReadableDialogBuilder(this).setTitle(if(root==null)t("Report hazard","खतरे की रिपोर्ट") else t("Update observation","अवलोकन बदलें"))
             .setView(form).setPositiveButton(t("Save and share observation","सहेजें और अवलोकन साझा करें"),null).setNegativeButton(t("Cancel","रद्द"),null).create()
         dialog.setOnShowListener {dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
             try {
@@ -159,7 +192,7 @@ class HazardActivity:LocalAccessActivity() {
     private fun clearDialog(root:PeerEvent) {
         val body=column();val note=field(body,t("What did you personally observe? Why uncertain?","खुद क्या देखा? अनिश्चितता क्या है?"),500)
         label(body,t("This only records a claim. It never deletes hazard history or declares a route safe, even if submitted by the original reporter.","यह केवल दावा दर्ज करता है। मूल रिपोर्टर का दावा भी इतिहास नहीं मिटाता या रास्ता सुरक्षित नहीं बताता।"),14f)
-        AlertDialog.Builder(this).setTitle(t("Clearance claim — not verified","खतरा हटने का दावा — अप्रमाणित")).setView(body)
+        ReadableDialogBuilder(this).setTitle(t("Clearance claim — not verified","खतरा हटने का दावा — अप्रमाणित")).setView(body)
             .setPositiveButton(t("Record claim","दावा दर्ज करें")){_,_->val text=note.text.toString();publish{require(text.isNotBlank());HazardBridge.withSession{it.publish("HAZARD_CLEAR",root.incident,root.id,text)}}}
             .setNegativeButton(t("Cancel","रद्द"),null).show()
     }
