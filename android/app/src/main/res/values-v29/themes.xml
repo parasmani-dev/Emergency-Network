@@ -1,0 +1,1 @@
+<resources><style name="Theme.EmergencyNetwork" parent="Theme.EmergencyNetwork.Base"><item name="android:forceDarkAllowed">false</item></style></resources>
