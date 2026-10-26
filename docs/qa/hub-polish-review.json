@@ -1,0 +1,76 @@
+{
+  "version": "0.24.0-compact-ui-preview",
+  "scope": "Initial Hub/navigation redesign plus owner-authorized compact report text, smaller controls, two-column casualty cards, local urgency dropdown and hazard presentation",
+  "branch": "codex/hub-navigation-polish",
+  "reviewed_commit": "05158f3128503a103b84df2ce683e7cfe523659b",
+  "upstream_commit": "d366c190cde3a32f9f929b827c175ec65eec730e",
+  "preserved_antigravity_commit": "438254c3b164fb806a3eca1df9b5a64192025132",
+  "apk": "artifacts/EmergencyNetwork-UI-Preview-0.24.0.apk",
+  "bytes": 9290682,
+  "sha256": "13d6d3258fcd6258b8324eda536e9d02a5868773d908ec3770526cf75b1080c5",
+  "unit_results": {
+    "tests": 116,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "phone_results": {
+    "tests": 12,
+    "passed_across_runs": 12,
+    "initial_combined_run": {
+      "passed": 10,
+      "failed": 2
+    },
+    "isolated_reruns": "Hazard passed after direct invocation of the existing visible button; casualty wizard passed after deterministic explicit training-checkbox test action. Production APK unchanged during these test corrections.",
+    "new_cases": [
+      "Urgency Critical persists locally without mesh journal mutation",
+      "Actual hazard publication using the existing dialog"
+    ]
+  },
+  "lint": {
+    "errors": 0,
+    "warnings": 84
+  },
+  "selected_contrast_ratios": {
+    "on_surface/surface": 14.08,
+    "on_surface/card_background": 14.88,
+    "text_secondary/surface": 5.27,
+    "text_secondary/card_background": 5.57,
+    "on_primary/primary": 6.75,
+    "warning_text/warning_surface": 8.81,
+    "danger_text/danger_surface": 5.61,
+    "on_primary_container/primary_container": 5.65
+  },
+  "signing": "apksigner verify exit 0",
+  "alignment": "ARM64/x86_64 ELF and ZIP 16-KiB alignment passed",
+  "build_commands": [
+    "android/gradlew.bat -p android --no-daemon testDebugUnitTest lintDebug assembleDebug assembleDebugAndroidTest --console=plain",
+    "android/gradlew.bat -p android --no-daemon assembleDebugAndroidTest --console=plain",
+    "python -B scripts/verify_apk.py artifacts/EmergencyNetwork-UI-Preview-0.24.0.apk",
+    "C:/Android/Sdk/build-tools/36.1.0/apksigner.bat verify artifacts/EmergencyNetwork-UI-Preview-0.24.0.apk",
+    "adb -s <phone> install -r android/app/build/outputs/apk/debug/app-debug.apk",
+    "adb -s <phone> install -r android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk",
+    "adb -s <phone> shell am instrument -w -r -e class org.emergencynetwork.app.NetworkUiTest,org.emergencynetwork.app.VisibleClauseDeviceTest,org.emergencynetwork.app.TriageDeviceTest,org.emergencynetwork.app.CommandReliefDeviceTest#resolvedRequestLeavesActiveHubButRemainsInHistory org.emergencynetwork.app.preview.test/androidx.test.runner.AndroidJUnitRunner",
+    "git diff --check"
+  ],
+  "build_environment": {
+    "jdk": "25.0.4.1",
+    "gradle": "9.4.1",
+    "agp": "9.2.1",
+    "compile_sdk": 34,
+    "build_tools": "36.1.0",
+    "native": "Reused existing ARM64/x86_64 outputs; no Rust source changes since their base; originally built with installed NDK 27 rather than pinned 28",
+    "local_sdk_property": "Escaped C drive colon fixed after initial lint error",
+    "JAVA_TOOL_OPTIONS": "Short jdk.net.unixdomain.tmpdir under .local/sockets"
+  },
+  "test_history": "Initial combined phone run passed ten of twelve; isolated deterministic hazard button and casualty training-checkbox test actions passed the other two. No claim that all twelve passed in a single combined run.",
+  "limitations": [
+    "Debug preview, not a signed production release",
+    "No new low-end performance, battery or physical-radio benchmark",
+    "Only selected phone workflows tested; device-credential approval flow not rerun",
+    "Hindi chrome and large-text layouts checked; casualty UI retains its independent English/Hindi/Hinglish preference",
+    "Existing prototype and finite parser limitations remain; no universal accessibility or zero-bug claim"
+  ],
+  "publication": "PR candidate; reviewed implementation at 05158f3128503a103b84df2ce683e7cfe523659b. APK remains an isolated debug preview; no production release or merge performed.",
+  "visual_status": "Earlier Hub Hindi and large-font layouts inspected; updated compact Local Only/Hazards verified by instrumentation. Direct shell launch for screenshot rejected because activities correctly remain non-exported; security settings unchanged."
+}
