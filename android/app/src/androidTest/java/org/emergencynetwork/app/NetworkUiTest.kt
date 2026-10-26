@@ -32,7 +32,10 @@ class NetworkUiTest {
                 assertTrue(bluetooth.isShown)
                 assertTrue(buttons.single{it.text.toString()=="Wi-Fi sharing"}.isShown)
                 assertTrue(buttons.single{it.text.toString()=="Share reports with relief officials"}.isShown)
-                assertTrue(buttons.any{it.contentDescription?.toString()?.startsWith("RED · Immediate:")==true})
+                val red=buttons.first{it.contentDescription?.toString()?.startsWith("RED · Immediate:")==true}
+                assertFalse(red.isShown)
+                buttons.single{it.text.toString().contains("Casualty tracking")}.performClick()
+                assertTrue(red.isShown)
                 for(label in listOf("Hub","Hazards","Local only","Command")){
                     val nav=buttons.single{it.text.toString()==label} as MaterialButton
                     assertNotNull(nav.icon)

@@ -162,8 +162,9 @@ class PeerActivity : LocalAccessActivity() {
         }
 
 
-        root.addView(triage.banner)
-        root.addView(triage.cards)
+        val casualtyPanel = NetworkUi.disclosure(this, root, t("Casualty tracking", "घायल व्यक्तियों का विवरण"))
+        casualtyPanel.addView(triage.banner)
+        casualtyPanel.addView(triage.cards)
 
         // Official Relief Handoff Action Button
         button(networkTools, t("Share reports with relief officials", "अधिकारियों को रिपोर्ट साझा करें")) {
