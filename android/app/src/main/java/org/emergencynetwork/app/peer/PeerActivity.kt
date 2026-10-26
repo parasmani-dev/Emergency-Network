@@ -53,7 +53,6 @@ class PeerActivity : LocalAccessActivity() {
         }
     }
     private lateinit var summary: TextView
-    private lateinit var peersContainer: LinearLayout
     private val expandedReports = mutableSetOf<String>()
     private val renderHandler = android.os.Handler(android.os.Looper.getMainLooper())
     private var renderQueued = false
@@ -143,10 +142,6 @@ class PeerActivity : LocalAccessActivity() {
             else LinearLayout.LayoutParams(0, -2, 1f).apply { if (i == 0) marginEnd = NetworkUi.dp(this@PeerActivity, 8) }
         }
         networkTools.addView(connBtnRow)
-
-        val peersDisclosure = NetworkUi.disclosure(this, networkTools, t("Direct peer connections", "सीधे जुड़े फ़ोन"), false)
-        peersContainer = NetworkUi.column(this)
-        peersDisclosure.addView(peersContainer)
 
         val identityPanel = NetworkUi.disclosure(this, networkTools, t("Profile & device identity", "प्रोफ़ाइल और डिवाइस पहचान"))
         myName = label(identityPanel, t("Loading profile…", "प्रोफ़ाइल लोड हो रही है…"), 15f)
@@ -405,6 +400,12 @@ class PeerActivity : LocalAccessActivity() {
 
         val text = field(body, t("What happened? English / Hindi / Hinglish", "क्या हुआ? अंग्रेज़ी / हिंदी / हिंग्लिश"), 500)
         text.minLines = 3
+        button(body, t("Try a demo sentence", "उदाहरण वाक्य आज़माएँ")) {
+            val examples = org.emergencynetwork.app.nativecore.DemoSentences.examples
+            ReadableDialogBuilder(this).setTitle("Demo examples · interpreted by the real parser")
+                .setItems(examples.toTypedArray()) { _, i -> text.setText(examples[i]) }.show()
+        }
+
 
         categories.forEach { (label, prefix) ->
             val chip = MaterialButton(this).apply {
@@ -496,30 +497,8 @@ class PeerActivity : LocalAccessActivity() {
             .setNegativeButton(t("Cancel", "रद्द"), null).show()
     }
 
-    private fun renderPeers() {
-        if (::peersContainer.isInitialized) {
-            peersContainer.removeAllViews()
-            val peerList = peers?.peersList() ?: emptyList()
-            if (peerList.isEmpty()) {
-                label(peersContainer, t("No active direct peer connections. Stored history retained.", "कोई सीधा कनेक्शन नहीं। सहेजा इतिहास सुरक्षित।"), 13f)
-            } else {
-                peerList.forEach { p ->
-                    val statusText = when (p.state) {
-                        PeerLinkState.CONNECTED -> t("CONNECTED", "सक्रिय")
-                        PeerLinkState.CONNECTING -> t("CONNECTING…", "जुड़ रहा है…")
-                        PeerLinkState.RECONNECTING -> t("RETRY ${p.nextRetrySec}s (${p.reconnectAttempt}/5)", "पुनः प्रयास ${p.nextRetrySec}s (${p.reconnectAttempt}/5)")
-                        PeerLinkState.DISCONNECTED -> t("DISCONNECTED", "विच्छेदित")
-                    }
-                    val keyInfo = p.actor?.let { " · ${named(it)}" } ?: ""
-                    label(peersContainer, "• ${p.name.ifBlank { p.address }} · $statusText$keyInfo (↑${p.framesSent} ↓${p.framesReceived})", 12.5f)
-                }
-            }
-        }
-    }
-
     private fun render() {
         val s = session ?: return
-        renderPeers()
         triage.render(s)
         val allViews = s.views()
         val views = allViews.filter { if (showResolved) it.resolved else !it.resolved }
@@ -594,7 +573,6 @@ class PeerActivity : LocalAccessActivity() {
             label(card, t("From: ", "प्रेषक: ") + named(view.report.actor), 12.5f)
 
             // Main Report Message (Prominent)
-            val reportMsg = NetworkUi.cardTitle(this, card, view.report.text)
 
             // Location Chip
             val locationStr = view.report.detail.ifBlank { t("Location not specified", "स्थान नहीं दिया गया") }
@@ -618,7 +596,7 @@ class PeerActivity : LocalAccessActivity() {
                 clauseSummaries[view.report.id] = it
             }
             if (interpretation != null) {
-                NetworkUi.notice(this, card, t("Parsed: ", "समझा अर्थ: ") + interpretation)
+                NetworkUi.notice(this, card, t("Understood clauses — confirm with reporter:\n", "ऐप का समझा अर्थ — रिपोर्टर से पुष्टि करें:\n") + interpretation)
             }
 
             val official = org.emergencynetwork.app.authority.AuthorityPolicy.dispatches(view, events, trust)
@@ -635,6 +613,9 @@ class PeerActivity : LocalAccessActivity() {
             if (view.unsafe.isNotEmpty()) {
                 NetworkUi.notice(this, card, t("Concern raised: ", "चिंता: ") + view.unsafe.last().text)
             }
+
+            val source = NetworkUi.disclosure(this, card, t("Original message", "मूल संदेश"))
+            label(source, view.report.text, 15f)
 
             // Contextual Action Buttons
             val mine = s.signer.actor == view.report.actor

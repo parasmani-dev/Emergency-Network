@@ -19,3 +19,5 @@ Phase 3 Local Only/Hazards/report-card redesign and Phase 4 Command/secondary-sc
 ## Evidence
 
 See hub-polish-review.json for exact revisions, build/test results, artifact size/hash and remaining limits. Debug preview installs separately as org.emergencynetwork.app.preview. No performance or universal accessibility guarantee; no new physical-radio or low-end-device benchmark.
+
+During final checks, upstream advanced to `d366c190cde3a32f9f929b827c175ec65eec730e`. Its clause-first display, original-message disclosure, demo sentences, explicit local advisory activation, and simplified hazard screen were integrated while retaining local Hub/navigation presentation. These secondary changes originate upstream, not a new Phase 3/4 redesign. No Rust parser/domain changes were made. The existing direct peer summary was removed upstream; connection/approval controls remain under Network & devices.

@@ -4,7 +4,9 @@
 
 An Android-first research project for coordinating victims and volunteer responders over peer-to-peer radio links during disasters. The goal is **human-confirmed assistance** despite uncertain information, hazards, limited batteries and malicious participants.
 
-**Latest update: version 0.13.0 — visible camp/advisory cards, background Bluetooth service and official report handoff.** Wi-Fi is a secondary community option. [Usage and phone checks](docs/RELIEF-HANDOFF-V013.md).
+**Latest update: version 0.14.0 — clauses first, simpler Hub/Hazards and explicit local Command activation.** Original wording is collapsed under Original message. Try a demo sentence uses the real parser. [Demo sentences and advisory activation](docs/FINAL-SPRINT-V014.md).
+
+**Included from version 0.13.0 — visible camp/advisory cards, background Bluetooth service and official report handoff.** Wi-Fi is a secondary community option. [Usage and phone checks](docs/RELIEF-HANDOFF-V013.md).
 
 **Included from version 0.12.0 — Wi-Fi sharing, no connection code.** Connect approved phones through a shared Wi-Fi router or offline hotspot, with encrypted direct links and the same signed history as Bluetooth. First use needs **Allow & remember**, then no repeat approval for remembered keys. The **Local only tab and QR handover are removed**. Reporter arrival codes and separate reporter confirmation remain. [Connection and phone-test guide](docs/WIFI-AND-ARRIVAL.md).
 
@@ -43,13 +45,13 @@ The latest combined build passed these checks locally:
 | Component | Evidence |
 | --- | --- |
 | Kotlin protocol, lifecycle, profiles, alerts, group routing and transport regressions | 116 JVM tests |
-| Android UI, real JNI, Keystore, storage, profiles and notifications | 39 full-suite + 12 focused checks (40 distinct tests) |
+| Android UI, real JNI, Keystore, storage, profiles and notifications | 42 distinct emulator checks across full + focused runs |
 | Rust domain, core, simulator, transport and native bridge | 118 prior tests; unchanged and not rerun for 0.13 |
 | Shared structural/policy fixtures | 60 prior Python checks; unchanged and not rerun for 0.13 |
 | APK packaging | ARM64 + x86_64, ELF/ZIP 16-KiB alignment and signing passed |
 | Physical multi-phone groups, configured phone PIN/biometrics and audible sound | Still require phone checks |
 
-Tests cover specific cases, not proof of zero bugs. [Exact commands, fixes and limits](docs/qa/RELIEF-V013-CHECKPOINT.md).
+Tests cover specific cases, not proof of zero bugs. [Exact commands, fixes and limits](docs/qa/SPRINT-V014-CHECKPOINT.md).
 
 [Phone installation and test checklist](docs/PHONE-CHECKLIST.md) · [Integration review and fixes](docs/build/ANDROID-INTEGRATION.md)
 
