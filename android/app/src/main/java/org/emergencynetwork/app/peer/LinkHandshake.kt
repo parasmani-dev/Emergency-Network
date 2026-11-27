@@ -7,7 +7,9 @@ import java.security.spec.X509EncodedKeySpec
 
 /** Fresh proof of key possession on this socket, never a rescue event or human credential. */
 object LinkHandshake {
-    data class Identity(val actor: String, val sessionId: String)
+    data class Identity(val actor: String, val sessionId: String, val liveMap: Boolean = false)
+    // Older phones treat the capability prefix as opaque. The signed nonce retains 192 random bits.
+    private val livePrefix = "ENLMAP01".toByteArray(Charsets.US_ASCII)
     private data class Hello(val outgoing: Boolean, val nonce: ByteArray, val key: ByteArray)
     private fun encode(h: Hello): ByteArray = ByteArrayOutputStream().also { bytes ->
         DataOutputStream(bytes).use { out ->
@@ -15,9 +17,9 @@ object LinkHandshake {
             out.writeInt(h.key.size); out.write(h.key)
         }
     }.toByteArray()
-    fun exchange(input: DataInputStream, output: DataOutputStream, signer: PeerSigner, outgoing: Boolean, channelBinding:ByteArray=byteArrayOf()): Identity {
+    fun exchange(input: DataInputStream, output: DataOutputStream, signer: PeerSigner, outgoing: Boolean, channelBinding:ByteArray=byteArrayOf(), liveMap: Boolean = false): Identity {
         require(channelBinding.isEmpty()||channelBinding.size==32)
-        val local = Hello(outgoing, ByteArray(32).also { SecureRandom().nextBytes(it) }, signer.publicKey)
+        val local = Hello(outgoing, ByteArray(32).also { SecureRandom().nextBytes(it); if (liveMap) livePrefix.copyInto(it) }, signer.publicKey)
         output.write(encode(local)); output.flush()
         require(input.readUTF() == "EN-LINK-5") { "Update every phone to the same mesh version" }
         val direction = input.readBoolean()
@@ -39,7 +41,7 @@ object LinkHandshake {
         require(Signature.getInstance("SHA256withECDSA").run {
             initVerify(key); update(transcript); verify(signature)
         }) { "Peer did not prove possession of its device key" }
-        return Identity(actor, fingerprint(transcript))
+        return Identity(actor, fingerprint(transcript), liveMap && nonce.take(livePrefix.size) == livePrefix.toList())
     }
     fun preferIncoming(localActor: String, remoteActor: String): Boolean {
         require(localActor != remoteActor)

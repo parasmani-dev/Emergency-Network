@@ -21,7 +21,7 @@ class BluetoothPeers(
     private val authenticated: (RememberedPhone) -> Unit = {},
     private val pinAvailable: (String) -> Unit = {}
 ) : Closeable {
-    private data class Frame(val event: PeerEvent?, val pin: MapPin? = null)
+    private data class Frame(val event: PeerEvent?, val pin: MapPin? = null, val live: LiveFrame? = null)
     private val pins=PeerPins(remembered)
     private val connectionBudget = ConnectionBudget()
     private val running = AtomicBoolean(false)
@@ -139,7 +139,7 @@ class BluetoothPeers(
                 val input = DataInputStream(socket.inputStream)
                 val output = DataOutputStream(socket.outputStream)
                 val handshakeTimeout=timer.schedule({runCatching{socket.close()}},15,TimeUnit.SECONDS)
-                val identity = try{LinkHandshake.exchange(input, output, signer, outgoing = !incoming)}finally{handshakeTimeout.cancel(false)}
+                val identity = try{LinkHandshake.exchange(input, output, signer, outgoing = !incoming, liveMap = true)}finally{handshakeTimeout.cancel(false)}
                 require(pins.accepts(address,identity.actor)){"Device key changed. Forget this phone and compare keys again."}
                 val readinessTimeout=timer.schedule({runCatching{socket.close()}},75,TimeUnit.SECONDS)
                 val mapCapable = try {
@@ -230,12 +230,17 @@ class BluetoothPeers(
     fun mapPeers(): List<MapPeer> {
         val now = android.os.SystemClock.elapsedRealtime()
         return links.values.map { link ->
-            MapPeer(link.identity.sessionId, link.identity.actor, link.mapCapable, link.lastPin?.takeIf { it.fresh(now) })
+            MapPeer(link.identity.sessionId, link.identity.actor, link.mapCapable, link.lastPin?.takeIf { it.fresh(now) }, link.live?.snapshot(now))
         }.sortedBy { it.actor }
     }
 
     fun sharePin(sessionId: String, pin: MapPin): Boolean =
         links.values.firstOrNull { it.identity.sessionId == sessionId }?.offerPin(pin) == true
+
+    private fun linkFor(id: String) = links.values.firstOrNull { it.identity.sessionId == id }
+    fun agreeLive(id: String, round: UUID?) = linkFor(id)?.live?.agree(round, android.os.SystemClock.elapsedRealtime()) == true
+    fun stopLive(id: String, round: UUID?) { linkFor(id)?.live?.stop(round) }
+    fun offerLive(id: String, pin: MapPin) = linkFor(id)?.live?.offer(pin, android.os.SystemClock.elapsedRealtime()) == true
 
     fun isRunning()=running.get()
     fun count() = links.size
@@ -259,6 +264,11 @@ class BluetoothPeers(
             pin.fresh(android.os.SystemClock.elapsedRealtime()) && queue.offer(Frame(null, pin))
         private val active = AtomicBoolean(true)
         private val queue = ArrayBlockingQueue<Frame>(64)
+        val live = if (mapCapable && identity.liveMap) LiveMapChannel { frame ->
+            val queued = active.get() && queue.offer(Frame(null, live = frame))
+            if (!queued && frame.kind != LiveFrame.FIX) close()
+            queued
+        } else null
         val establishedAt=System.nanoTime()
         @Volatile var lastRead = System.nanoTime()
         @Volatile var writeStarted = 0L
@@ -277,6 +287,15 @@ class BluetoothPeers(
                 snapshot().forEach { send(it) }
                 while (active.get()) {
                     val frame = queue.take()
+                    val update = frame.live
+                    if (update != null) {
+                        if (update.kind != LiveFrame.FIX || live?.mayWrite(update.round) == true) {
+                            writeStarted = System.nanoTime()
+                            update.write(output, android.os.SystemClock.elapsedRealtime())
+                            writeStarted = 0L
+                        }
+                        continue
+                    }
                     val pin = frame.pin
                     if (pin == null) send(frame.event) else {
                         writeStarted = System.nanoTime()
@@ -294,6 +313,12 @@ class BluetoothPeers(
                     lastRead = System.nanoTime()
                     if (lastRead - window > TimeUnit.MINUTES.toNanos(1)) { window = lastRead; count = 0 }
                     require(++count <= 640) { "Peer traffic budget exceeded" }
+                    if (size in LiveFrame.FIX..LiveFrame.INVITE && live != null) {
+                        val now = android.os.SystemClock.elapsedRealtime()
+                        val frame = LiveFrame.read(size, input, now)
+                        if (live.receive(frame, now) && links[address] === this) pinAvailable(identity.sessionId)
+                        continue
+                    }
                     if (size == MapPin.FRAME && mapCapable) {
                         val now = android.os.SystemClock.elapsedRealtime()
                         val notify = lastPin?.fresh(now) != true

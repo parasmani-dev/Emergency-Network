@@ -15,11 +15,15 @@ data class MapPin(val latitude: Double, val longitude: Double, val accuracy: Dou
     fun writeIfFresh(out: DataOutputStream, now: Long) {
         if (!fresh(now)) return
         out.writeInt(FRAME)
+        writeBody(out, now)
+        out.flush()
+    }
+
+    internal fun writeBody(out: DataOutputStream, now: Long) {
         out.writeDouble(latitude)
         out.writeDouble(longitude)
         out.writeDouble(accuracy)
         out.writeInt((now - fixedAtMs).toInt())
-        out.flush()
     }
 
     companion object {
@@ -37,4 +41,4 @@ data class MapPin(val latitude: Double, val longitude: Double, val accuracy: Dou
     }
 }
 
-data class MapPeer(val sessionId: String, val actor: String, val supportsPins: Boolean, val pin: MapPin?)
+data class MapPeer(val sessionId: String, val actor: String, val supportsPins: Boolean, val pin: MapPin?, val live: LiveState? = null)

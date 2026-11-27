@@ -2,7 +2,19 @@
 
 Update every phone without uninstalling or clearing data.
 
-## Current Hub and Bluetooth map (0.24)
+## Live Bluetooth map (0.25)
+
+On both phones open Hub → Map. Pair the phones, then choose **Invite to live sharing** on one. On the other, choose **Review invitation** and **Agree and share**. Each phone needs Android location permission and an enabled location provider. An unanswered invitation expires after one minute.
+
+Both positions update on the in-app map as the phones obtain fixes, typically requested every four seconds. The circles show each provider's reported horizontal accuracy. Live fixes older than 30 seconds disappear. **Show streets** enables an optional interactive street layer that requests map tiles for the viewed area. The offline map exchanges coordinates directly, including with mobile data and Wi-Fi off.
+
+Live sharing continues with the screen off under a location foreground service. **Stop live sharing** on either phone or **Stop** in its notification ends the round and clears its positions. Losing the Bluetooth link ends the round. Reconnecting or restarting the app requires fresh consent. Each phone can run one live session at a time. Other connected phones do not receive its fixes.
+
+For a two-phone check, walk with both maps open, compare both numbered markers, then turn off one screen and check the other phone still updates. Stop from the notification, reconnect Bluetooth, and verify neither phone resumes sharing automatically. Repeat with an invitation declined and with internet disabled.
+
+The signed Bluetooth hello advertises live-map support in an eight-byte nonce prefix with 24 fresh random bytes. Readiness and journal framing remain compatible with earlier phones. Only mutually capable links exchange invite, accept, stop, and fix frames (−2 through −5) with a fresh 128-bit round identifier. An active round and matching identifier are required for every live fix. No coordinates are added to the journal or forwarded. Version 0.24 phones can still exchange one-time pins.
+
+## Hub and one-time pins (0.24)
 
 The Hub opens on Requests. **Pair a nearby phone** opens the Bluetooth connection controls. Open Census for casualty assessments. Open Map for geographic pins, or expand **Device scan & casualty radar** there for discovery hints and the schematic tag display.
 
@@ -11,7 +23,7 @@ To try the map on two phones:
 1. Open the Hub on both devices. In the pairing controls, choose **Make this phone visible** on one and **Find nearby phones** on the other. Complete Android pairing, compare the device keys and approve group sharing.
 2. Open **Map**. A connected phone appears by name even before it shares a position. **Locate this phone** requests a foreground fix and plots it locally.
 3. On one phone, choose **Share my pin once** on the intended recipient's card. Review the coordinates and accuracy, then confirm. On the other phone check the numbered pin, coordinate pair, age and uncertainty. Deny location permission or cancel confirmation to exercise the no-share path.
-4. Pins age out after two minutes from the fix, or disappear when the direct connection closes. Use **Open pin in maps app** if you want to pass a received coordinate to an installed street-map app. The built-in north-up coordinate map works offline.
+4. Pins age out after two minutes from the fix, or disappear when the direct connection closes. On 0.25 use **Show streets** for the in-app street layer. The built-in north-up coordinate map works offline.
 
 The Bluetooth readiness byte is 0 for decline, 1 for approval and 2 for approval with map-pin support. Existing Boolean readers accept 2 as approval. Only two map-capable endpoints use the optional direct frame (signed 32-bit size marker −1, three big-endian doubles for latitude, longitude and horizontal accuracy in metres, then a 32-bit fix age in milliseconds). Pins bypass journal storage, Wi-Fi and mesh forwarding. A receiver attributes the fix to the approved socket and ages it using its own monotonic clock. It cannot establish the truth of the phone's claimed location.
 

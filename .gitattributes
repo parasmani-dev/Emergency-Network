@@ -3,3 +3,6 @@
 *.json text eol=lf
 *.jsonl text eol=lf
 *.ps1 text eol=crlf
+# Preserve verified Leaflet distribution bytes.
+android/app/src/main/assets/street-map/leaflet.* binary
+android/app/src/main/assets/street-map/LICENSE -text whitespace=cr-at-eol

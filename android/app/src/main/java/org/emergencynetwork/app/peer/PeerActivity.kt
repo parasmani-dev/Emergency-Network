@@ -83,10 +83,10 @@ class PeerActivity:LocalAccessActivity() {
             iconTint=android.content.res.ColorStateList.valueOf(getColor(R.color.primary))
         }
         MeshRuntime.onMapPin = { id ->
-            val peer = peers?.mapPeers()?.firstOrNull { it.sessionId == id && it.pin != null }
+            val peer = peers?.mapPeers()?.firstOrNull { it.sessionId == id && (it.pin != null || it.live?.phase == LivePhase.INCOMING) }
             if (peer != null && hubTab != 2 && lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED) &&
                 (!LocalAccess.required(this) || LocalAccess.unlocked)) {
-                com.google.android.material.snackbar.Snackbar.make(pairButton, t("Location shared by ", "स्थान साझा किया · ") + named(peer.actor),
+                com.google.android.material.snackbar.Snackbar.make(pairButton, (if (peer.live?.phase == LivePhase.INCOMING) t("Live map invitation · ", "लाइव नक्शे का आमंत्रण · ") else t("Location shared by ", "स्थान साझा किया · ")) + named(peer.actor),
                     com.google.android.material.snackbar.Snackbar.LENGTH_LONG).setAction(t("Open map","नक्शा खोलें")) { selectHubTab(2) }.show()
             }
         }
@@ -134,6 +134,7 @@ class PeerActivity:LocalAccessActivity() {
         button(extra,t("Active / resolved history","सक्रिय / पूरे अनुरोध")){showResolved=!showResolved;render()}
         NetworkUi.shell(this,t("Response hub","सहायता केंद्र"),"",0,scroll,
             t("New report","नई रिपोर्ट") to {reportDialog()},settings={network.visibility=if(network.visibility==android.view.View.GONE)android.view.View.VISIBLE else android.view.View.GONE})
+        if (intent.action == LiveLocationService.OPEN_MAP) selectHubTab(2)
         worker.execute {
             try {
                 NativeCore.selfTest(filesDir)
@@ -143,6 +144,12 @@ class PeerActivity:LocalAccessActivity() {
              catch(_:LinkageError){runOnUiThread{connection.text=t("Native library unavailable. Actions disabled.","नेटिव लाइब्रेरी उपलब्ध नहीं। कार्रवाई बंद है।")}}
         }
     }
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (intent.action == LiveLocationService.OPEN_MAP) selectHubTab(2)
+    }
+
     private fun selectHubTab(index:Int){
         hubTab=index
         findViewById<android.view.View>(android.R.id.content).findViewWithTag<android.view.View>("primary_action_bar")?.visibility=if(index==0)android.view.View.VISIBLE else android.view.View.GONE

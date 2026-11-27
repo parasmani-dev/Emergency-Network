@@ -4,6 +4,8 @@
 
 An Android-first research project for coordinating victims and volunteer responders over peer-to-peer radio links during disasters. The goal is **human-confirmed assistance** despite uncertain information, hazards, limited batteries and malicious participants.
 
+**Version 0.25.0 adds live location sharing.** Open Map, invite a connected phone and accept on the other phone. Both positions update inside the app while the direct Bluetooth link stays connected. Either person can stop from the map or notification. The optional street layer loads OpenStreetMap tiles for the viewed area. [Live map and two-phone checks](docs/HUB-AND-RADAR-V015.md).
+
 **Version 0.24.0 adds a nearby map and a redesigned Hub.** Pair from the first screen, open Map, and share a single location fix with a selected Bluetooth peer. Each pin displays its coordinates and reported accuracy for up to two minutes. The app follows the system light or dark theme. [Map guide and two-phone checks](docs/HUB-AND-RADAR-V015.md).
 
 **Version 0.23.0 — PR #10 UI integration.** Warm daylight palette and readable system typography integrated with the current Settings/Radar/Census Hub, with the same application identity and a single light mode. [Resolution and verification](docs/qa/PR10-RESOLUTION.md).

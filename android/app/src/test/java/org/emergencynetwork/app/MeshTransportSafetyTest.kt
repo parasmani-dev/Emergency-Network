@@ -15,7 +15,7 @@ class MeshTransportSafetyTest {
         initialize(ECGenParameterSpec("secp256r1"))
     }.generateKeyPair())
     private data class Exchange(val a: LinkHandshake.Identity, val b: LinkHandshake.Identity, val remoteBytes: ByteArray)
-    private fun exchange(a: PeerSigner, b: PeerSigner): Exchange {
+    private fun exchange(a: PeerSigner, b: PeerSigner, liveA: Boolean = false, liveB: Boolean = false): Exchange {
         val server = ServerSocket(0, 1, java.net.InetAddress.getLoopbackAddress())
         server.soTimeout = 3000
         val executor = Executors.newSingleThreadExecutor()
@@ -31,16 +31,25 @@ class MeshTransportSafetyTest {
                         }
                         override fun flush() { socket.getOutputStream().flush() }
                     }
-                    LinkHandshake.exchange(DataInputStream(socket.getInputStream()), DataOutputStream(out), b, false)
+                    LinkHandshake.exchange(DataInputStream(socket.getInputStream()), DataOutputStream(out), b, false, liveMap = liveB)
                 }
             }
             val identity = Socket(java.net.InetAddress.getLoopbackAddress(), server.localPort).use { socket ->
                 socket.soTimeout = 3000
-                LinkHandshake.exchange(DataInputStream(socket.getInputStream()), DataOutputStream(socket.getOutputStream()), a, true)
+                LinkHandshake.exchange(DataInputStream(socket.getInputStream()), DataOutputStream(socket.getOutputStream()), a, true, liveMap = liveA)
             }
             return Exchange(identity, future.get(5, TimeUnit.SECONDS), captured.toByteArray())
         } finally { server.close(); executor.shutdownNow() }
     }
+    @Test fun signedHandshakeNegotiatesLiveOnlyBetweenTwoCapablePhones() {
+        val a = signer(); val b = signer()
+        for (left in listOf(false,true)) for (right in listOf(false,true)) {
+            val pair = exchange(a,b,left,right)
+            assertEquals(left && right,pair.a.liveMap)
+            assertEquals(left && right,pair.b.liveMap)
+        }
+    }
+
     @Test fun productionHandshakeAuthenticatesBothEndsAndSameSession() {
         val a=signer(); val b=signer(); val result=exchange(a,b)
         assertEquals(b.actor,result.a.actor);assertEquals(a.actor,result.b.actor)
