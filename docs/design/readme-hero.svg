@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 352" role="img" aria-labelledby="title description">
+  <title id="title">Emergency Network</title>
+  <desc id="description">An original illustration of nearby devices connected over a local network.</desc>
+  <defs>
+    <linearGradient id="surface" x2="1" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#10272e"/>
+      <stop offset="1" stop-color="#103c3a"/>
+    </linearGradient>
+    <radialGradient id="glow">
+      <stop stop-color="#7cd2b8" stop-opacity=".20"/>
+      <stop offset="1" stop-color="#7cd2b8" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grid" width="36" height="36" patternUnits="userSpaceOnUse">
+      <path d="M36 0H0V36" fill="none" stroke="#d2eee7" stroke-opacity=".08"/>
+    </pattern>
+    <clipPath id="frame">
+      <rect width="1280" height="352" rx="24"/>
+    </clipPath>
+  </defs>
+  <g clip-path="url(#frame)">
+    <rect width="1280" height="352" fill="url(#surface)"/>
+    <rect x="674" width="606" height="352" fill="url(#grid)"/>
+    <circle cx="1011" cy="171" r="260" fill="url(#glow)"/>
+    <g fill="none" stroke="#7bc6b4" stroke-opacity=".25" stroke-width="1.5">
+      <path d="M666 38C746 16 790 71 832 86s87-2 142-57 164-50 230 9 72 62 111 61"/>
+      <path d="M655 71c72-26 125 10 169 35s96 33 166-37 151-44 217 11 68 61 108 58"/>
+      <path d="M694 115c52-15 87 2 129 23s116 49 175-21 142-45 197 1 76 67 120 65"/>
+      <path d="M695 255c61 8 79-39 141-44s108 30 154 61 116 62 191 20 111-56 148-45"/>
+      <path d="M647 299c60 27 104-4 146-28s116 1 164 29 124 57 196 37 121-61 165-55"/>
+      <path d="M641 345c67 25 104-1 157-20s102 9 150 37"/>
+    </g>
+    <g fill="none" stroke="#9bdcc9" stroke-opacity=".38" stroke-width="1.5">
+      <circle cx="1008" cy="174" r="128"/>
+      <circle cx="1008" cy="174" r="94"/>
+      <circle cx="1008" cy="174" r="60"/>
+      <path d="M1008 36v276M870 174h276" stroke-dasharray="3 7"/>
+    </g>
+    <g fill="none" stroke="#8ae3c4" stroke-width="2" stroke-dasharray="5 7">
+      <path d="m1008 174-95-57m95 57 93 69"/>
+    </g>
+    <g stroke="#a5f0d7" stroke-width="2">
+      <circle cx="913" cy="117" r="17" fill="#144743"/>
+      <circle cx="1101" cy="243" r="17" fill="#144743"/>
+      <circle cx="913" cy="117" r="6" fill="#a5f0d7"/>
+      <circle cx="1101" cy="243" r="6" fill="#a5f0d7"/>
+    </g>
+    <circle cx="1008" cy="174" r="24" fill="#a5f0d7"/>
+    <path d="M1008 163v22m-11-11h22" stroke="#123c39" stroke-width="3" stroke-linecap="round"/>
+    <rect x="75" y="65" width="48" height="4" rx="2" fill="#8ae3c4"/>
+    <g fill="#f3fbf8" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-weight="720" font-size="83" letter-spacing="-3">
+      <text x="70" y="159">Emergency</text>
+      <text x="70" y="243">Network</text>
+    </g>
+    <text x="77" y="297" fill="#a5f0d7" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="31" font-weight="500">Offline-first emergency coordination</text>
+  </g>
+</svg>
