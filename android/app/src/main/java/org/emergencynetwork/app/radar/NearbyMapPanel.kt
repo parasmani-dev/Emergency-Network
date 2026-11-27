@@ -28,7 +28,8 @@ class NearbyMapPanel(private val activity: LocalAccessActivity, private val name
     private val chart = CoordinateMap(activity)
     private val mapHost = FrameLayout(activity)
     private var streets: StreetMapView? = null
-    private var streetEnabled = false
+    private val preferences = activity.getSharedPreferences("map_display", android.content.Context.MODE_PRIVATE)
+    private var streetEnabled = preferences.getBoolean("streets", false)
     private lateinit var layers: android.widget.Button
     private var liveIntent: MapPeer? = null
     private val rows = NetworkUi.column(activity)
@@ -68,21 +69,37 @@ class NearbyMapPanel(private val activity: LocalAccessActivity, private val name
         view.addView(mapHost, android.widget.LinearLayout.LayoutParams(-1, NetworkUi.dp(activity, 270)))
         layers = NetworkUi.button(activity, view, t("Show streets", "सड़कें दिखाएँ")) {
             if (streetEnabled) setStreets(false)
-            else AlertDialog.Builder(activity).setTitle(t("Load street map?", "सड़क का नक्शा लोड करें?"))
-                .setMessage(t("OpenStreetMap receives tile requests for the area you view. Bluetooth updates also work offline.",
-                    "दिख रहे क्षेत्र की टाइलें OpenStreetMap से आएँगी। ब्लूटूथ अपडेट ऑफलाइन भी चलते हैं।"))
-                .setPositiveButton(t("Show streets", "सड़कें दिखाएँ")) { _, _ -> if (active()) setStreets(true) }
-                .setNegativeButton(t("Cancel","रद्द"), null).show()
+            else chooseLayers()
         }
         NetworkUi.button(activity, view, t("Locate this phone", "इस फ़ोन का स्थान देखें")) { request(null) }
         view.addView(status)
         view.addView(rows)
     }
 
+    private var layerPrompt: AlertDialog? = null
+
+    private fun chooseLayers() {
+        if (!active() || layerPrompt?.isShowing == true) return
+        layerPrompt = AlertDialog.Builder(activity)
+            .setTitle(t("Show the street map?", "सड़क का नक्शा दिखाएँ?"))
+            .setMessage(t("Browse streets and landmarks, with every available shared phone location marked. OpenStreetMap receives tile requests for the area you view. You can change layers at any time.",
+                "सड़कें, प्रमुख स्थान और साझा किए गए फ़ोन के स्थान देखें। दिख रहे क्षेत्र की टाइलें OpenStreetMap से आएँगी। नक्शे का प्रकार कभी भी बदल सकते हैं।"))
+            .setPositiveButton(t("Show streets", "सड़कें दिखाएँ")) { _, _ -> if (active()) setStreets(true) }
+            .setNegativeButton(t("Use offline map", "ऑफलाइन नक्शा देखें")) { _, _ -> if (active()) setStreets(false) }
+            .setOnDismissListener { layerPrompt = null }
+            .show()
+    }
+
     fun setVisible(show: Boolean) {
         visible = show
         main.removeCallbacks(tick)
-        if (show) { if (streetEnabled) setStreets(true); rendered = null; tick.run() } else {
+        if (show) {
+            if (streetEnabled) setStreets(true)
+            else if (!preferences.contains("streets")) chooseLayers()
+            rendered = null
+            tick.run()
+        } else {
+            layerPrompt?.dismiss()
             releaseStreets(); liveIntent = null
             location.cancel(); confirm?.dismiss(); confirm = null; pending = false; recipient = null
             own = null; rendered = null; fixLabels.clear(); ownLabel = null; chart.markers = emptyList(); rows.removeAllViews(); status.text = ""
@@ -141,6 +158,7 @@ class NearbyMapPanel(private val activity: LocalAccessActivity, private val name
 
     private fun setStreets(enable: Boolean) {
         streetEnabled = enable
+        if (!preferences.contains("streets") || preferences.getBoolean("streets", false) != enable) preferences.edit().putBoolean("streets", enable).apply()
         layers.text = if (enable) t("Use offline map", "ऑफलाइन नक्शा देखें") else t("Show streets", "सड़कें दिखाएँ")
         if (!enable) { releaseStreets(); return }
         if (streets == null) {
@@ -193,7 +211,7 @@ class NearbyMapPanel(private val activity: LocalAccessActivity, private val name
         val pins = peers.map { if (it.live?.phase == LivePhase.ACTIVE) it.live.remote else it.pin }
         val markers = buildList {
             if (local != null) add(MapMarker("•", local, true))
-            pins.forEachIndexed { index, pin -> if (pin != null) add(MapMarker((index + 1).toString(), pin, false)) }
+            pins.forEachIndexed { index, pin -> if (pin != null) add(MapMarker((index + 1).toString(), pin, false, names[index])) }
         }
         if (chart.markers != markers) { chart.markers = markers; streets?.update(markers) }
         val state = listOf(local != null, peers.map { it.copy(pin = null, live = it.live?.copy(own = null, remote = null)) },

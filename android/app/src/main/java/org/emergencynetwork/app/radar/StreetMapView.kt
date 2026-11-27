@@ -45,7 +45,7 @@ class StreetMapView(context: Context) : WebView(context) {
         if (!loaded) return
         val data = JSONArray()
         pins.forEach { data.put(JSONObject().put("lat",it.pin.latitude).put("lon",it.pin.longitude)
-            .put("accuracy",it.pin.accuracy).put("own",it.own).put("label",it.label)) }
+            .put("accuracy",it.pin.accuracy).put("own",it.own).put("label",it.label).put("name",it.name)) }
         val hindi = resources.configuration.locales[0].language == "hi"
         evaluateJavascript("window.updateMap && window.updateMap($data,$hindi)", null)
     }
