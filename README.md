@@ -36,6 +36,14 @@ Version 0.8 features remain included: Command/Authority, offline local key appro
 
 ---
 
+## Map and Radar screenshots
+
+Emergency Network 0.27.0 running on three Android 14 emulators. Demo Phone A had two direct virtual Bluetooth connections and Radar listed both peers. Each peer consented to live sharing with A. The street map showed both peers at the same time and updated both pins after their simulated GPS positions changed near India Gate.
+
+| Map | Radar |
+| --- | --- |
+| <img src="docs/qa/images/android-v027-three-emulators-map.png" width="270" alt="Live street map showing Phone A and both live peer pins numbered 1 and 2"> | <img src="docs/qa/images/android-v027-three-emulators-radar.png" width="270" alt="Radar showing two connected Bluetooth peers, Demo Phone B and Demo Phone C"> |
+
 ## The problem
 
 When flooding disables cell towers, someone needing help may be close to a capable volunteer—but neither knows the other exists. Working internet, central dispatch, reliable GPS and verified identities may all be unavailable.
