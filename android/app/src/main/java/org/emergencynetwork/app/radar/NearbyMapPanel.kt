@@ -40,6 +40,9 @@ class NearbyMapPanel(private val activity: LocalAccessActivity, private val name
     private var own: MapPin? = null
     private var recipient: MapPeer? = null
     private var pending = false
+    private var awaitingPermission = false
+    private var grantedWhileHidden = false
+    private var takingFix = false
     private var confirm: AlertDialog? = null
     private var rendered: List<Any>? = null
     private val fixLabels = mutableMapOf<String, Pair<android.widget.TextView, android.widget.TextView>>()
@@ -47,12 +50,32 @@ class NearbyMapPanel(private val activity: LocalAccessActivity, private val name
     private fun active() = visible && !activity.isFinishing && !activity.isDestroyed &&
         (!LocalAccess.required(activity) || LocalAccess.unlocked)
     private val permission = activity.registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+        awaitingPermission = false
+        if (!pending && liveIntent == null) return@registerForActivityResult
+        if (permitted()) {
+            if (active() && activity.lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) finishPermission()
+            else grantedWhileHidden = true
+        } else {
+            pending = false
+            liveIntent = null
+            recipient = null
+            status.text = t("Allow location access in Android settings.", "एंड्रॉइड सेटिंग में स्थान की अनुमति दें।")
+        }
+    }
+
+    private fun finishPermission() {
+        grantedWhileHidden = false
         val live = liveIntent
         liveIntent = null
-        if (active() && permitted() && live != null) beginLive(live)
-        else if (active() && pending && permitted()) getFix()
-        else { pending = false; recipient = null; status.text = t("Allow location access to share your position.", "अपना स्थान साझा करने के लिए अनुमति दें।") }
+        if (live != null) beginLive(live)
+        else if (pending) getFix()
     }
+
+    private fun askLocationPermission() {
+        awaitingPermission = true
+        permission.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
+    }
+
     private val tick = object : Runnable {
         override fun run() {
             if (!visible) return
@@ -62,16 +85,24 @@ class NearbyMapPanel(private val activity: LocalAccessActivity, private val name
     }
 
     init {
-        NetworkUi.sectionHeader(activity, view, t("Live map", "लाइव नक्शा"))
-        NetworkUi.bodyText(activity, view, t("Invite a connected phone to see both positions as you move. Circles show reported accuracy.",
-            "चलते समय दोनों के स्थान देखने के लिए जुड़े फ़ोन को आमंत्रित करें। घेरा बताई गई सटीकता दिखाता है।"))
+        mapHost.background = NetworkUi.shape(activity, org.emergencynetwork.app.R.color.info_surface, 18, false)
+        mapHost.clipToOutline = true
         mapHost.addView(chart)
-        view.addView(mapHost, android.widget.LinearLayout.LayoutParams(-1, NetworkUi.dp(activity, 270)))
-        layers = NetworkUi.button(activity, view, t("Show streets", "सड़कें दिखाएँ")) {
-            if (streetEnabled) setStreets(false)
-            else chooseLayers()
+        view.addView(mapHost, android.widget.LinearLayout.LayoutParams(-1, NetworkUi.dp(activity, 310)))
+        val controls = android.widget.LinearLayout(activity)
+        view.addView(controls, android.widget.LinearLayout.LayoutParams(-1, -2).apply {
+            topMargin = NetworkUi.dp(activity, 8)
+        })
+        layers = NetworkUi.button(activity, controls, t("Show streets", "सड़कें दिखाएँ")) {
+            when {
+                streetEnabled && streets != null -> setStreets(false)
+                streetEnabled -> setStreets(true)
+                else -> chooseLayers()
+            }
         }
-        NetworkUi.button(activity, view, t("Locate this phone", "इस फ़ोन का स्थान देखें")) { request(null) }
+        layers.layoutParams = android.widget.LinearLayout.LayoutParams(0, -2, 1f)
+        NetworkUi.button(activity, controls, t("Locate this phone", "इस फ़ोन का स्थान देखें"), true) { request(null) }
+            .layoutParams = android.widget.LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = NetworkUi.dp(activity, 8) }
         view.addView(status)
         view.addView(rows)
     }
@@ -90,19 +121,32 @@ class NearbyMapPanel(private val activity: LocalAccessActivity, private val name
             .show()
     }
 
-    fun setVisible(show: Boolean) {
+    fun setVisible(show: Boolean, leavingTab: Boolean = true) {
         visible = show
         main.removeCallbacks(tick)
         if (show) {
+            if (!active()) return
             if (streetEnabled) setStreets(true)
-            else if (!preferences.contains("streets")) chooseLayers()
+            if (grantedWhileHidden) finishPermission()
             rendered = null
             tick.run()
         } else {
             layerPrompt?.dismiss()
-            releaseStreets(); liveIntent = null
-            location.cancel(); confirm?.dismiss(); confirm = null; pending = false; recipient = null
-            own = null; rendered = null; fixLabels.clear(); ownLabel = null; chart.markers = emptyList(); rows.removeAllViews(); status.text = ""
+            releaseStreets()
+            location.cancel()
+            confirm?.dismiss()
+            confirm = null
+            if (leavingTab || (!awaitingPermission && !grantedWhileHidden)) {
+                liveIntent = null
+                pending = false
+                recipient = null
+            }
+            if (leavingTab) {
+                grantedWhileHidden = false
+                status.text = ""
+            }
+            takingFix = false
+            own = null; rendered = null; fixLabels.clear(); ownLabel = null; chart.markers = emptyList(); rows.removeAllViews()
         }
     }
 
@@ -110,16 +154,18 @@ class NearbyMapPanel(private val activity: LocalAccessActivity, private val name
         .any { activity.checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }
 
     private fun request(peer: MapPeer?) {
-        if (!active() || pending || liveIntent != null) return
+        if (!active() || pending || liveIntent != null || awaitingPermission) return
         recipient = peer
         pending = true
-        if (permitted()) getFix() else permission.launch(arrayOf(
-            Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
+        if (permitted()) getFix() else askLocationPermission()
     }
 
     private fun getFix() {
+        if (takingFix) return
+        takingFix = true
         status.text = t("Getting a location fix…", "स्थान प्राप्त हो रहा है…")
-        location.request { fix, _ ->
+        location.request(networkFallback = true) { fix, _ ->
+            takingFix = false
             pending = false
             val peer = recipient
             recipient = null
@@ -151,7 +197,7 @@ class NearbyMapPanel(private val activity: LocalAccessActivity, private val name
     private fun details(pin: MapPin) = String.format(Locale.US, "%.5f, %.5f  ·  ±%.0f m", pin.latitude, pin.longitude, pin.accuracy)
 
     private fun releaseStreets() {
-        streets?.let { mapHost.removeView(it); it.stopLoading(); it.destroy() }
+        streets?.let { mapHost.removeView(it); it.dispose() }
         streets = null
         chart.visibility = View.VISIBLE
     }
@@ -162,13 +208,33 @@ class NearbyMapPanel(private val activity: LocalAccessActivity, private val name
         layers.text = if (enable) t("Use offline map", "ऑफलाइन नक्शा देखें") else t("Show streets", "सड़कें दिखाएँ")
         if (!enable) { releaseStreets(); return }
         if (streets == null) {
-            chart.visibility = View.GONE
-            streets = StreetMapView(activity).also { mapHost.addView(it); it.update(chart.markers) }
+            try {
+                val web = StreetMapView(activity) { ready ->
+                    if (streets == null) return@StreetMapView
+                    if (ready) {
+                        streets?.visibility = View.VISIBLE
+                        chart.visibility = View.GONE
+                    } else {
+                        releaseStreets()
+                        layers.text = t("Retry streets", "सड़कें फिर लोड करें")
+                        status.text = t("Street map failed to load. The offline map is still available.",
+                            "सड़क का नक्शा लोड नहीं हुआ। ऑफलाइन नक्शा उपलब्ध है।")
+                    }
+                }
+                streets = web
+                web.visibility = View.INVISIBLE
+                mapHost.addView(web)
+                web.update(chart.markers)
+            } catch (_: RuntimeException) {
+                releaseStreets()
+                layers.text = t("Retry streets", "सड़कें फिर लोड करें")
+                status.text = t("Street map unavailable on this device.", "इस डिवाइस पर सड़क का नक्शा उपलब्ध नहीं।")
+            }
         }
     }
 
     private fun askLive(peer: MapPeer) {
-        if (!active() || pending || liveIntent != null) return
+        if (!active() || pending || liveIntent != null || awaitingPermission) return
         val accept = peer.live?.phase == LivePhase.INCOMING
         confirm = AlertDialog.Builder(activity).setTitle(name(peer.actor))
             .setMessage(t("Once you both agree, your phones exchange locations as you move, including with the screen off. Either person can stop. Disconnecting ends this session.",
@@ -178,7 +244,7 @@ class NearbyMapPanel(private val activity: LocalAccessActivity, private val name
                 if (active() && permitted()) beginLive(peer)
                 else if (active()) {
                     liveIntent = peer
-                    permission.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
+                    askLocationPermission()
                 }
             }.show()
     }
@@ -202,7 +268,7 @@ class NearbyMapPanel(private val activity: LocalAccessActivity, private val name
     private fun refresh() {
         val now = SystemClock.elapsedRealtime()
         val peers = MeshRuntime.bluetooth?.mapPeers().orEmpty()
-        val local = peers.firstNotNullOfOrNull { it.live?.own } ?: own?.takeIf { it.fresh(now) }
+        val local = peers.mapNotNull { it.live?.own }.maxByOrNull { it.fixedAtMs } ?: own?.takeIf { it.fresh(now) }
         if (own != null && local == null) {
             own = null
             if (!pending) status.text = t("Your pin expired.", "आपके पिन का समय समाप्त हो गया।")
@@ -211,7 +277,7 @@ class NearbyMapPanel(private val activity: LocalAccessActivity, private val name
         val pins = peers.map { if (it.live?.phase == LivePhase.ACTIVE) it.live.remote else it.pin }
         val markers = buildList {
             if (local != null) add(MapMarker("•", local, true))
-            pins.forEachIndexed { index, pin -> if (pin != null) add(MapMarker((index + 1).toString(), pin, false, names[index])) }
+            pins.forEachIndexed { index, pin -> if (pin != null) add(MapMarker((index + 1).toString(), pin, false, names[index], peers[index].sessionId)) }
         }
         if (chart.markers != markers) { chart.markers = markers; streets?.update(markers) }
         val state = listOf(local != null, peers.map { it.copy(pin = null, live = it.live?.copy(own = null, remote = null)) },
@@ -247,12 +313,11 @@ class NearbyMapPanel(private val activity: LocalAccessActivity, private val name
             } else if (live == null) NetworkUi.metaText(activity, card, if (peer.supportsPins) t("Awaiting a shared pin", "साझा पिन की प्रतीक्षा है")
                 else t("Update the other phone to share map pins.", "पिन साझा करने के लिए दूसरे फ़ोन पर ऐप अपडेट करें।"))
             if (live != null) {
-                val occupied = peers.any { it.sessionId != peer.sessionId && it.live?.phase in listOf(LivePhase.WAITING, LivePhase.ACTIVE) }
                 when (live.phase) {
-                    LivePhase.IDLE -> if (!occupied) NetworkUi.button(activity, card, t("Invite to live sharing","लाइव साझाकरण का आमंत्रण दें"), true) { askLive(peer) }
+                    LivePhase.IDLE -> NetworkUi.button(activity, card, t("Invite to live sharing","लाइव साझाकरण का आमंत्रण दें"), true) { askLive(peer) }
                     LivePhase.INCOMING -> {
                         NetworkUi.bodyText(activity, card, t("Wants to share live locations", "लाइव स्थान साझा करना चाहते हैं"))
-                        if (!occupied) NetworkUi.button(activity, card, t("Review invitation","आमंत्रण देखें"), true) { askLive(peer) }
+                        NetworkUi.button(activity, card, t("Review invitation","आमंत्रण देखें"), true) { askLive(peer) }
                     }
                     LivePhase.WAITING -> NetworkUi.bodyText(activity, card, t("Waiting for their agreement…","उनकी सहमति की प्रतीक्षा…"))
                     LivePhase.ACTIVE -> NetworkUi.bodyText(activity, card, if (live.remote == null) t("Live · awaiting a fresh location","लाइव · नए स्थान की प्रतीक्षा")

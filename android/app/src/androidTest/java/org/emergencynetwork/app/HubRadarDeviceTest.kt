@@ -32,7 +32,7 @@ class HubRadarDeviceTest {
             views().filterIsInstance<ToggleButton>().single{it.text.toString()=="Map"}.performClick()
             assertTrue(views().filterIsInstance<Button>().single{it.text.toString()=="Locate this phone"}.isShown)
             assertTrue(views().filterIsInstance<org.emergencynetwork.app.radar.CoordinateMap>().single().markers.isEmpty())
-            views().filterIsInstance<Button>().single{it.text.toString().contains("Device scan & casualty radar")}.performClick()
+            views().filterIsInstance<ToggleButton>().single{it.text.toString()=="Radar"}.performClick()
             assertTrue(views().filterIsInstance<RadarChart>().single().isShown)
             assertTrue(views().filterIsInstance<RadarChart>().single().contentDescription.toString().contains("not geographic"))
             assertFalse(views().filterIsInstance<TextView>().first{it.text.toString().startsWith("Casualty tags:")}.isShown)
@@ -45,8 +45,7 @@ class HubRadarDeviceTest {
         @Suppress("MissingPermission") assertTrue(adapter.isEnabled)
         ActivityScenario.launch(PeerActivity::class.java).use{s->ready(s);s.onActivity{a->
             val views=all(a.window.decorView)
-            views.filterIsInstance<ToggleButton>().single{it.text.toString()=="Map"}.performClick()
-            views.filterIsInstance<Button>().single{it.text.toString().contains("Device scan & casualty radar")}.performClick()
+            views.filterIsInstance<ToggleButton>().single{it.text.toString()=="Radar"}.performClick()
             views.filterIsInstance<Button>().single{it.text.toString()=="Scan nearby devices"}.performClick()
             assertTrue("Android did not start an actual Bluetooth discovery",adapter.isDiscovering)
             assertTrue(views.filterIsInstance<RadarChart>().single().scanning)

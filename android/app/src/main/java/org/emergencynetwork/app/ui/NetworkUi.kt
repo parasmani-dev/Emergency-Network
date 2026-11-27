@@ -209,8 +209,8 @@ object NetworkUi {
         contentDescription=label;minHeight=dp(c,48);minWidth=0;elevation=0f;stateListAnimator=null
         setPadding(dp(c,6),dp(c,6),dp(c,6),dp(c,6));typeface=readableTypeface(Typeface.BOLD)
         background=android.graphics.drawable.StateListDrawable().apply{
-            addState(intArrayOf(android.R.attr.state_checked),shape(c,R.color.primary_container,12))
-            addState(intArrayOf(),shape(c,R.color.card_background,12))
+            addState(intArrayOf(android.R.attr.state_checked),shape(c,R.color.primary_container,12,false))
+            addState(intArrayOf(),shape(c,R.color.info_surface,12,false))
         }
         setTextColor(ColorStateList(arrayOf(intArrayOf(android.R.attr.state_checked),intArrayOf()),intArrayOf(c.getColor(R.color.on_primary_container),c.getColor(R.color.text_secondary))))
     }
@@ -357,10 +357,10 @@ object NetworkUi {
      */
     fun shell(activity:AppCompatActivity,title:String,subtitle:String,tab:Int,content:View,primary:Pair<String,()->Unit>?=null,status:View?=null,settings:(()->Unit)?=null) {
         val c=activity;val root=column(c);root.setBackgroundColor(c.getColor(R.color.surface))
-        val header=column(c).apply{setPadding(dp(c,20),dp(c,12),dp(c,20),dp(c,8))}
+        val header=column(c).apply{setPadding(dp(c,20),dp(c,8),dp(c,16),dp(c,8))}
         val brand=LinearLayout(c).apply{gravity=android.view.Gravity.CENTER_VERTICAL}
         brand.addView(text(c,title,26f).apply { typeface=readableTypeface(Typeface.BOLD) },LinearLayout.LayoutParams(0,-2,1f))
-        settings?.let{open->brand.addView(android.widget.ImageButton(c).apply{setImageResource(R.drawable.ic_settings);contentDescription=words(c,"Connection settings","कनेक्शन सेटिंग");setColorFilter(c.getColor(R.color.text_secondary));setBackgroundColor(android.graphics.Color.TRANSPARENT);setOnClickListener{open()}},LinearLayout.LayoutParams(dp(c,48),dp(c,48)))}
+        settings?.let{open->brand.addView(android.widget.ImageButton(c).apply{setImageResource(R.drawable.ic_settings);contentDescription=words(c,"Connection settings","कनेक्शन सेटिंग");setColorFilter(c.getColor(R.color.text_secondary));background=shape(c,R.color.info_surface,14,false);setOnClickListener{open()}},LinearLayout.LayoutParams(dp(c,48),dp(c,48)))}
         header.addView(brand)
         if (subtitle.isNotBlank()) header.addView(text(c,subtitle,13f,true))
         root.addView(header)
@@ -390,6 +390,7 @@ object NetworkUi {
             }
             nav.addView(b,LinearLayout.LayoutParams(0,-2,1f))
         }
+        root.addView(View(c).apply { setBackgroundColor(c.getColor(R.color.outline)) }, LinearLayout.LayoutParams(-1, dp(c,1)))
         root.addView(nav);applyReadableFont(root);activity.setContentView(root)
         activity.window.statusBarColor=c.getColor(R.color.surface)
         activity.window.navigationBarColor=c.getColor(R.color.card_background)

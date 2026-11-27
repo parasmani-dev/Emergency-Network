@@ -17,35 +17,37 @@ import java.util.UUID
 /** Started only by a local tap while the activity is visible. Losing the approved socket ends the share. */
 class LiveLocationService : Service(), LocationListener {
     private val main = Handler(Looper.getMainLooper())
-    private var session: String? = null
+    private val sessions = mutableSetOf<String>()
+    private var foreground = false
     private var listening = false
     private var sentAt: Long? = null
-    private var liveNotification = false
+    private var lastGpsAt: Long? = null
+    private var activeCount = 0
     private val manager get() = getSystemService(LocationManager::class.java)
     private val tick = object : Runnable {
         override fun run() {
-            val state = current()
-            when (state?.phase) {
-                LivePhase.WAITING -> Unit
-                LivePhase.ACTIVE -> {
-                    if (!liveNotification) {
-                        getSystemService(NotificationManager::class.java).notify(ID, notification(true))
-                        liveNotification = true
-                    }
-                    if (!listening && !listen()) {
-                        android.widget.Toast.makeText(this@LiveLocationService, NetworkUi.words(this@LiveLocationService,
-                            "Live sharing stopped. Enable Android location and try again.",
-                            "लाइव साझाकरण बंद है। एंड्रॉइड स्थान चालू करके फिर प्रयास करें।"), android.widget.Toast.LENGTH_LONG).show()
-                        end(); return
-                    }
-                }
-                else -> { end(); return }
+            val shares = current()
+            sessions.retainAll(shares.map { it.sessionId }.toSet())
+            if (sessions.isEmpty()) { end(); return }
+            val count = shares.count { it.live?.phase == LivePhase.ACTIVE }
+            if (count != activeCount) {
+                activeCount = count
+                getSystemService(NotificationManager::class.java).notify(ID, notification(count))
+            }
+            if (count == 0) stopListening()
+            else if (!listening && !listen()) {
+                android.widget.Toast.makeText(this@LiveLocationService, NetworkUi.words(this@LiveLocationService,
+                    "Live sharing stopped. Enable Android location and try again.",
+                    "लाइव साझाकरण बंद है। एंड्रॉइड स्थान चालू करके फिर प्रयास करें।"), android.widget.Toast.LENGTH_LONG).show()
+                end(); return
             }
             main.postDelayed(this, 1000)
         }
     }
 
-    private fun current() = MeshRuntime.bluetooth?.mapPeers()?.firstOrNull { it.sessionId == session }?.live
+    private fun current() = MeshRuntime.bluetooth?.mapPeers().orEmpty().filter {
+        it.sessionId in sessions && (it.live?.phase == LivePhase.WAITING || it.live?.phase == LivePhase.ACTIVE)
+    }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -53,15 +55,15 @@ class LiveLocationService : Service(), LocationListener {
         if (intent?.action == STOP) { end(); return START_NOT_STICKY }
         val id = intent?.getStringExtra(SESSION)
         val round = intent?.getStringExtra(ROUND)?.let(UUID::fromString)
-        val old = current()
-        if (old?.phase == LivePhase.WAITING || old?.phase == LivePhase.ACTIVE) return START_NOT_STICKY
-        clear()
         try {
-            val note = notification(false)
-            if (Build.VERSION.SDK_INT >= 29) startForeground(ID, note, ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION)
-            else startForeground(ID, note)
-            if (id == null || MeshRuntime.bluetooth?.agreeLive(id, round) != true) { end(); return START_NOT_STICKY }
-            session = id
+            if (!foreground) {
+                val note = notification(0)
+                if (Build.VERSION.SDK_INT >= 29) startForeground(ID, note, ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION)
+                else startForeground(ID, note)
+                foreground = true
+            }
+            if (id != null && MeshRuntime.bluetooth?.agreeLive(id, round) == true) sessions.add(id)
+            main.removeCallbacks(tick)
             tick.run()
         } catch (_: RuntimeException) { end() }
         return START_NOT_STICKY
@@ -71,27 +73,38 @@ class LiveLocationService : Service(), LocationListener {
     private fun listen(): Boolean {
         val fine = checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
         val coarse = checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
-        return try {
-            val provider = when {
-                fine && manager.isProviderEnabled(LocationManager.GPS_PROVIDER) -> LocationManager.GPS_PROVIDER
-                (coarse || fine) && manager.isProviderEnabled(LocationManager.NETWORK_PROVIDER) -> LocationManager.NETWORK_PROVIDER
-                else -> return false
-            }
-            manager.requestLocationUpdates(provider, 4000L, 0f, this, Looper.getMainLooper())
-            listening = true
-            true
-        } catch (_: RuntimeException) { false }
+        val providers = buildList {
+            if (fine) add(LocationManager.GPS_PROVIDER)
+            if (fine || coarse) add(LocationManager.NETWORK_PROVIDER)
+        }
+        listening = providers.map { provider ->
+            runCatching {
+                if (!manager.isProviderEnabled(provider)) false else {
+                    manager.requestLocationUpdates(provider, 4000L, 0f, this, Looper.getMainLooper())
+                    true
+                }
+            }.getOrDefault(false)
+        }.any { it }
+        return listening
     }
 
     override fun onLocationChanged(location: Location) {
-        val id = session ?: return
+        if (sessions.isEmpty()) return
         val now = SystemClock.elapsedRealtime()
         if (sentAt?.let { now - it < 3000 } == true || !location.hasAccuracy()) return
         @Suppress("DEPRECATION") val mock = if (Build.VERSION.SDK_INT >= 31) location.isMock else location.isFromMockProvider
-        if (mock) return
-        val fix = runCatching { MapPin(location.latitude, location.longitude, location.accuracy.toDouble(),
+        if (mock || location.accuracy < 0f) return
+        val gps = location.provider == LocationManager.GPS_PROVIDER
+        if (!gps && lastGpsAt?.let { now - it < 12_000 } == true) return
+        val fix = runCatching { MapPin(location.latitude, location.longitude, location.accuracy.toDouble().coerceAtLeast(1.0),
             location.elapsedRealtimeNanos / 1_000_000) }.getOrNull() ?: return
-        if (MeshRuntime.bluetooth?.offerLive(id, fix) == true) sentAt = now
+        val bluetooth = MeshRuntime.bluetooth ?: return
+        var sent = false
+        for (id in sessions) if (bluetooth.offerLive(id, fix)) sent = true
+        if (sent) {
+            sentAt = now
+            if (gps) lastGpsAt = now
+        }
     }
 
     override fun onProviderDisabled(provider: String) {
@@ -103,7 +116,7 @@ class LiveLocationService : Service(), LocationListener {
     override fun onProviderEnabled(provider: String) {}
     @Deprecated("Legacy provider callback") override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) {}
 
-    private fun notification(active: Boolean): Notification {
+    private fun notification(count: Int): Notification {
         val manager = getSystemService(NotificationManager::class.java)
         val channel = "live_bluetooth_location"
         manager.createNotificationChannel(NotificationChannel(channel, NetworkUi.words(this,"Live location","लाइव स्थान"), NotificationManager.IMPORTANCE_LOW))
@@ -112,22 +125,26 @@ class LiveLocationService : Service(), LocationListener {
             .setAction(OPEN_MAP).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP), immutable)
         val stop = PendingIntent.getService(this, ID, Intent(this, LiveLocationService::class.java).setAction(STOP), immutable)
         return NotificationCompat.Builder(this, channel).setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle(if (active) NetworkUi.words(this,"Sharing live location","लाइव स्थान साझा हो रहा है") else NetworkUi.words(this,"Waiting for live sharing","लाइव साझाकरण की प्रतीक्षा"))
+            .setContentTitle(if (count > 0) NetworkUi.words(this,"Sharing live location · $count","लाइव स्थान साझा हो रहा है · $count") else NetworkUi.words(this,"Waiting for live sharing","लाइव साझाकरण की प्रतीक्षा"))
             .setContentText(NetworkUi.words(this,"Tap to open the Bluetooth map.","ब्लूटूथ नक्शा खोलने के लिए टैप करें।"))
             .setOngoing(true).setContentIntent(open).setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
-            .addAction(0, NetworkUi.words(this,"Stop","बंद करें"), stop).build()
+            .addAction(0, NetworkUi.words(this,"Stop all","सभी बंद करें"), stop).build()
+    }
+
+    private fun stopListening() {
+        if (listening) runCatching { manager.removeUpdates(this) }
+        listening = false
+        sentAt = null
+        lastGpsAt = null
     }
 
     private fun clear() {
         main.removeCallbacks(tick)
-        if (listening) runCatching { manager.removeUpdates(this) }
-        listening = false
-        sentAt = null
-        liveNotification = false
-        val id = session
-        val s = current()
-        if (id != null && s != null && s.phase in listOf(LivePhase.WAITING, LivePhase.ACTIVE)) MeshRuntime.bluetooth?.stopLive(id, s.round)
-        session = null
+        stopListening()
+        for (share in current()) MeshRuntime.bluetooth?.stopLive(share.sessionId, share.live?.round)
+        sessions.clear()
+        foreground = false
+        activeCount = 0
     }
     private fun end() { clear(); stopForeground(STOP_FOREGROUND_REMOVE); stopSelf() }
     override fun onDestroy() { clear(); super.onDestroy() }

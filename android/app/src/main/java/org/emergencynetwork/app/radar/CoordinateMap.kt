@@ -9,7 +9,7 @@ import org.emergencynetwork.app.peer.MapPin
 import org.emergencynetwork.app.ui.NetworkUi
 import kotlin.math.*
 
-data class MapMarker(val label: String, val pin: MapPin, val own: Boolean, val name: String = label)
+data class MapMarker(val label: String, val pin: MapPin, val own: Boolean, val name: String = label, val id: String = label)
 
 /** North-up local coordinate map. The same metre scale is used on both axes. */
 class CoordinateMap(context: Context) : View(context) {

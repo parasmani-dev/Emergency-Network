@@ -15,7 +15,10 @@ class ForegroundLocation(private val context:Context) {
     private var manager:LocationManager?=null
     private var delivered=false
     private var generation=0
-    @SuppressLint("MissingPermission") fun request(result:(GeoEstimate?,String)->Unit) {
+    fun request(result:(GeoEstimate?,String)->Unit) = request(false, result)
+
+    @SuppressLint("MissingPermission")
+    fun request(networkFallback: Boolean, result:(GeoEstimate?,String)->Unit) {
         cancel();delivered=false
         val token=generation
         val fine=context.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)==PackageManager.PERMISSION_GRANTED
@@ -41,17 +44,37 @@ class ForegroundLocation(private val context:Context) {
             runCatching{estimate.validate()}.onSuccess{result(estimate,"$source fix, age ${ageMs/1000}s, claimed accuracy ±${location.accuracy.toInt()}m. Coordinates may drift or be spoofed. Not shared until you confirm.")}
                 .onFailure{result(null,"Invalid fix; no position assumed.")}
         }
+        val providers = mutableSetOf(provider)
+        if (networkFallback && lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER)) providers.add(LocationManager.NETWORK_PROVIDER)
         val l=object:LocationListener {
-            override fun onLocationChanged(location:Location){finish(location,"Received")}
+            override fun onLocationChanged(location: Location) {
+                if (networkFallback) {
+                    val age = SystemClock.elapsedRealtimeNanos() - location.elapsedRealtimeNanos
+                    @Suppress("DEPRECATION")
+                    val mock = if (Build.VERSION.SDK_INT >= 31) location.isMock else location.isFromMockProvider
+                    if (mock || age !in 0L..30_000_000_000L || !location.hasAccuracy() || location.accuracy !in 0f..100_000f) return
+                    if (location.accuracy < 1) {
+                        finish(Location(location).apply { accuracy = 1f }, "Received")
+                        return
+                    }
+                }
+                finish(location, "Received")
+            }
             @Deprecated("Legacy provider callback") override fun onStatusChanged(provider:String?,status:Int,extras:Bundle?){}
             override fun onProviderEnabled(provider:String){}
-            override fun onProviderDisabled(provider:String){finish(null,"Location provider disabled.")}
+            override fun onProviderDisabled(provider:String){
+                providers.remove(provider)
+                if (providers.isEmpty()) finish(null,"Location provider disabled.")
+            }
         }
         listener=l
         val timer=Runnable{finish(null,"No fresh fix within 20 seconds. Position remains unknown; do not assume the last known location is current.")};timeout=timer
         handler.postDelayed(timer,20_000)
-        try{lm.requestLocationUpdates(provider,0L,0f,l,Looper.getMainLooper())}
-        catch(_:Exception){finish(null,"Location request failed. Permission/provider may have changed.")}
+        val registered = providers.filter { source ->
+            runCatching { lm.requestLocationUpdates(source, 0L, 0f, l, Looper.getMainLooper()) }.isSuccess
+        }
+        providers.retainAll(registered.toSet())
+        if (providers.isEmpty()) finish(null,"Location request failed. Permission/provider may have changed.")
     }
     fun cancel(){generation++;timeout?.let(handler::removeCallbacks);timeout=null;listener?.let {runCatching{manager?.removeUpdates(it)}};listener=null;manager=null}
 }

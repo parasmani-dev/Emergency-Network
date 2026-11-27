@@ -64,6 +64,37 @@ class LiveMapChannelTest {
         }
     }
 
+    @Test fun onePhoneCanShareWithTwoPeersAndStopEitherLinkIndependently() {
+        val firstLink = Phone()
+        val secondLink = Phone()
+        val bob = Phone()
+        val cam = Phone()
+        connect(firstLink, bob)
+        assertTrue(secondLink.link.agree(null, 1000))
+        secondLink.deliver(cam, 1000)
+
+        assertTrue(firstLink.link.offer(first, 1000))
+        assertFalse(secondLink.link.offer(first, 1000))
+        firstLink.deliver(bob, 1000)
+        assertEquals(first, bob.link.snapshot(1000).remote)
+        assertNull(cam.link.snapshot(1000).remote)
+
+        assertTrue(cam.link.agree(cam.link.snapshot(1000).round, 1000))
+        cam.deliver(secondLink, 1000)
+        val moved = first.copy(latitude = 20.001, fixedAtMs = 5000)
+        for (link in listOf(firstLink, secondLink)) assertTrue(link.link.offer(moved, 5000))
+        firstLink.deliver(bob, 5000)
+        secondLink.deliver(cam, 5000)
+        assertEquals(moved, bob.link.snapshot(5000).remote)
+        assertEquals(moved, cam.link.snapshot(5000).remote)
+
+        firstLink.link.stop(firstLink.link.snapshot(5000).round)
+        firstLink.deliver(bob, 5000)
+        assertNull(bob.link.snapshot(5000).remote)
+        assertEquals(moved, cam.link.snapshot(5000).remote)
+        assertEquals(LivePhase.ACTIVE, secondLink.link.snapshot(5000).phase)
+    }
+
     @Test fun simultaneousInvitationsConverge() {
         val a = Phone(); val b = Phone()
         a.link.agree(null,1000); b.link.agree(null,1000)

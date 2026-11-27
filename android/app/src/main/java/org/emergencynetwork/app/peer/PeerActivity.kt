@@ -42,7 +42,7 @@ class PeerActivity:LocalAccessActivity() {
     private lateinit var map: org.emergencynetwork.app.radar.NearbyMapPanel
     private lateinit var nearbyPane: LinearLayout
     private lateinit var pairButton: Button
-    private var radarExpanded = false
+    private lateinit var hubScroll: ScrollView
     private var connectedActors = emptySet<String>()
     private lateinit var requestsPane:LinearLayout
     private lateinit var censusPane:LinearLayout
@@ -60,7 +60,7 @@ class PeerActivity:LocalAccessActivity() {
     private fun notice(message:String){if(!isDestroyed)Toast.makeText(this,message,Toast.LENGTH_LONG).show()}
     override fun onCreate(state:Bundle?) {
         super.onCreate(state)
-        wifiConnections=org.emergencynetwork.app.wifi.WifiConnections(this,{session},{wifi},{wifi=it}){if(::wifiStatus.isInitialized)wifiStatus.text=wifiConnections.summary();if(session!=null)runCatching{org.emergencynetwork.app.alerts.StageNotifications(this).linkCountChanged((peers?.count()?:0)+(wifi?.count()?:0))}}
+        wifiConnections=org.emergencynetwork.app.wifi.WifiConnections(this,{session},{wifi},{wifi=it}){if(::wifiStatus.isInitialized)wifiStatus.text=wifiConnections.summary();if(::radar.isInitialized && hubTab==3)radar.refresh();if(session!=null)runCatching{org.emergencynetwork.app.alerts.StageNotifications(this).linkCountChanged((peers?.count()?:0)+(wifi?.count()?:0))}}
         MeshRuntime.uiOwner=this
         MeshRuntime.approval={device,actor,reply->
             if(isDestroyed || !lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED) || (LocalAccess.required(this) && !LocalAccess.unlocked))reply(false)
@@ -72,9 +72,9 @@ class PeerActivity:LocalAccessActivity() {
             {session?.profile()!=null},{auto->startSharing(auto)},{peers},
             {stopService(Intent(this,MeshSharingService::class.java));MeshRuntime.stop();connection.text=t("Sharing stopped. Saved phone approvals and history are retained.","साझाकरण बंद। फ़ोन की अनुमति और इतिहास सुरक्षित हैं।")},
             {message->if(::connection.isInitialized)connection.text=message},rememberedPhones)
-        radar=org.emergencynetwork.app.radar.RadarPanel(this,{session})
+        radar=org.emergencynetwork.app.radar.RadarPanel(this, { session }, { wifi?.peers().orEmpty().map { it.actor }.toSet() }, ::connectionDialog)
         map=org.emergencynetwork.app.radar.NearbyMapPanel(this, ::named, ::connectionDialog)
-        val scroll=ScrollView(this);val root=column();scroll.addView(root)
+        val scroll=ScrollView(this);hubScroll=scroll;val root=column();scroll.addView(root)
         LocalAccess.lockListeners.add(locked)
         pairButton = NetworkUi.button(this, root, t("Pair a nearby phone", "पास का फ़ोन पेयर करें")) { connectionDialog() }
         (pairButton as com.google.android.material.button.MaterialButton).apply {
@@ -86,7 +86,7 @@ class PeerActivity:LocalAccessActivity() {
             val peer = peers?.mapPeers()?.firstOrNull { it.sessionId == id && (it.pin != null || it.live?.phase == LivePhase.INCOMING) }
             if (peer != null && hubTab != 2 && lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED) &&
                 (!LocalAccess.required(this) || LocalAccess.unlocked)) {
-                com.google.android.material.snackbar.Snackbar.make(pairButton, (if (peer.live?.phase == LivePhase.INCOMING) t("Live map invitation · ", "लाइव नक्शे का आमंत्रण · ") else t("Location shared by ", "स्थान साझा किया · ")) + named(peer.actor),
+                com.google.android.material.snackbar.Snackbar.make(hubScroll, (if (peer.live?.phase == LivePhase.INCOMING) t("Live map invitation · ", "लाइव नक्शे का आमंत्रण · ") else t("Location shared by ", "स्थान साझा किया · ")) + named(peer.actor),
                     com.google.android.material.snackbar.Snackbar.LENGTH_LONG).setAction(t("Open map","नक्शा खोलें")) { selectHubTab(2) }.show()
             }
         }
@@ -109,11 +109,15 @@ class PeerActivity:LocalAccessActivity() {
         label(identityPanel,t("Compare the device key in person. Keys do not verify identity or qualifications. No end-to-end relay encryption yet. Use fictional test data only.","डिवाइस कुंजी सामने मिलाएँ। कुंजी पहचान या योग्यता साबित नहीं करती। रिले एन्क्रिप्शन अभी नहीं है। केवल काल्पनिक परीक्षण डेटा इस्तेमाल करें।"),13f)
         triage=org.emergencynetwork.app.triage.TriagePanel(this){block->action(success=t("Observation saved locally. Individual radio delivery is not confirmed.","अवलोकन स्थानीय रूप से सहेजा गया। अलग रेडियो प्राप्ति की पुष्टि नहीं है।"),block=block)}
 
-        val tabs=LinearLayout(this)
-        listOf(t("Requests","अनुरोध"),t("Census","गणना"),t("Map","नक्शा")).forEachIndexed{i,title->
+        val tabs=LinearLayout(this).apply {
+            val pad = NetworkUi.dp(this@PeerActivity, 4)
+            setPadding(pad, pad, pad, pad)
+            background = NetworkUi.shape(this@PeerActivity, R.color.info_surface, 16, false)
+        }
+        listOf(t("Requests","अनुरोध"),t("Census","गणना"),t("Map","नक्शा"),t("Radar","रडार")).forEachIndexed{i,title->
             val b=NetworkUi.toggle(this,title,i==0).apply{setOnClickListener{selectHubTab(i)}}
-            tabs.addView(b,LinearLayout.LayoutParams(0,-2,1f).apply{setMargins(NetworkUi.dp(this@PeerActivity,2),0,NetworkUi.dp(this@PeerActivity,2),NetworkUi.dp(this@PeerActivity,8))});tabButtons+=b
-        };root.addView(tabs)
+            b.textSize=13f; tabs.addView(b,LinearLayout.LayoutParams(0,-2,1f));tabButtons+=b
+        };root.addView(tabs, LinearLayout.LayoutParams(-1,-2).apply { bottomMargin = NetworkUi.dp(this@PeerActivity, 12) })
         requestsPane=NetworkUi.column(this);root.addView(requestsPane)
         censusPane=NetworkUi.column(this).apply{visibility=android.view.View.GONE};root.addView(censusPane)
         button(censusPane,t("New casualty assessment","नया घायल आकलन")){triage.create()}
@@ -121,18 +125,15 @@ class PeerActivity:LocalAccessActivity() {
         nearbyPane=NetworkUi.column(this).apply { visibility=android.view.View.GONE }
         root.addView(nearbyPane)
         nearbyPane.addView(map.view)
-        val discovery = NetworkUi.disclosure(this, nearbyPane, t("Device scan & casualty radar","डिवाइस स्कैन और घायल रडार")) { open ->
-            radarExpanded = open
-            radar.setVisible(open && hubTab == 2)
-        }
-        discovery.addView(radar.view)
+        root.addView(radar.view)
+        radar.view.visibility=android.view.View.GONE
         summary=label(requestsPane,t("Loading saved reports…","सहेजी रिपोर्ट लोड हो रही हैं…"),19f)
         list=NetworkUi.column(this);requestsPane.addView(list)
         val extra=NetworkUi.disclosure(this,requestsPane,t("Report tools & resolved history","रिपोर्ट विकल्प और पूरा इतिहास"))
         button(extra,t("Reviews to give & my score","समीक्षाएँ और मेरा स्कोर")){pendingReviews()}
         button(extra,t("Share reports with officials","अधिकारियों को रिपोर्ट साझा करें")){org.emergencynetwork.app.authority.ReportHandoff.show(this,session,worker)}
         button(extra,t("Active / resolved history","सक्रिय / पूरे अनुरोध")){showResolved=!showResolved;render()}
-        NetworkUi.shell(this,t("Response hub","सहायता केंद्र"),"",0,scroll,
+        NetworkUi.shell(this,t("Emergency Network","आपातकालीन नेटवर्क"),"",0,scroll,
             t("New report","नई रिपोर्ट") to {reportDialog()},settings={network.visibility=if(network.visibility==android.view.View.GONE)android.view.View.VISIBLE else android.view.View.GONE})
         if (intent.action == LiveLocationService.OPEN_MAP) selectHubTab(2)
         worker.execute {
@@ -151,18 +152,21 @@ class PeerActivity:LocalAccessActivity() {
     }
 
     private fun selectHubTab(index:Int){
+        if (hubTab != index) hubScroll.scrollTo(0, 0)
         hubTab=index
+        pairButton.visibility=if(index==0)android.view.View.VISIBLE else android.view.View.GONE
+        radar.view.visibility=if(index==3)android.view.View.VISIBLE else android.view.View.GONE
         findViewById<android.view.View>(android.R.id.content).findViewWithTag<android.view.View>("primary_action_bar")?.visibility=if(index==0)android.view.View.VISIBLE else android.view.View.GONE
         requestsPane.visibility=if(index==0)android.view.View.VISIBLE else android.view.View.GONE
         censusPane.visibility=if(index==1)android.view.View.VISIBLE else android.view.View.GONE
         nearbyPane.visibility=if(index==2)android.view.View.VISIBLE else android.view.View.GONE
         tabButtons.forEachIndexed{i,b->(b as android.widget.ToggleButton).isChecked=i==index}
-        radar.setVisible(index==2 && radarExpanded)
+        radar.setVisible(index==3)
         map.setVisible(index==2)
     }
-    override fun onStop(){if(::map.isInitialized)map.setVisible(false);if(::radar.isInitialized)radar.setVisible(false);super.onStop()}
-    override fun onResume(){super.onResume();if(::radar.isInitialized)radar.setVisible(hubTab==2 && radarExpanded);if(::map.isInitialized)map.setVisible(hubTab==2);ensureProfile();if(session!=null)render();if(::phoneConnections.isInitialized)phoneConnections.resume()}
-    override fun onLocalUnlock(){ensureProfile();if(::phoneConnections.isInitialized)phoneConnections.resume()}
+    override fun onStop(){if(::map.isInitialized)map.setVisible(false, leavingTab = false);if(::radar.isInitialized)radar.setVisible(false);super.onStop()}
+    override fun onResume(){super.onResume();if(::radar.isInitialized)radar.setVisible(hubTab==3);if(::map.isInitialized)map.setVisible(hubTab==2);ensureProfile();if(session!=null)render();if(::phoneConnections.isInitialized)phoneConnections.resume()}
+    override fun onLocalUnlock(){if(::map.isInitialized && hubTab==2)map.setVisible(true);ensureProfile();if(::phoneConnections.isInitialized)phoneConnections.resume()}
     private fun ensureProfile(){if(session!=null && session!!.profile()==null && !showingProfile && (!LocalAccess.required(this) || LocalAccess.unlocked))editProfile()}
     private fun editProfile() {
         val s=session?:return
@@ -266,14 +270,14 @@ class PeerActivity:LocalAccessActivity() {
     private fun render() {
         val s=session?:return
         triage.render(s)
-        if(hubTab==2 && radarExpanded)radar.refresh()
+        if(hubTab==3)radar.refresh()
         val actors = peers?.mapPeers().orEmpty().map { it.actor }.toSet()
         pairButton.text = if (actors.isEmpty()) t("Pair a nearby phone", "पास का फ़ोन पेयर करें")
             else t("Bluetooth phones · ${actors.size}", "ब्लूटूथ फ़ोन · ${actors.size}")
         if ((actors - connectedActors).isNotEmpty() && hubTab != 2 &&
             lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED) &&
             (!LocalAccess.required(this) || LocalAccess.unlocked)) {
-            com.google.android.material.snackbar.Snackbar.make(pairButton, t("Bluetooth phone connected", "ब्लूटूथ फ़ोन जुड़ा"), com.google.android.material.snackbar.Snackbar.LENGTH_LONG)
+            com.google.android.material.snackbar.Snackbar.make(hubScroll, t("Bluetooth phone connected", "ब्लूटूथ फ़ोन जुड़ा"), com.google.android.material.snackbar.Snackbar.LENGTH_LONG)
                 .setAction(t("Open map", "नक्शा खोलें")) { selectHubTab(2) }.show()
         }
         connectedActors = actors

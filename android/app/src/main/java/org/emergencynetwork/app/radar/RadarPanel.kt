@@ -14,25 +14,31 @@ import androidx.core.content.ContextCompat
 import org.emergencynetwork.app.R
 import org.emergencynetwork.app.peer.*
 import org.emergencynetwork.app.profile.*
-import org.emergencynetwork.app.triage.TriageNative
 import org.emergencynetwork.app.ui.NetworkUi
 import java.io.Closeable
 
-/** Discovery hints and signed census only. Polar positions deliberately have no geographic meaning. */
+/** Shows direct app links and separate Bluetooth discovery hints. */
 @SuppressLint("MissingPermission")
-class RadarPanel(private val activity:LocalAccessActivity,private val session:()->PeerSession?):Closeable {
+class RadarPanel(
+    private val activity: LocalAccessActivity,
+    private val session: () -> PeerSession?,
+    private val wifiActors: () -> Set<String>,
+    private val pair: () -> Unit
+) : Closeable {
+    private fun t(en: String, hi: String) = NetworkUi.words(activity, en, hi)
     val view=NetworkUi.column(activity)
     private val main=Handler(Looper.getMainLooper())
     private val found=linkedMapOf<String,String>()
-    private var visible=false;private var closed=false;private var ownsScan=false;private var tags=false
+    private var visible=false;private var closed=false;private var ownsScan=false
     private var registered=false
-    private var message="Tap Scan nearby devices. No scan runs automatically."
-    private val status=NetworkUi.text(activity,message,14f)
-    private val totals=NetworkUi.text(activity,"Shared census loading…",13f)
-    private val rows=NetworkUi.column(activity)
-    private val chart=RadarChart(activity)
+    private val status = NetworkUi.text(activity, "", 13f, true)
+    private val total = NetworkUi.text(activity, "", 21f)
+    private val rows = NetworkUi.column(activity)
+    private val chart = RadarChart(activity)
+    private var previous: List<RadarDevice>? = null
+    private lateinit var scanButton: Button
     private val adapter get()=activity.getSystemService(BluetoothManager::class.java)?.adapter
-    private val permissions=activity.registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()){grants->if(grants.isNotEmpty()&&grants.values.all{it})scan()else say("Scan permission denied. Existing shared census remains available.")}
+    private val permissions=activity.registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()){grants->if(grants.isNotEmpty()&&grants.values.all{it})scan()else say("Scan permission denied. Existing shared links remain available.")}
     private val enable=activity.registerForActivityResult(ActivityResultContracts.StartActivityForResult()){if(adapter?.isEnabled==true&&visible)scan()else say("Bluetooth was not enabled; no scan performed.")}
     private val timeout=Runnable{stopScan();say("Scan finished. ${found.size} visible Bluetooth device(s) observed. Devices may have moved or switched off.")}
     private val receiver=object:BroadcastReceiver(){override fun onReceive(c:Context,i:Intent){
@@ -47,28 +53,34 @@ class RadarPanel(private val activity:LocalAccessActivity,private val session:()
         }
     }}
     init {
-        NetworkUi.notice(activity,view,"Schematic dots: no distance or direction. Counts are shared tags, not nearby people.")
-        val modes=LinearLayout(activity)
-        val devices=NetworkUi.toggle(activity,"Devices",true)
-        val casualties=NetworkUi.toggle(activity,"Casualty tags")
-        devices.setOnClickListener{tags=false;devices.isChecked=true;casualties.isChecked=false;refresh()}
-        casualties.setOnClickListener{tags=true;devices.isChecked=false;casualties.isChecked=true;refresh()}
-        modes.addView(devices,LinearLayout.LayoutParams(0,-2,1f));modes.addView(casualties,LinearLayout.LayoutParams(0,-2,1f));view.addView(modes)
-        view.addView(totals);view.addView(chart,LinearLayout.LayoutParams(-1,NetworkUi.dp(activity,230)));view.addView(status)
-        NetworkUi.button(activity,view,"Scan nearby devices"){scan()}
-        NetworkUi.button(activity,view,"Stop scan"){stopScan();say("Scan stopped. Saved history unchanged.")}
-        val more=NetworkUi.disclosure(activity,view,"Devices / tag details")
-        more.addView(NetworkUi.text(activity,"Device dots: green = authenticated connected Bluetooth link; amber = discovery hint. Tag colours are provisional clinical categories, not verified people. Black never establishes death. Discovery is limited to 8 seconds / 32 hints and can briefly slow Bluetooth sharing. Nothing is dispatched by this radar.",13f))
-        more.addView(rows)
+        val display = NetworkUi.card(activity, view)
+        display.addView(total)
+        display.addView(chart, LinearLayout.LayoutParams(-1, NetworkUi.dp(activity, 220)))
+        NetworkUi.metaText(activity, display, t("Connection diagram · Positions are schematic",
+            "कनेक्शन आरेख · स्थान सांकेतिक हैं"))
+        val actions = LinearLayout(activity)
+        display.addView(actions)
+        scanButton = NetworkUi.button(activity, actions, t("Scan nearby devices", "पास की डिवाइस खोजें")) {
+            if (ownsScan) stopScan() else scan()
+        }.apply { layoutParams = LinearLayout.LayoutParams(0, -2, 1f) }
+        NetworkUi.button(activity, actions, t("Pair phone", "फ़ोन पेयर करें"), true, pair).apply {
+            layoutParams = LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = NetworkUi.dp(activity, 8) }
+        }
+        display.addView(status)
+        view.addView(rows)
         registerDiscoveryReceiver()
         refresh()
     }
+
     private fun registerDiscoveryReceiver():Boolean {
         if(registered)return true
         registered=runCatching{ContextCompat.registerReceiver(activity,receiver,IntentFilter(BluetoothDevice.ACTION_FOUND).apply{addAction(BluetoothAdapter.ACTION_DISCOVERY_FINISHED)},ContextCompat.RECEIVER_EXPORTED);true}.getOrDefault(false)
         return registered
     }
-    private fun say(text:String){message=text;status.text=text}
+    private fun say(text: String) {
+        status.text = text
+        scanButton.text = if (ownsScan) t("Stop scan", "खोज बंद करें") else t("Scan nearby devices", "पास की डिवाइस खोजें")
+    }
     fun setVisible(value:Boolean){visible=value;if(!value)stopScan();if(value)refresh()}
     private fun scan(){
         if(!visible||closed||session()?.profile()==null||(LocalAccess.required(activity)&&!LocalAccess.unlocked)){say("Open and unlock Radar with a configured profile first.");return}
@@ -81,38 +93,64 @@ class RadarPanel(private val activity:LocalAccessActivity,private val session:()
         found.clear()
         runCatching{ownsScan=bluetooth.startDiscovery();check(ownsScan)}.onSuccess{chart.scanning=true;say("Scanning for visible Bluetooth devices for up to 8 seconds…");main.removeCallbacks(timeout);main.postDelayed(timeout,8000);refresh()}.onFailure{ownsScan=false;chart.scanning=false;say("Android could not start discovery. Check Nearby devices / Location services and make the other phone discoverable.")}
     }
-    private fun stopScan(){if(ownsScan)say("Scan stopped. Observations are last seen, not guaranteed current.");main.removeCallbacks(timeout);if(ownsScan)runCatching{adapter?.cancelDiscovery()};ownsScan=false;chart.scanning=false}
-    fun refresh(){
-        if(closed)return
-        val s=session();rows.removeAllViews()
-        val census=s?.let{runCatching{TriageNative.census(it.snapshot(),activity.filesDir)}.getOrNull()}
-        totals.text=if(census==null)"Shared casualty census unavailable"else "Shared tags: ${census.optInt("total_casualties")} · RED ${census.optInt("red_immediate")} · YELLOW ${census.optInt("yellow_delayed")} · GREEN ${census.optInt("green_minor")} · BLACK ${census.optInt("black_triage")} · UNASSESSED ${census.optInt("unassessed")}"
-        val dots=mutableListOf<RadarDot>()
-        if(tags){
-            val values=census?.optJSONArray("casualties")
-            for(i in 0 until (values?.length()?:0)){
-                val item=values!!.getJSONObject(i);val id=item.getString("casualty_id");val level=item.getString("level")
-                dots+=RadarDot(id,when(level){"RED"->Color.rgb(197,40,40);"YELLOW"->Color.rgb(220,166,0);"GREEN"->Color.rgb(20,140,70);"BLACK"->Color.DKGRAY;else->Color.GRAY})
-                rows.addView(NetworkUi.text(activity,"${i+1}. $level · Tag ${id.take(8)} · ${item.getString("reason")} · position unknown",14f))
-            }
-        }else{
-            val allowed=Build.VERSION.SDK_INT<31||activity.checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT)==PackageManager.PERMISSION_GRANTED
-            val connected=if(allowed)MeshRuntime.bluetooth?.peersList()?.filter{it.state==PeerLinkState.CONNECTED}.orEmpty()else emptyList()
-            val addresses=(connected.map{it.address}+found.keys).distinct().take(36)
-            addresses.forEachIndexed{i,address->
-                val p=connected.firstOrNull{it.address==address};val actor=p?.actor
-                dots+=RadarDot(address,if(actor!=null)Color.rgb(20,140,70)else Color.rgb(220,166,0))
-                val name=if(actor!=null)s?.displayName(actor)?:"Connected device"else found[address]?:"Bluetooth device"
-                val values=census?.optJSONArray("casualties")
-                val reported=if(actor==null)null else (0 until (values?.length()?:0)).count{values!!.getJSONObject(it).optString("actor")==actor}
-                rows.addView(NetworkUi.text(activity,"${i+1}. $name · ${if(actor!=null)"authenticated connected link" else "discovered Bluetooth hint; app identity unknown"}\n${if(reported==null)"Casualty information: unknown"else "$reported shared tag(s) attributed to this assessor device, not physically located here"}",14f))
-            }
+    private fun stopScan() {
+        main.removeCallbacks(timeout)
+        if (!ownsScan) return
+        ownsScan = false
+        runCatching { adapter?.cancelDiscovery() }
+        chart.scanning = false
+        say(t("Scan stopped. Showing last observations.", "खोज बंद। आखिरी देखी डिवाइस दिखाई जा रही हैं।"))
+    }
+    fun refresh() {
+        if (closed) return
+        val s = session()
+        val bluetooth = MeshRuntime.bluetooth?.peersList().orEmpty().filter { it.state == PeerLinkState.CONNECTED && it.actor != null }
+        val connected = radarConnections(bluetooth, wifiActors())
+        val devices = connected.map { device ->
+            val actor = device.id
+            RadarDevice(actor, s?.profile(actor)?.name ?: bluetooth.firstOrNull { it.actor == actor }?.name
+                ?: t("Phone", "फ़ोन") + " " + actor.take(6), device.transports)
+        } + found.filterKeys { address -> bluetooth.none { it.address == address } }
+            .map { (address, name) -> RadarDevice(address, name, emptyList()) }
+        if (devices == previous) return
+        previous = devices
+
+        total.text = t("${connected.size} connected", "${connected.size} जुड़ी डिवाइस")
+        rows.removeAllViews()
+        chart.dots = devices.map { RadarDot(it.id, activity.getColor(if (it.transports.isEmpty()) R.color.accent_amber else R.color.primary)) }
+        chart.invalidate()
+        chart.contentDescription = t("${connected.size} connected phones, ${devices.size - connected.size} scan results. Positions are not geographic.",
+            "${connected.size} जुड़े फ़ोन, ${devices.size - connected.size} खोज नतीजे। स्थान सांकेतिक हैं।")
+        if (devices.isEmpty()) {
+            NetworkUi.bodyText(activity, rows, t("Pair a phone to see it here, or scan for nearby Bluetooth devices.",
+                "यहाँ देखने के लिए फ़ोन पेयर करें या पास की ब्लूटूथ डिवाइस खोजें।"))
         }
-        chart.dots=dots;chart.scanning=ownsScan&&!tags;chart.invalidate()
-        chart.contentDescription="Schematic ${if(tags)"casualty tag" else "device"} radar: ${dots.size} real record(s). Positions are arbitrary, not geographic."
-        if(dots.isEmpty())rows.addView(NetworkUi.text(activity,if(tags)"No received casualty tags."else "No observed devices. Scan while the other phone is discoverable, or connect through Settings.",14f))
+        var discoveredHeader = false
+        devices.forEachIndexed { index, device ->
+            if (device.transports.isEmpty() && !discoveredHeader) {
+                NetworkUi.sectionHeader(activity, rows, t("Discovered devices", "खोज में मिली डिवाइस"))
+                discoveredHeader = true
+            }
+            val row = NetworkUi.card(activity, rows)
+            NetworkUi.cardTitle(activity, row, "${index + 1}   ${device.name}")
+            NetworkUi.metaText(activity, row, if (device.transports.isEmpty()) t("Discovered · unconnected", "खोज में मिली · जुड़ी नहीं")
+                else t("Connected", "जुड़ी") + " · " + device.transports.joinToString(" + "))
+        }
     }
     override fun close(){closed=true;stopScan();if(registered)runCatching{activity.unregisterReceiver(receiver)};registered=false;found.clear()}
+}
+
+internal data class RadarConnection(val id: String, val transports: List<String>)
+private data class RadarDevice(val id: String, val name: String, val transports: List<String>)
+
+internal fun radarConnections(bluetooth: List<PeerLinkInfo>, wifiActors: Set<String>): List<RadarConnection> {
+    val bluetoothActors = bluetooth.filter { it.state == PeerLinkState.CONNECTED }.mapNotNull { it.actor }.toSet()
+    return (bluetoothActors + wifiActors).sorted().map { actor ->
+        RadarConnection(actor, buildList {
+            if (actor in bluetoothActors) add("Bluetooth")
+            if (actor in wifiActors) add("Wi-Fi")
+        })
+    }
 }
 
 data class RadarDot(val id:String,val colour:Int)
@@ -126,7 +164,19 @@ class RadarChart(c:Context):View(c){
         for(i in 1..3)canvas.drawCircle(cx,cy,radius*i/3,paint)
         canvas.drawLine(cx-radius,cy,cx+radius,cy,paint);canvas.drawLine(cx,cy-radius,cx,cy+radius,paint)
         if(scanning){val angle=(SystemClock.elapsedRealtime()%4000)/4000.0*2*Math.PI;paint.color=Color.rgb(20,140,70);paint.alpha=210;canvas.drawLine(cx,cy,cx+(kotlin.math.cos(angle)*radius).toFloat(),cy+(kotlin.math.sin(angle)*radius).toFloat(),paint);postInvalidateDelayed(60)}
-        dots.forEachIndexed{i,d->val h=d.id.hashCode().toLong() and 0xffffffffL;val angle=(h%360)*Math.PI/180;val r=radius*(.25f+((h/360)%60)/100f);val x=cx+(kotlin.math.cos(angle)*r).toFloat();val y=cy+(kotlin.math.sin(angle)*r).toFloat();paint.style=Paint.Style.FILL;paint.alpha=255;paint.color=d.colour;canvas.drawCircle(x,y,NetworkUi.dp(context,6).toFloat(),paint);paint.color=context.getColor(R.color.on_surface);paint.textSize=NetworkUi.dp(context,11).toFloat();canvas.drawText("${i+1}",x+9,y-6,paint)}
-        paint.style=Paint.Style.FILL;paint.alpha=255;paint.color=context.getColor(R.color.text_secondary);paint.textSize=NetworkUi.dp(context,11).toFloat();canvas.drawText("SCHEMATIC · NO DISTANCE / DIRECTION",12f,height-10f,paint)
+        paint.style = Paint.Style.FILL
+        paint.color = context.getColor(R.color.outline)
+        canvas.drawCircle(cx, cy, NetworkUi.dp(context, 4).toFloat(), paint)
+        dots.forEachIndexed { index, dot ->
+            val angle = index * 2.399963229728653 - Math.PI / 2
+            val distance = radius * kotlin.math.sqrt((index + 2.0) / (dots.size + 2.0))
+            val x = cx + (kotlin.math.cos(angle) * distance).toFloat()
+            val y = cy + (kotlin.math.sin(angle) * distance).toFloat()
+            paint.color = dot.colour
+            canvas.drawCircle(x, y, NetworkUi.dp(context, 5).toFloat(), paint)
+            paint.color = context.getColor(R.color.on_surface)
+            paint.textSize = NetworkUi.dp(context, 12).toFloat()
+            canvas.drawText("${index + 1}", x + NetworkUi.dp(context, 7), y - NetworkUi.dp(context, 5), paint)
+        }
     }
 }
