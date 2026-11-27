@@ -1,49 +1,33 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Hackathon Warm & Emergency High-Contrast Daylight Palette -->
-    <!-- App background: Warm beige #FAF4E9 -->
-    <color name="surface">#FAF4E9</color>
-    <color name="primary_dark">#FAF4E9</color>
-
-    <!-- Cards and report containers: White #FFFFFF -->
+    <color name="surface">#F5F8F7</color>
+    <color name="primary_dark">#F5F8F7</color>
     <color name="card_background">#FFFFFF</color>
-
-    <!-- Text and navigation: Charcoal #282B29 -->
-    <color name="on_surface">#282B29</color>
-    <color name="text_secondary">#636662</color>
-
-    <!-- Primary emergency buttons: Deep red #A52534 -->
-    <color name="primary">#A52534</color>
+    <color name="on_surface">#122D30</color>
+    <color name="text_secondary">#475E61</color>
+    <color name="primary">#08665F</color>
     <color name="on_primary">#FFFFFF</color>
-    <color name="primary_container">#F8E7E8</color>
-    <color name="on_primary_container">#A52534</color>
-
-    <!-- Warnings / hazards: Amber #F5BE46 -->
-    <color name="warning_surface">#F5BE46</color>
-    <color name="warning_text">#282B29</color>
-
-    <!-- Secondary borders: Sand #E7DED1 -->
-    <color name="outline">#E7DED1</color>
-    <color name="secondary">#636662</color>
-    <color name="info_surface">#F5EFE6</color>
-
-    <!-- Clean Header Palette (Crisp White Card with Sand border) -->
-    <color name="hero_surface">#FFFFFF</color>
-    <color name="hero_text">#282B29</color>
-    <color name="hero_muted">#636662</color>
-    <color name="hero_accent">#A52534</color>
-
-    <!-- Status Badges -->
-    <color name="badge_reported">#1565C0</color>
-    <color name="badge_accepted">#2E7D32</color>
-    <color name="badge_arrived">#1B5E20</color>
-    <color name="badge_urgent">#A52534</color>
+    <color name="primary_container">#CDEDE5</color>
+    <color name="on_primary_container">#064D46</color>
+    <color name="warning_surface">#FFE7AD</color>
+    <color name="warning_text">#5E4100</color>
+    <color name="outline">#CBD9D7</color>
+    <color name="secondary">#375E76</color>
+    <color name="info_surface">#E7F0EE</color>
+    <color name="hero_surface">#123C3A</color>
+    <color name="hero_text">#FFFFFF</color>
+    <color name="hero_muted">#C4E2DC</color>
+    <color name="hero_accent">#8CE2C9</color>
+    <color name="badge_reported">#1E587D</color>
+    <color name="badge_accepted">#17664E</color>
+    <color name="badge_arrived">#18653D</color>
+    <color name="badge_urgent">#A43236</color>
     <color name="badge_ack_true">#00695C</color>
-    <color name="badge_ack_false">#B76E00</color>
-    <color name="danger_surface">#FBE5E7</color>
-    <color name="danger_text">#A52534</color>
-    <color name="arrival_text">#2E7D32</color>
-    <color name="accent_green">#2E7D32</color>
-    <color name="accent_blue">#1565C0</color>
-    <color name="accent_amber">#E65100</color>
+    <color name="badge_ack_false">#775700</color>
+    <color name="danger_surface">#FDE9E8</color>
+    <color name="danger_text">#952E39</color>
+    <color name="arrival_text">#20663D</color>
+    <color name="accent_green">#17664E</color>
+    <color name="accent_blue">#235B8C</color>
+    <color name="accent_amber">#8D4E04</color>
 </resources>

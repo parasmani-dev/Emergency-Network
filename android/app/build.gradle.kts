@@ -11,8 +11,8 @@ android {
         applicationId = "org.emergencynetwork.app"
         minSdk = 26
         targetSdk = 34
-        versionCode = 23
-        versionName = "0.23.0-ui-integration"
+        versionCode = 24
+        versionName = "0.24.0-nearby-map"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         ndk { abiFilters += listOf("arm64-v8a", "x86_64") }

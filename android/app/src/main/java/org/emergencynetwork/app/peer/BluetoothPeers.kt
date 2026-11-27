@@ -18,9 +18,10 @@ class BluetoothPeers(
     private val signer: PeerSigner,
     val router: GroupRouter = GroupRouter(signer.actor),
     remembered: List<RememberedPhone> = emptyList(),
-    private val authenticated: (RememberedPhone) -> Unit = {}
+    private val authenticated: (RememberedPhone) -> Unit = {},
+    private val pinAvailable: (String) -> Unit = {}
 ) : Closeable {
-    private data class Frame(val event: PeerEvent?)
+    private data class Frame(val event: PeerEvent?, val pin: MapPin? = null)
     private val pins=PeerPins(remembered)
     private val connectionBudget = ConnectionBudget()
     private val running = AtomicBoolean(false)
@@ -141,7 +142,7 @@ class BluetoothPeers(
                 val identity = try{LinkHandshake.exchange(input, output, signer, outgoing = !incoming)}finally{handshakeTimeout.cancel(false)}
                 require(pins.accepts(address,identity.actor)){"Device key changed. Forget this phone and compare keys again."}
                 val readinessTimeout=timer.schedule({runCatching{socket.close()}},75,TimeUnit.SECONDS)
-                try {
+                val mapCapable = try {
                     var allowed=true
                     if(incoming && !approved.containsKey(address)) {
                         status("A phone wants to share. Verify its device key and approve on this screen.")
@@ -150,12 +151,13 @@ class BluetoothPeers(
                         allowed=try{decision.get(45,TimeUnit.SECONDS)}catch(_:TimeoutException){false}
                     }
                     check(running.get() && socket in candidates)
-                    LinkApproval.exchange(input,output,identity.sessionId,allowed)
+                    val supported = LinkApproval.exchange(input,output,identity.sessionId,allowed, mapPins = true)
                     synchronized(this){
                         check(running.get() && socket in candidates)
                         require(approved.size<32 || approved.containsKey(address))
                         approved[address]=device
                     }
+                    supported
                 } finally {readinessTimeout.cancel(false)}
                 synchronized(this) {
                     check(running.get() && socket in candidates)
@@ -168,7 +170,7 @@ class BluetoothPeers(
                         val phone=RememberedPhone(address,identity.actor,(device.name?:"Approved phone").take(80))
                         authenticated(phone) // persist only after consent AND fresh key proof; never on pairing alone
                         pins.remember(phone)
-                        val link = Link(address, socket, input, output, preferred)
+                        val link = Link(address, socket, input, output, preferred, identity, mapCapable)
                         candidates.remove(socket) // handshake timeout must never close an attached link
                         links[address] = link // replacement installed before closing the old link
                         old?.close()
@@ -225,6 +227,16 @@ class BluetoothPeers(
         links[address]?.close();router.removePeer(address)
         status("Phone forgotten. Previously shared history cannot be recalled.")
     }
+    fun mapPeers(): List<MapPeer> {
+        val now = android.os.SystemClock.elapsedRealtime()
+        return links.values.map { link ->
+            MapPeer(link.identity.sessionId, link.identity.actor, link.mapCapable, link.lastPin?.takeIf { it.fresh(now) })
+        }.sortedBy { it.actor }
+    }
+
+    fun sharePin(sessionId: String, pin: MapPin): Boolean =
+        links.values.firstOrNull { it.identity.sessionId == sessionId }?.offerPin(pin) == true
+
     fun isRunning()=running.get()
     fun count() = links.size
     fun peersList(): List<PeerLinkInfo> = router.snapshotPeers()
@@ -240,7 +252,11 @@ class BluetoothPeers(
     }
 
     private inner class Link(val address: String, val socket: BluetoothSocket,
-        val input: DataInputStream, val output: DataOutputStream, val preferred: Boolean) {
+        val input: DataInputStream, val output: DataOutputStream, val preferred: Boolean,
+        val identity: LinkHandshake.Identity, val mapCapable: Boolean) {
+        @Volatile var lastPin: MapPin? = null
+        fun offerPin(pin: MapPin) = active.get() && mapCapable &&
+            pin.fresh(android.os.SystemClock.elapsedRealtime()) && queue.offer(Frame(null, pin))
         private val active = AtomicBoolean(true)
         private val queue = ArrayBlockingQueue<Frame>(64)
         val establishedAt=System.nanoTime()
@@ -259,17 +275,33 @@ class BluetoothPeers(
                 // Every new authenticated socket receives the entire bounded durable journal.
                 // Enqueue/write success never substitutes for a peer's signed storage receipt.
                 snapshot().forEach { send(it) }
-                while (active.get()) send(queue.take().event)
+                while (active.get()) {
+                    val frame = queue.take()
+                    val pin = frame.pin
+                    if (pin == null) send(frame.event) else {
+                        writeStarted = System.nanoTime()
+                        pin.writeIfFresh(output, android.os.SystemClock.elapsedRealtime())
+                        writeStarted = 0L
+                    }
+                }
             } catch (_: Exception) { close() }
         }
         fun read() {
             try {
                 var window = System.nanoTime(); var count = 0
                 while (active.get()) {
-                    val size = input.readInt(); require(size in 0..PeerEvent.MAX_EVENT)
+                    val size = input.readInt()
                     lastRead = System.nanoTime()
                     if (lastRead - window > TimeUnit.MINUTES.toNanos(1)) { window = lastRead; count = 0 }
                     require(++count <= 640) { "Peer traffic budget exceeded" }
+                    if (size == MapPin.FRAME && mapCapable) {
+                        val now = android.os.SystemClock.elapsedRealtime()
+                        val notify = lastPin?.fresh(now) != true
+                        lastPin = MapPin.read(input, now)
+                        if (notify && links[address] === this) pinAvailable(identity.sessionId)
+                        continue
+                    }
+                    require(size in 0..PeerEvent.MAX_EVENT)
                     if (size == 0) continue
                     val bytes = ByteArray(size); input.readFully(bytes)
                     val event = PeerEvent.decode(bytes)

@@ -71,7 +71,7 @@ class HazardIntegrationTest {
                 scenario.onActivity{a->all(a.window.decorView).filterIsInstance<Button>().first{it.text.toString()=="Hazards"}.performClick()}
                 hazard=instrumentation.waitForMonitorWithTimeout(monitor,10_000) as HazardActivity?
                 assertNotNull("Real hazard screen did not open",hazard)
-                onView(withText("Report a hazard to the group")).perform(click())
+                onView(withText("Report a hazard")).perform(click())
                 val marker="HAZARD UI TEST ${UUID.randomUUID()}"
                 onView(withHint("What did you observe? Landmark and uncertainty")).perform(replaceText(marker))
                 onView(withHint("Latitude (optional) / अक्षांश (वैकल्पिक)")).perform(scrollTo(),replaceText("0"))

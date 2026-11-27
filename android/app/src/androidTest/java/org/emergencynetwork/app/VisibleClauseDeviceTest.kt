@@ -30,16 +30,16 @@ class VisibleClauseDeviceTest {
         UiProfileFixture.ensure()
         ActivityScenario.launch(PeerActivity::class.java).use{scenario->
             waitFor{runCatching{HazardBridge.withSession{it.signer.actor.isNotBlank()}}.getOrDefault(false)}
-            scenario.onActivity{a->all(a.window.decorView).filterIsInstance<Button>().single{it.text.toString()=="New report for the connected group"}.performClick()}
+            scenario.onActivity{a->all(a.window.decorView).filterIsInstance<Button>().single{it.text.toString()=="New report"}.performClick()}
             onView(withHint("What happened? English / Hindi / Hinglish")).perform(replaceText(raw),closeSoftKeyboard())
             // Do not press any preview button. The debounce must update the actual dialog.
             waitFor{runCatching{onView(withSubstring("Medical assistance: not needed")).check{view,error->if(error!=null)throw error;assertTrue((view as TextView).text.contains("observation"))};true}.getOrDefault(false)}
             onView(withText("Save and share")).perform(click())
             waitFor{runCatching{HazardBridge.withSession{s->s.views().any{it.report.text==raw}}}.getOrDefault(false)}
-            waitFor{var visible=false;scenario.onActivity{a->visible=all(a.window.decorView).filterIsInstance<TextView>().any{it.text.toString().startsWith("Understood clauses — confirm with reporter:")&&it.text.contains("Medical assistance: not needed")}};visible}
+            waitFor{var visible=false;scenario.onActivity{a->visible=all(a.window.decorView).filterIsInstance<TextView>().any{it.isShown && it.text.contains("Medical assistance: not needed")}};visible}
             scenario.onActivity{a->
                 val texts=all(a.window.decorView).filterIsInstance<TextView>()
-                assertFalse("Original wording must stay collapsed",texts.any{it.text.toString()==raw&&it.isShown})
+                assertFalse("Original wording remains in report details",texts.any{it.text.toString()==raw&&it.isShown})
                 assertFalse(texts.any{it.text.toString().contains("Direct peer connections")})
             }
             val report=HazardBridge.withSession{s->s.views().first{it.report.text==raw}.report};assertEquals(raw,report.text);assertTrue(report.verified())

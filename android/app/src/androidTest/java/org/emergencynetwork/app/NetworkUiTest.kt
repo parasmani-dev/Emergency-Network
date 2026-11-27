@@ -32,7 +32,7 @@ class NetworkUiTest {
                 val identity=HazardBridge.withSession{it.signer.actor}
                 scenario.onActivity { a ->
                     val views=all(a.window.decorView)
-                    assertTrue(views.filterIsInstance<Button>().single{it.text=="New report for the connected group"}.isShown)
+                    assertTrue(views.filterIsInstance<Button>().single{it.text=="New report"}.isShown)
                     assertFalse("Private device key should start collapsed",views.filterIsInstance<TextView>().first{it.text.startsWith("This device key")}.isShown)
                     views.filterIsInstance<Button>().single{it.text=="Hazards"}.performClick()
                 }
@@ -40,7 +40,7 @@ class NetworkUiTest {
                 assertNotNull(hazard)
                 instrumentation.runOnMainSync {
                     val views=all(hazard!!.window.decorView)
-                    assertTrue(views.filterIsInstance<Button>().single{it.text=="Report a hazard to the group"}.isShown)
+                    assertTrue(views.filterIsInstance<Button>().single{it.text=="Report a hazard"}.isShown)
                     assertFalse(views.filterIsInstance<Button>().any{it.text.toString().contains("Assess a proposed path")})
                     assertFalse(views.filterIsInstance<EditText>().any{it.hint.toString().startsWith("Path A:")})
                 }

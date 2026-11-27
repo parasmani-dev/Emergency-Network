@@ -4,7 +4,9 @@
 
 An Android-first research project for coordinating victims and volunteer responders over peer-to-peer radio links during disasters. The goal is **human-confirmed assistance** despite uncertain information, hazards, limited batteries and malicious participants.
 
-**Latest update: version 0.23.0 — PR #10 UI integration.** Warm daylight palette and readable system typography integrated with the current Settings/Radar/Census Hub, with the same application identity and a single light mode. [Resolution and verification](docs/qa/PR10-RESOLUTION.md).
+**Version 0.24.0 adds a nearby map and a redesigned Hub.** Pair from the first screen, open Map, and share a single location fix with a selected Bluetooth peer. Each pin displays its coordinates and reported accuracy for up to two minutes. The app follows the system light or dark theme. [Map guide and two-phone checks](docs/HUB-AND-RADAR-V015.md).
+
+**Version 0.23.0 — PR #10 UI integration.** Warm daylight palette and readable system typography integrated with the current Settings/Radar/Census Hub, with the same application identity and a single light mode. [Resolution and verification](docs/qa/PR10-RESOLUTION.md).
 
 **Included from version 0.15.0 — settings gear, Requests/Census/Radar Hub sections and clearer two-way reviews.** Radar uses actual device observations and signed casualty tags with explicitly non-geographic dots. [Usage and phone checks](docs/HUB-AND-RADAR-V015.md).
 
@@ -44,7 +46,7 @@ The intended application requires no operational central server, account service
 
 ## What works today
 
-The latest combined build passed these checks locally:
+The 0.23.0 integration recorded the following checks.
 
 | Component | Evidence |
 | --- | --- |

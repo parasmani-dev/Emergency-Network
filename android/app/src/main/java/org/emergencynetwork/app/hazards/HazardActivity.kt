@@ -42,12 +42,12 @@ class HazardActivity:LocalAccessActivity() {
     override fun onCreate(state:Bundle?) {
         super.onCreate(state);location=ForegroundLocation(this)
         val root=column();val scroll=ScrollView(this);scroll.addView(root)
-        NetworkUi.shell(this,t("Know the uncertainty","अनिश्चितता समझें"),t("Shared observations • Report hazards","साझा अवलोकन • खतरे की रिपोर्ट"),1,scroll,
-            t("Report a hazard to the group","समूह को खतरे की रिपोर्ट दें") to {hazardDialog()})
+        NetworkUi.shell(this,t("Hazards","खतरे"),"",1,scroll,
+            t("Report a hazard","खतरे की रिपोर्ट दें") to {hazardDialog()})
         NetworkUi.notice(this,root,t("Shared hazard reports are unverified observations. Missing reports are not an all-clear.","आकलन, नेविगेशन नहीं। किसी रास्ते की सुरक्षा प्रमाणित नहीं है। खतरे की रिपोर्ट न होना सुरक्षा का प्रमाण नहीं।"))
         // Route assessment engine remains tested; its coordinate-entry UI is removed for this sprint.
         first=EditText(this);second=EditText(this);output=TextView(this)
-        label(root,t("Shared observations (claims, not verified facts)","साझा अवलोकन (दावे, सत्यापित तथ्य नहीं)"),21f)
+        NetworkUi.sectionHeader(this,root,t("Recent observations","हाल के अवलोकन"))
         board=NetworkUi.column(this);root.addView(board)
         HazardBridge.observe(observation);refresh()
     }

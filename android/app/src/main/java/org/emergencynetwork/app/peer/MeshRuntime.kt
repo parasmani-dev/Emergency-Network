@@ -18,6 +18,7 @@ object MeshRuntime {
         private set
     var uiOwner:Any?=null
     var observer:(()->Unit)?=null
+    var onMapPin: ((String) -> Unit)? = null
     var approval:((BluetoothDevice,String,(Boolean)->Unit)->Unit)?=null
     var extraOutgoing:((PeerEvent,String?)->Unit)?=null
     @Synchronized fun session(context:Context):PeerSession {
@@ -39,7 +40,8 @@ object MeshRuntime {
         val radio=BluetoothPeers(adapter,{s.snapshot()},{e,source->s.receive(e,source)},
             {message->status=message;main.post{observer?.invoke()};runCatching{StageNotifications(context).linkCountChanged(bluetooth?.count()?:0)}},
             {device,actor,reply->main.post{val ui=approval;if(ui==null)reply(false)else ui(device,actor,reply)}},
-            signer=s.signer,remembered=remembered.snapshot(),authenticated={remembered.remember(it)})
+            signer=s.signer,remembered=remembered.snapshot(),authenticated={remembered.remember(it)},
+            pinAvailable={id -> main.post { onMapPin?.invoke(id) }})
         bluetooth=radio
         try{radio.start(auto)}catch(e:Exception){radio.close();bluetooth=null;throw e}
     }

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.EmergencyNetwork.Base" parent="Theme.Material3.Light.NoActionBar">
+    <style name="Theme.EmergencyNetwork.Base" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="colorPrimary">@color/primary</item>
         <item name="colorOnPrimary">@color/on_primary</item>
         <item name="colorPrimaryDark">@color/primary_dark</item>
@@ -26,7 +26,7 @@
         <item name="fontFamily">sans-serif</item>
     </style>
 
-    <style name="Theme.EmergencyNetwork.BottomSheet" parent="Theme.Material3.Light.BottomSheetDialog">
+    <style name="Theme.EmergencyNetwork.BottomSheet" parent="Theme.Material3.DayNight.BottomSheetDialog">
         <item name="bottomSheetStyle">@style/EmergencyBottomSheetStyle</item>
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:fontFamily">sans-serif</item>

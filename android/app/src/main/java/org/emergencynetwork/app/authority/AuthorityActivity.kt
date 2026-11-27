@@ -33,12 +33,13 @@ class AuthorityActivity:LocalAccessActivity() {
         super.onCreate(state);store=AuthorityStore(this)
         val root=NetworkUi.column(this).apply{setPadding(NetworkUi.dp(this@AuthorityActivity,16),NetworkUi.dp(this@AuthorityActivity,8),NetworkUi.dp(this@AuthorityActivity,16),NetworkUi.dp(this@AuthorityActivity,8))}
         val scroll=ScrollView(this).apply{addView(root)}
-        NetworkUi.shell(this,t("Command / Authority","कमांड / अधिकारी"),t("Offline coordination · Explicit local key approval","ऑफलाइन समन्वय · डिवाइस कुंजी की स्थानीय अनुमति"),3,scroll)
+        NetworkUi.shell(this,t("Command","कमांड"),"",3,scroll)
         header=NetworkUi.card(this,root)
-        NetworkUi.notice(this,root,t("A trusted key identifies your locally approved device, not verified government accreditation. Arrival and outcome still require separate human evidence.","विश्वसनीय कुंजी स्थानीय अनुमति वाली डिवाइस बताती है, सरकारी मान्यता नहीं। आगमन और परिणाम के लिए अलग मानवीय प्रमाण चाहिए।"))
-        button(root,t("Enable this device for prototype advisories","इस फ़ोन पर परीक्षण सलाह चालू करें")){activateOwn()}
-        label(root,t("Publishes to connected app phones only. No website or government upload is configured.","केवल जुड़े ऐप फ़ोन पर प्रकाशित होता है। वेबसाइट पर अपलोड नहीं होता।"),13f)
-        val settings=NetworkUi.disclosure(this,root,t("Authority keys & export","अधिकारी कुंजियाँ और निर्यात"))
+        val settings=NetworkUi.disclosure(this,root,t("Authority settings & export","अधिकारी सेटिंग और निर्यात"))
+        NetworkUi.notice(this,settings,t("A trusted key identifies your locally approved device, not verified government accreditation. Arrival and outcome still require separate human evidence.","विश्वसनीय कुंजी स्थानीय अनुमति वाली डिवाइस बताती है, सरकारी मान्यता नहीं। आगमन और परिणाम के लिए अलग मानवीय प्रमाण चाहिए।"))
+        button(settings,t("Enable this device for prototype advisories","इस फ़ोन पर परीक्षण सलाह चालू करें")){activateOwn()}
+        label(settings,t("Publishes to connected app phones only. No website or government upload is configured.","केवल जुड़े ऐप फ़ोन पर प्रकाशित होता है। वेबसाइट पर अपलोड नहीं होता।"),13f)
+
         button(settings,t("Approve a key in person","सामने मिलकर कुंजी की अनुमति दें")){approveDialog()}
         button(settings,t("Review / revoke approved keys","अनुमत कुंजियाँ देखें / हटाएँ")){revokeDialog()}
         button(settings,t("Export CAP-compatible ledger","CAP अनुरूप रिकॉर्ड निर्यात करें")){exportDialog()}
@@ -73,7 +74,8 @@ class AuthorityActivity:LocalAccessActivity() {
                 runOnUiThread {
                     if(!isDestroyed){
                         header.removeAllViews();NetworkUi.badge(this,header,if(own in keys)t("LOCALLY APPROVED AUTHORITY KEY","स्थानीय अनुमति वाली अधिकारी कुंजी") else t("CIVILIAN / UNAPPROVED KEY","नागरिक / बिना अनुमति की कुंजी"))
-                        label(header,"${store.unit(own).orEmpty()}\n$own",12f)
+                        val credentials = NetworkUi.disclosure(this,header,t("This device key","इस डिवाइस की कुंजी"))
+                        label(credentials,"${store.unit(own).orEmpty()}\n$own",12f)
                         val toggle=Switch(this).apply{text=t("Authority broadcast mode","अधिकारी प्रसारण मोड");typeface=NetworkUi.readableTypeface(android.graphics.Typeface.NORMAL);textSize=14f;setTextColor(getColor(R.color.on_surface));isChecked=store.active(own);isEnabled=own in keys}
                         header.addView(toggle);toggle.setOnCheckedChangeListener{_,on->store.setActive(own,on)}
                         board.removeAllViews();NetworkUi.sectionHeader(this,board,t("${rows.size} requests in this filter","इस फ़िल्टर में ${rows.size} अनुरोध"))

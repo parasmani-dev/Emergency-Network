@@ -230,7 +230,7 @@ object NetworkUi {
         parent.addView(it, LinearLayout.LayoutParams(-2, -2).apply { bottomMargin = dp(c, 4) })
     }
 
-    fun disclosure(c: Context, parent: LinearLayout, title: String, open: Boolean = false): LinearLayout {
+    fun disclosure(c: Context, parent: LinearLayout, title: String, open: Boolean = false, onToggle: ((Boolean) -> Unit)? = null): LinearLayout {
         val container = column(c)
         parent.addView(container, LinearLayout.LayoutParams(-1, -2))
         val body = column(c)
@@ -243,6 +243,7 @@ object NetworkUi {
         toggle.setOnClickListener {
             body.visibility = if (body.visibility == View.VISIBLE) View.GONE else View.VISIBLE
             update()
+            onToggle?.invoke(body.visibility == View.VISIBLE)
         }
         update()
         container.addView(body)
@@ -358,11 +359,11 @@ object NetworkUi {
         val c=activity;val root=column(c);root.setBackgroundColor(c.getColor(R.color.surface))
         val header=column(c).apply{setPadding(dp(c,20),dp(c,12),dp(c,20),dp(c,8))}
         val brand=LinearLayout(c).apply{gravity=android.view.Gravity.CENTER_VERTICAL}
-        brand.addView(text(c,"EMERGENCY NETWORK",11f,true).apply{letterSpacing=.14f;typeface=readableTypeface(Typeface.BOLD)},LinearLayout.LayoutParams(0,-2,1f))
-        settings?.let{open->brand.addView(android.widget.ImageButton(c).apply{setImageResource(R.drawable.ic_settings);contentDescription="Connection settings";setColorFilter(c.getColor(R.color.text_secondary));setBackgroundColor(android.graphics.Color.TRANSPARENT);setOnClickListener{open()}},LinearLayout.LayoutParams(dp(c,48),dp(c,48)))}
+        brand.addView(text(c,title,26f).apply { typeface=readableTypeface(Typeface.BOLD) },LinearLayout.LayoutParams(0,-2,1f))
+        settings?.let{open->brand.addView(android.widget.ImageButton(c).apply{setImageResource(R.drawable.ic_settings);contentDescription=words(c,"Connection settings","कनेक्शन सेटिंग");setColorFilter(c.getColor(R.color.text_secondary));setBackgroundColor(android.graphics.Color.TRANSPARENT);setOnClickListener{open()}},LinearLayout.LayoutParams(dp(c,48),dp(c,48)))}
         header.addView(brand)
-        header.addView(text(c,title,23f).apply{typeface=readableTypeface(Typeface.BOLD)})
-        header.addView(text(c,subtitle,13f,true));root.addView(header)
+        if (subtitle.isNotBlank()) header.addView(text(c,subtitle,13f,true))
+        root.addView(header)
         status?.let{root.addView(it)}
         root.addView(content,LinearLayout.LayoutParams(-1,0,1f))
         primary?.let { (label,action)->
@@ -375,7 +376,12 @@ object NetworkUi {
         labels.forEachIndexed { position,label ->
             val index=listOf(0,1,3)[position]
             val b=MaterialButton(c).apply {
-                text=label;isAllCaps=false;textSize=13f;minHeight=dp(c,52);cornerRadius=dp(c,12)
+                text=label;isAllCaps=false;textSize=12f;minHeight=dp(c,56);cornerRadius=dp(c,14)
+                iconGravity=MaterialButton.ICON_GRAVITY_TEXT_TOP
+                setIconResource(listOf(R.drawable.ic_nav_hub,R.drawable.ic_nav_hazards,R.drawable.ic_nav_command)[position])
+                iconSize=dp(c,20);iconPadding=dp(c,2)
+                iconTint=ColorStateList.valueOf(c.getColor(if(index==tab) R.color.on_primary_container else R.color.text_secondary))
+                insetTop=0;insetBottom=0;stateListAnimator=null;elevation=0f
                 isSelected=index==tab;contentDescription=label+if(index==tab) words(c,", selected",", चयनित") else ""
                 backgroundTintList=ColorStateList.valueOf(c.getColor(if(index==tab) R.color.primary_container else R.color.card_background))
                 setTextColor(c.getColor(if(index==tab) R.color.on_primary_container else R.color.text_secondary))
@@ -388,6 +394,7 @@ object NetworkUi {
         activity.window.statusBarColor=c.getColor(R.color.surface)
         activity.window.navigationBarColor=c.getColor(R.color.card_background)
         @Suppress("DEPRECATION")
-        activity.window.decorView.systemUiVisibility=View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+        activity.window.decorView.systemUiVisibility=if ((c.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES) 0
+            else View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
     }
 }
